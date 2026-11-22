@@ -6542,7 +6542,8 @@ const SWAP_KEY = "interun_swap_v1";
  * ⚠️ AND IT IS NOT DERIVABLE FROM state.done EITHER, WHICH IS WHY IT EXISTS. seedDone marks every
  * non-rest session dated before today as done whether it happened or not, so state.done answers "is
  * this in the past", not "did they do it". This store is the only thing in the app that knows a
- * strength session was actually completed.
+ * strength session was actually completed. (Since 2026-11-22 seedDone ticks a past session only on evidence —
+ * a run on its day, a link, this store — but this store is still the only evidence a strength session has.)
  */
 const SDONE_KEY = "interun_sdone_v1";
 /**
@@ -8526,6 +8527,7 @@ function saveRealign(v) { try { v ? localStorage.setItem(REALIGN_KEY, JSON.strin
  * B6 — WHAT THE RUNNER HAS ACTUALLY DONE: the plan's runs against the runs logged. NEVER state.done.
  * seedDone ticks every session dated before today whether it happened or not, so state.done reads 100% for
  * somebody who has not run at all — easeWeekEvidence's own warning, and PLAN.md's re-break for this stage.
+ * (Until 2026-11-22. seedDone now ticks a past session only on this very evidence; this reads it at the source.)
  * ⚠️ TIME THE RUNNER WAS EXCUSED IS NOT TIME MISSED: the count starts after the later of their last run, the
  * day before the plan began, and the last day of a break that took running out (B5's record). A holiday is not
  * a lapse, and coming back from one is B5's question, not this one. While such a break is running, or the plan
@@ -9269,16 +9271,52 @@ function linkedRunFor(wkIdx, sid) {
   return null;
 }
 /**
+ * The logged run that fulfilled a planned session (wkIdx, s on iso), or null: the run linked to it, else — for the day's only
+ * planned run, on a day already gone — the run logged that day (seedDone's rule; with two runs planned on one day the day
+ * cannot say which was which, so only a link answers). Only a run still in the runs store can be shown.
+ */
+function runForSession(wkIdx, s, iso) {
+  if (!s || !PRIMARY_TYPES[s.type]) return null;
+  const rid = linkedRunFor(wkIdx, s.id);
+  if (rid) return (state.logged || []).find((r) => r && r.id === rid) || null;
+  if (!iso || iso >= todayIso()) return null;
+  if (sessionsForIso(iso).filter((x) => PRIMARY_TYPES[x.type]).length !== 1) return null;
+  return (state.logged || []).find((r) => r && r.dateIso === iso) || null;
+}
+/** Whether any run is stored on this date — the history rows and the runs store both (roadFacts' rule). */
+function runOnDay(iso) {
+  if (!iso) return false;
+  return (state.hist || []).some((h) => h && h.d === iso) || (state.logged || []).some((r) => r && r.dateIso === iso);
+}
+/**
  * Take a session's tick away when the run behind it goes.
- * ⚠️ ONLY TODAY AND LATER. seedDone ticks every earlier session whether it happened or not, so removing
- * a past tick here would be contradicted by the next rebuild; for those, the link going is the change.
- * ⚠️ AND NOT WHILE ANOTHER RUN STILL FULFILS IT — a run recorded on the watch and the same run added by
- * hand are two links to one session, and deleting one of them leaves the session done.
+ * ⚠️ NOT WHILE ANOTHER RUN STILL FULFILS IT — a run recorded on the watch and the same run added by
+ * hand are two links to one session, and deleting one of them leaves the session done. A past session
+ * is also fulfilled by any run on its day, which is seedDone's rule (2026-11-22): before that, seedDone
+ * ticked every past session whatever happened, and this left past ticks alone for that reason.
+ * ⚠️ SO A CALLER THAT DELETES A RUN CALLS THIS AFTER THE RUN HAS LEFT BOTH STORES, or the run being
+ * deleted is the run that keeps its own session done.
  */
 function untickSession(iso, sid) {
   const r = planSessionRef(iso, sid);
   if (!r || linkedRunFor(r.wk.index, sid)) return;
-  if (isoAdd(r.wk.startIso, effDay(r.s)).toISOString().slice(0, 10) >= todayIso()) delete state.done[doneKey(r.wk.index, r.s)];
+  const day = isoAdd(r.wk.startIso, effDay(r.s)).toISOString().slice(0, 10);
+  if (day < todayIso() && runOnDay(day)) return;
+  delete state.done[doneKey(r.wk.index, r.s)];
+}
+/**
+ * The ticks of the runs planned on one PAST day, derived again from what is stored now — seedDone's rule for
+ * one day, for a run deleted or brought back without a rebuild. Today and later are never derived from a date.
+ */
+function retickDay(iso) {
+  if (!iso || iso >= todayIso()) return;
+  sessionsForIso(iso).forEach((s) => {
+    if (!s || !s.id || !PRIMARY_TYPES[s.type]) return;
+    const r = planSessionRef(iso, s.id);
+    if (!r) return;
+    const k = doneKey(r.wk.index, r.s);
+    if (linkedRunFor(r.wk.index, s.id) || runOnDay(iso)) state.done[k] = true; else delete state.done[k];
+  });
 }
 // ---- A time of day for a planned session (stage B3) — the store is TIME_KEY, declared with the others ----
 function loadTimes() {
@@ -9317,8 +9355,8 @@ function setSessionTime(sid, iso, t) {
   if (v) m[sid] = { t: v, iso: String(iso) }; else delete m[sid];
   saveTimes(m);
 }
-// Mark every session dated before the real today as done, so the calendar and Today reflect progress
-// up to now. (When the plan starts today, nothing is marked — a fresh start.)
+// Rebuild which sessions are done from what is stored: a run on a past session's day, a run linked to a
+// session, a finished strength session. Nothing is ticked for having happened in the past (2026-11-22).
 function seedDone() {
   state.done = {};
   // Reschedules survive a reload - the plan is rebuilt every boot, but its session ids are
@@ -9406,9 +9444,22 @@ function seedDone() {
     if (swapChanged) saveSwaps(sw);
   } catch (e) { try { console.warn("swap prune skipped", e); } catch (e2) {} }
   const today = todayIso();
+  // ⚠️⚠️ A PAST SESSION IS DONE ONLY WHEN SOMETHING SAYS IT HAPPENED (owner, 2026-11-22: "i didn't actually complete
+  // yesterdays sessions, so it shouldn't say done"). This loop used to tick EVERY session dated before today, run or
+  // not, so the plan's rows said DONE over days the runner never ran — and the "Missed" state the row has always had
+  // could never once appear. A run counts on its day (the history rows and the runs store both: either one is a run,
+  // roadFacts' rule) or wherever the runner linked it (the replay below), which is B6's definition of a session that
+  // happened, so the plan and the get-back-on-track offer can never disagree. A finished strength session comes from
+  // its own store, below. Mobility and cross-training have no record anywhere in the app, so they are never ticked
+  // by the calendar either: the plan row shows them without a word (weekDetail) rather than claim either answer.
+  // Today and later are untouched: those ticks only ever came from a finished session.
+  const ranOn = {};
+  (state.hist || []).forEach((h) => { if (h && h.d) ranOn[h.d] = 1; });
+  (state.logged || []).forEach((r) => { if (r && r.dateIso) ranOn[r.dateIso] = 1; });
   PLAN.weeks.forEach((wk) => wk.sessions.forEach((s) => {
-    if (s.type === "rest") return;
-    if (isoAdd(wk.startIso, effDay(s)).toISOString().slice(0, 10) < today) state.done[doneKey(wk.index, s)] = true;
+    if (!PRIMARY_TYPES[s.type]) return;
+    const iso = isoAdd(wk.startIso, effDay(s)).toISOString().slice(0, 10);
+    if (iso < today && ranOn[iso]) state.done[doneKey(wk.index, s)] = true;
   }));
   // ⚠️⚠️ A FINISHED STRENGTH SESSION IS RE-DERIVED FROM ITS STORE, NOT REMEMBERED IN MEMORY. state.done
   // is rebuilt from scratch at the top of this function on every boot, so a tick set by the player and
@@ -9691,7 +9742,8 @@ function todayDecision() {
   // ⚠️ rawSessionDone, NOT doneKey(…, sess). sess is a RAW session with no .day, so the old key could
   // never match and "Done for today" below never once showed.
   // ⚠️ AND ONLY ON THE REAL TODAY. seedDone ticks every earlier day whether it was run or not, so on a
-  // past day a tick means "in the past", and "Done for today · logged" there would be a claim.
+  // past day a tick means "in the past", and "Done for today · logged" there would be a claim. (Until 2026-11-22: a past
+  // tick now means a run was logged that day, but this card is still about today.)
   const doneToday = !!(sess && onToday && rawSessionDone(curWeek(), sess));
   const nxt = todayNextUp();
 
@@ -19055,7 +19107,23 @@ function weekDetail() {
       // ⚠️ COMPLETION SEMANTICS IN WORDS. "Done, next, changed and missed need text/icon support;
       // colour alone is insufficient." A past session that was never ticked is MISSED, and saying so
       // is the whole point — a silent gap teaches the runner nothing.
-      const status = done ? "done" : s.id === nextId ? "next" : past ? "missed" : "future";
+      // ⚠️ ONLY WHERE THE APP COULD HAVE KNOWN. Mobility and cross-training have no record anywhere, so a past one is
+      // shown without a word: "Missed" would be an accusation nothing stands behind (seedDone, 2026-11-22).
+      const trackable = PRIMARY_TYPES[s.type] || s.type === "strength";
+      const status = done ? "done" : s.id === nextId ? "next" : past ? (trackable ? "missed" : "future") : "future";
+      // ⚠️⚠️ A DONE SESSION SHOWS THE RUN THAT WAS RUN, NOT THE PLAN AS IT STANDS NOW (owner, 2026-11-22: "the plan
+      // also shows that todays session was a 28' long run but the session was actually a 30 minute run"). The plan is
+      // rebuilt whenever its inputs move, and his first run set his paces (maybeAutoPaceCalibrate) and rebuilt it ON
+      // THE SPOT: the same session, by id, came back as "28' long run" at the new paces, so the row described a run
+      // he never did over a tick that said he had. The run is the record; the row says what it holds, and opens it.
+      const ran = done ? runForSession(w.index, s, riso) : null;
+      if (ran) {
+        const ranMeta = [ran.sec > 0 ? Math.round(ran.sec / 60) + " min" : "",
+          Number(ran.distKm) > 0 ? Number(ran.distKm).toFixed(2) + " km" : "",
+          ran.avgPaceSec > 0 ? fmtPace(ran.avgPaceSec) + "/km" : ""].filter(Boolean).join(" \\u00b7 ");
+        return uiSessionRow({ day: dn.slice(0, 3).toUpperCase(), title: ran.t || s.title, meta: ranMeta,
+          colour: "var(--eff-" + s.effort + ")", status: status, run: ran.id, pday: di });
+      }
       // B3 \u2014 a session's time leads its line, because it is the first thing a runner plans the day around.
       const meta = [sessionTimeAt(riso, s.id), s.durMin ? s.durMin + " min" : "", s.distKm ? s.distKm + " km" : "", s.pace || ""]
         .filter(Boolean).join(" \u00b7 ");
@@ -19140,7 +19208,6 @@ function deleteRun(idx, quiet) {
   // B1: the run's link to its session goes with it, and the undo below brings both back.
   const link = unlinkRun(run.id);
   UNDO_RUN = { run: run, idx: idx, link: link };
-  if (link) untickSession(link.iso, link.sid);
   state.logged.splice(idx, 1);
   // ⚠️ AND TAKE THE DISTANCE BACK OFF THE SHOE, or the rack only ever climbs and the one number that
   // says "replace these" becomes fiction after the first mistaken entry.
@@ -19148,6 +19215,9 @@ function deleteRun(idx, quiet) {
   // ⚠️ And out of the permanent history, which merging alone would never remove. Undo needs no
   // partner call here -- the run returns to state.logged and the next syncHist re-adds its row.
   histForget(run);
+  // ⚠️ AFTER THE RUN HAS LEFT BOTH STORES (untickSession's note): a run on its day now keeps a past session done.
+  if (link) untickSession(link.iso, link.sid);
+  retickDay(run.dateIso);
   saveRuns();
   clearTrainFlag();
   render();
@@ -19159,7 +19229,7 @@ function deleteRun(idx, quiet) {
     // refuses a run that already has one — so credit it explicitly rather than through that guard.
     shoeRecreditRun(UNDO_RUN.run);
     if (UNDO_RUN.link) { linkRunTo(UNDO_RUN.run.id, UNDO_RUN.link); tickSession(UNDO_RUN.link.iso, UNDO_RUN.link.sid); }
-    saveRuns(); UNDO_RUN = null; render();
+    saveRuns(); retickDay(UNDO_RUN.run.dateIso); UNDO_RUN = null; render();
   });
 }
 let UNDO_T = null;
@@ -24148,10 +24218,14 @@ function wireClubEdit() {
     saveClubProf(Object.assign(cur, { autoStyle: b.dataset.cstyle }));
     haptic("light"); render();
   });
+  // ⚠️ THE PROFILE IS A SCREEN, NOT A TAB (2026-11-22). Both of these set state.tab = "profile", a tab that does not exist,
+  // so "Change picture" and the name's "Edit" landed on a screen nothing draws — the run page's Shoes row had the same
+  // fault, and that is how these were found. The profile page is where the picture and the name are edited
+  // (profileBtn opens it the same way).
   const av = $("ceAvatar");
-  if (av) av.onclick = () => { state.screen = null; state.tab = "profile"; state.support = null; render(); };
+  if (av) av.onclick = () => { state.screen = "profile"; render(); };
   const nm = $("ceName");
-  if (nm) nm.onclick = () => { state.screen = null; state.tab = "profile"; state.support = null; render(); };
+  if (nm) nm.onclick = () => { state.screen = "profile"; render(); };
   const shoes = $("ceShoes");
   if (shoes) shoes.onclick = () => {
     state.screen = null; state.tab = "support"; state.support = "shoes"; render();
@@ -27319,7 +27393,11 @@ function wireShoeRack() {
     saveShoes(list); render();
   });
 }
-function openShoeSheet(id) {
+/**
+ * Add a pair, or edit one. ⚠️ after(id), when given, is called with the pair's id INSTEAD of render(): a caller adding a
+ * pair for one run (the run page, the finish screen) keeps its screen and its scroll, and the new pair goes on that run.
+ */
+function openShoeSheet(id, after) {
   const list = loadShoes();
   const sh = id ? list.find((x) => x.id === id) : null;
   const nm = sh ? sh.name || "" : "";
@@ -27350,6 +27428,7 @@ function openShoeSheet(id) {
     const baseKm = Math.max(0, Math.min(3000, Number($("shBase").value) || 0));
     const retireKm = Math.max(100, Math.min(3000, Number($("shRet").value) || SHOE_DEFAULT_RETIRE_KM));
     const l = loadShoes();
+    let newId = null;
     if (sh) {
       const t = l.find((x) => x.id === sh.id);
       if (t) { t.name = name; t.baseKm = baseKm; t.retireKm = retireKm; }
@@ -27357,10 +27436,12 @@ function openShoeSheet(id) {
       // The first pair added is the pair being worn — otherwise the runner adds a shoe, records a run
       // and finds nothing happened.
       const first = !l.some((x) => !x.retiredIso);
-      l.unshift({ id: "shoe-" + Date.now(), name: name, km: 0, baseKm: baseKm, retireKm: retireKm,
+      newId = "shoe-" + Date.now();
+      l.unshift({ id: newId, name: name, km: 0, baseKm: baseKm, retireKm: retireKm,
         active: first, addedIso: todayIso(), retiredIso: null });
     }
-    saveShoes(l); closeSheet(); render();
+    saveShoes(l); closeSheet();
+    if (after) after(sh ? sh.id : newId); else render();
   };
   const del = $("shDel");
   if (del && sh) del.onclick = () => {
@@ -27450,6 +27531,8 @@ function uiSessionRow(o) {
     (dis ? ' aria-disabled="true"'
       // ⚠️ Sessions are opened by the app's own delegated handler, which reads these three attributes.
       // A bespoke click handler here would be a second way to do the same thing, and the two drift.
+      // A session already run opens THE RUN, through the handler a best time uses to open its run (data-pbrun).
+      : o.run ? ' data-pbrun="' + esc(o.run) + '"'
       : (o.open ? ' data-open="1" data-oweek="' + o.open.week + '" data-oid="' + esc(o.open.id) + '"'
         : (o.addDay ? ' data-addday="' + esc(o.addDay) + '"'
           : (o.id ? ' data-uirow="' + esc(o.id) + '"' : "")))) +
@@ -34921,7 +35004,11 @@ function runShoeHtml(run) {
   if (!list.length) {
     return '<div class="card sh-pick"><div class="ui-eyebrow">Trainers</div>' +
       '<p class="sh-none">No trainers in your rack yet — add a pair and every run you log will count towards them.</p>' +
-      '<button class="perf-a" id="shoeAdd">Open the shoe rack \u203a</button></div>';
+      // ⚠️ ITS OWN ID AND ITS OWN HANDLER (2026-11-22). It was id="shoeAdd", the id the shoe rack's own "add" tile
+      // carries, so two handlers claimed it: wire() sent it to the rack, and wireShoeRack (which runs later, on every
+      // screen) quietly replaced that with the add sheet. It worked by the accident of which line ran last, and its
+      // label promised a trip to the rack that would have stranded an unsaved run. It adds a pair here, for this run.
+      '<button class="perf-a" id="runShoeAdd">Add a pair \u203a</button></div>';
   }
   const cur = runShoeChoice(run);
   const opts = list.map((sh) =>
@@ -34933,6 +35020,60 @@ function runShoeHtml(run) {
       '<button class="sh-opt' + (!cur ? " on" : "") + '" data-runshoe="">' +
         '<span class="sh-on">No trainers</span></button>' +
     '</div></div>';
+}
+/**
+ * The run a shoe choice is written to: the run page's run, or the finish screen's run once it is saved. null while the
+ * finish screen's run is unsaved, when the choice parks on LIVE.summary (runShoeChoice) and is credited at save.
+ * ⚠️ THE SAVED FINISH SCREEN WAS THE GAP (2026-11-22). The pick handler only knew the run page, so a pair chosen after
+ * "Save session" parked on LIVE.summary, which nothing reads once the run is saved: the card showed the pair, the stored
+ * run never got it, and the rack was never credited.
+ */
+function shoeTargetRun() {
+  if (state.screen === "runview") return viewedRun();
+  const sm = LIVE && LIVE.summary;
+  if (sm && sm.saved && sm.runId) return (state.logged || []).find((r) => r && r.id === sm.runId) || null;
+  return null;
+}
+/** Write a shoe choice to the run it belongs to, or park it on the unsaved run (see shoeTargetRun). */
+function shoeChooseForRun(id) {
+  const run = shoeTargetRun();
+  if (run) shoeAssignRun(run, id || null);
+  else if (LIVE && LIVE.summary) LIVE.summary.shoeId = id || null;
+  return run;
+}
+/**
+ * WHICH SHOES WAS THIS RUN IN — the run page's Shoes row. A sheet over the run, never a trip away from it.
+ * ⚠️ ADD A PAIR IS IN THE SAME SHEET, AND THE NEW PAIR IS THIS RUN'S. A runner with an empty rack tapped "Shoes · Not
+ * set" to say what they ran in; making them add the pair and then come back to pick it is two trips for one answer.
+ * ⚠️ THE ROW IS REPAINTED IN PLACE, NOT render(). Every render puts #view back at the top, and this row is at the
+ * bottom of a long page — the same reason the finish screen's picker repaints only its card.
+ */
+function openRunShoeSheet(run) {
+  if (!run) return;
+  const list = loadShoes().filter((x) => !x.retiredIso);
+  const cur = run.shoeId || null;
+  const row = (id, name, km) => '<button class="lsh-row' + ((id || null) === cur ? " on" : "") + '" data-rshoe="' + esc(id || "") + '"' +
+    ' aria-pressed="' + ((id || null) === cur ? "true" : "false") + '">' + (id ? ICON.shoe : "") +
+    '<span class="lsh-nm">' + esc(name) + '</span>' + (km != null ? '<span class="lsh-km num">' + km + ' km</span>' : "") + '</button>';
+  ensureSheet(); SHEET_CTX = null;
+  $("sheetBody").innerHTML = '<h3>Which shoes did you run in?</h3>' +
+    (list.length
+      ? '<div class="lsh-list">' + list.map((sh) => row(sh.id, sh.name || "Trainers", Math.round(shoeTotalKm(sh)))).join("") +
+          row(null, "No trainers", null) + '</div>'
+      : '<div class="shoe-intro">There is nothing in your rack yet. Add the pair you ran in and this run\u2019s distance will count towards them.</div>') +
+    '<button class="bk-btn2" id="rshAdd">Add a pair</button>';
+  $("sheetOv").classList.add("on");
+  const pick = (id) => {
+    shoeAssignRun(run, id || null);
+    haptic("tap");
+    closeSheet();
+    const v = document.querySelector('[data-rdmeta="shoe"] .rd-meta-v');
+    const sh = loadShoes().find((x) => x.id === run.shoeId);
+    if (v) v.textContent = sh ? (sh.name || "Trainers") : "Not set"; else render();
+  };
+  document.querySelectorAll("[data-rshoe]").forEach((b) => b.onclick = () => pick(b.dataset.rshoe || null));
+  const add = $("rshAdd");
+  if (add) add.onclick = () => openShoeSheet(null, pick);
 }
 /** The detail behind a stat, in a sheet over the run. */
 function openRunStat(kind) {
@@ -37632,7 +37773,13 @@ function cardGeom(aspect) {
     aspect: a,
     // The brief's own numbers for a story; a feed post carries no platform overlay, so the top and
     // bottom reserves collapse to the same margin the sides use.
-    safe: { x0: CARD_M, x1: CARD_W - CARD_M, y0: story ? 120 : CARD_M, y1: story ? 1680 : H - CARD_M },
+    // ⚠️⚠️ EXCEPT THE STORY'S TOP, WHICH IS INSTAGRAM'S OWN NUMBER NOW, NOT THE BRIEF'S (owner, 2026-11-22: "the logo on
+    // the top left of the run card for instagram story is a little high and it sits outside the viewable area on a
+    // story"). The brief put the top of the critical region at y120, and the wordmark is the first thing below it — so it
+    // sat under Instagram's progress bar and profile row, on the very guide line Instagram draws in its editor. Meta's
+    // guidance is to keep the top 14% of a story (about 250px of 1920) clear of text and logos, so y250 it is: the
+    // wordmark and anything placed from the top start below the overlay. The bottom stays at the brief's y1680.
+    safe: { x0: CARD_M, x1: CARD_W - CARD_M, y0: story ? 250 : CARD_M, y1: story ? 1680 : H - CARD_M },
   };
 }
 /**
@@ -40793,6 +40940,21 @@ function shareDrawBody(g, m, gm, S) {
   // template at all. It gets the placeholder, never the composition the brief exists to remove.
   else sharePlaceholderCard(g, m, gm, wm);
   disarm();
+  // ⚠️ A MAP BACKGROUND CARRIES ITS PROVIDER'S CREDIT ON THE CARD ITSELF. Attribution is a licence term (mapAttributionFor),
+  // and the card is the thing that leaves the phone, so the credit goes where the picture goes: small, in the quiet band
+  // at the foot, with the copy's own keyline so it reads on any part of the map.
+  if (m.photo && m.photo.map && m.photo.attr) shareMapCredit(g, gm, m.photo.attr, S);
+}
+function shareMapCredit(g, gm, text, S) {
+  g.save();
+  g.font = shareFont(500, 20);
+  g.textAlign = "right"; g.textBaseline = "alphabetic";
+  const x = gm.W - gm.M, y = gm.H - 12;
+  g.lineJoin = "round"; g.lineWidth = 4; g.strokeStyle = cardAlpha(SHARE_INK.keyline, 0.85);
+  g.strokeText(text, x, y);
+  g.fillStyle = cardAlpha(SHARE_INK.ink, 0.82);
+  g.fillText(text, x, y);
+  g.restore();
 }
 /**
  * EVERY FACT THE CARD PRINTS, GATHERED FROM THE SOURCES THE DEBRIEF AND THE RECAP ALREADY READ.
@@ -41252,7 +41414,9 @@ function shareCardModel(run, opt) {
     // and would hand the Route Poster an empty ground. Privacy still wins either way: pres.route is
     // already null when the runner has hidden the map, and shareTemplateStates then makes the poster
     // ineligible rather than letting it offer itself and draw nothing.
-    route: ((tmpl === "route" || opt.routeOn) && pres.route) ? pres.route : null,
+    // ⚠️ NOT OVER A MAP, WHICH ALREADY CARRIES THE ROUTE WHERE IT WAS RUN (studioTakeMap). The templates draw their route
+    // fitted to a box of their own, so a second copy would sit beside the real one at a different size.
+    route: ((tmpl === "route" || opt.routeOn) && pres.route && !(opt.photo && opt.photo.map)) ? pres.route : null,
     // ⚠️ THE POSTER TAKES A PHOTOGRAPH NOW, AND THAT IS THE OWNER'S OVERRIDE OF THE PACK (2026-08-20):
     // "I want them to be able to add a photo to any of the cards that you have created". The pack calls
     // it "route-led, photo-free"; his instruction wins, so there is no per-template gate here at all —
@@ -41398,13 +41562,19 @@ function shareCropKey(tmpl, aspect) { return (tmpl || "none") + ":" + shareAspec
 /** The framing this card is drawn with. Read-only: absent means centred and unzoomed. */
 function shareCropRead(tmpl, aspect) {
   const c = SPHOTO && SPHOTO.crops && SPHOTO.crops[shareCropKey(tmpl, aspect)];
-  return c || SHARE_CROP0;
+  return c || (SPHOTO && SPHOTO.map ? SHARE_CROP_MAP : SHARE_CROP0);
 }
+/**
+ * ⚠️ A MAP FILLS THE CARD UNLESS THE RUNNER SAYS OTHERWISE. It is drawn at story size with the route placed in the band a
+ * feed post keeps (shareMapFraming); shown whole on a feed post, it shrank into the middle with blurred bands either side
+ * and the route slid down into the numbers. A photograph keeps SHARE_CROP0, the whole picture, as before.
+ */
+const SHARE_CROP_MAP = { ox: 0.5, oy: 0.5, k: 1, fill: true };
 /** The framing this card is EDITED through, created on first touch. */
 function shareCropWrite(tmpl, aspect) {
   if (!SPHOTO) return null;
   const k = shareCropKey(tmpl, aspect);
-  return SPHOTO.crops[k] || (SPHOTO.crops[k] = { ox: 0.5, oy: 0.5, k: 1, fill: false });
+  return SPHOTO.crops[k] || (SPHOTO.crops[k] = { ox: 0.5, oy: 0.5, k: 1, fill: !!SPHOTO.map });
 }
 /**
  * The photograph as ONE card sees it: the same bitmap, this card's own framing.
@@ -41415,7 +41585,9 @@ function sharePhotoView(photo, tmpl, aspect) {
   if (!photo) return null;
   const c = shareCropRead(tmpl, aspect);
   return { bitmap: photo.bitmap, w: photo.w, h: photo.h, id: photo.id,
-    ox: c.ox, oy: c.oy, k: c.k, fill: !!c.fill };
+    ox: c.ox, oy: c.oy, k: c.k, fill: !!c.fill,
+    // A map used as the picture (studioTakeMap): the route is already drawn on it, and its credit is a licence term.
+    map: !!photo.map, attr: photo.attr || "" };
 }
 const PHOTODIAG = { picked: 0, decoded: "", scaled: "", ms: 0, bytes: 0, encMs: 0, err: "", canShareFiles: null };
 /**
@@ -41845,14 +42017,37 @@ function studioSwitch(key, label, on) {
  * disabled with nothing on the stack. The spec asks for "Undo/Reset for manual photo and layout
  * changes"; two controls that exist while there is nothing to undo are two dead buttons.
  */
+/** The "Use the map" button: live, or disabled with its reason in words underneath (shareMapUnavailable). */
+function studioMapBtnHtml(why) {
+  return why
+    ? '<button class="mini-btn wide-btn sst-off" data-sst="map" disabled aria-disabled="true">Use the map</button>' +
+      '<p class="sst-note">' + esc(why) + '</p>'
+    : '<button class="mini-btn wide-btn" data-sst="map">Use the map</button>';
+}
+/** The Photo tool while the map is the card's picture: swap it for a photo, remove it, or reframe it. */
+function studioMapPhotoHtml() {
+  const noUndo = !(STUDIO && STUDIO.undo.length);
+  return '<div class="act-pair"><button class="ap-yes" data-sst="pick">Use a photo instead</button>' +
+    '<button class="ap-no" data-sst="drop">Remove the map</button></div>' +
+    '<div class="act-pair"><button class="ap-no" data-sst="reset">Reset framing</button>' +
+    '<button class="ap-no" data-sst="undo"' + (noUndo ? " disabled" : "") + '>Undo last move</button></div>' +
+    '<p class="sst-note">Drag the card to move the map, pinch to zoom, double-tap to reset.</p>';
+}
 function studioPhotoHtml() {
   // ⚠️ NO SHAPE IGNORES THE PHOTOGRAPH ANY MORE, AND NEITHER DOES ANY TEMPLATE. The note that used to
   // stand here said a transparent card had no background to put one on; both outputs that could not use
   // a picture are gone, and The Route Poster takes one as of the owner's ruling, so there is nothing
   // left to warn about and the tool is simply live everywhere.
+  // ⚠️ THE MAP IS A PICTURE LIKE ANY OTHER (owner, 2026-11-22: "When sharing a card at the end of a run. It doesn't allow
+  // an option to have the map in the background"). studioTakeMap makes it SPHOTO, so every template, both shapes, the
+  // framing gestures and the export take it exactly as they take a photograph — nothing downstream has a second path.
+  const why = shareMapUnavailable(STUDIO && STUDIO.run);
+  const mapBtn = studioMapBtnHtml(why);
   if (!SPHOTO) {
-    return '<button class="mini-btn wide-btn" data-sst="pick">Add a photo</button>';
+    return '<button class="mini-btn wide-btn" data-sst="pick">Add a photo</button>' + mapBtn +
+      (why ? "" : '<p class="sst-note">Your route on a street map, filling the card behind your numbers.</p>');
   }
+  if (SPHOTO.map) return studioMapPhotoHtml();
   const noUndo = !(STUDIO && STUDIO.undo.length);
   // ⚠️ THE STATE IS READ FROM THE SLOT THIS CARD IS DRAWN WITH, not from a variable of its own. The fit
   // is per (template, aspect), so a switch holding its own copy would show the previous card's answer
@@ -41861,7 +42056,7 @@ function studioPhotoHtml() {
   const fit = shareCropRead(STUDIO && STUDIO.model && STUDIO.model.template, SCARD.aspect);
   const fill = !!fit.fill;
   return '<div class="act-pair"><button class="ap-yes" data-sst="pick">Change photo</button>' +
-    '<button class="ap-no" data-sst="drop">Remove photo</button></div>' +
+    '<button class="ap-no" data-sst="drop">Remove photo</button></div>' + (why ? "" : mapBtn) +
     '<div class="zr-auto"><span>Fill the card</span>' +
     '<button class="rm-switch' + (fill ? " on" : "") + '" data-sst="fit" role="switch"' +
     ' aria-checked="' + (fill ? "true" : "false") +
@@ -41876,12 +42071,16 @@ function studioPhotoHtml() {
 function studioRouteHtml(run) {
   const hidden = runRoutePresentation(run).hidden;
   const has = !!(run.route && run.route.length > 1);
-  const on = shareRouteOn() && !hidden && has;
-  const off = hidden || !has;
+  const on = shareRouteOn() && !hidden && has && !(SPHOTO && SPHOTO.map);
+  const off = hidden || !has || !!(SPHOTO && SPHOTO.map);
   // ⚠️ A DISABLED CONTROL STATES ITS REASON IN WORDS. Greying it out on its own tells the runner the
   // app is broken; the sentence tells them which switch below changes it.
+  // ⚠️ OVER A MAP THE ROUTE IS ALREADY ON THE PICTURE, where it was run (studioTakeMap), and shareCardModel draws no second
+  // copy — so the switch says so and stands down rather than toggling a route nothing would draw.
+  const onMap = !!(SPHOTO && SPHOTO.map);
   const why = !has ? "No route was recorded for this run."
-    : hidden ? "Hidden by your route privacy setting below." : "";
+    : hidden ? "Hidden by your route privacy setting below."
+    : onMap ? "Your route is drawn on the map behind this card." : "";
   // ⚠️ AND IT MUST ALSO LOOK AND BEHAVE DISABLED. Measured with the route hidden: aria-disabled was
   // set, opacity was 1, the class was unchanged and the disabled property was false — a switch
   // visually identical to the two live ones beside it, whose handler returned early on the tap. That
@@ -42654,6 +42853,14 @@ function studioFocusSig(node) {
 function studioSync() {
   if (!STUDIO) return;
   const root = STUDIO.root;
+  // ⚠️⚠️ A MAP DRAWN UNDER OTHER PRIVACY SETTINGS IS DROPPED BEFORE ANYTHING IS DRAWN FROM IT. The map is a picture of the
+  // route as it was presented when it was made; switch the start and finish off, the route off or the place off, and
+  // the picture would still show what the switch has just hidden, on the one surface that leaves the phone. So it goes
+  // at once, here, on every path into the card — and is drawn again from the route as it now stands if one remains.
+  if (SPHOTO && SPHOTO.map && SPHOTO.mapSig !== shareMapSig(STUDIO.run)) {
+    SPHOTO = null; SCARD.routeOn = null; STUDIO.undo = [];
+    if (shareMapSig(STUDIO.run)) setTimeout(() => studioTakeMap(), 0);
+  }
   const m = shareCardModel(STUDIO.run, shareCardOpts());
   STUDIO.model = m;
   STUDIO.order = SHARE_TEMPLATES.filter((id) => m.eligibility[id] && m.eligibility[id].ok);
@@ -42761,6 +42968,7 @@ function studioClick(e) {
     const what = act.getAttribute("data-sst");
     if (what === "cancel") return closeShareStudio();
     if (what === "pick") return studioPick();
+    if (what === "map") { if (act.getAttribute("aria-disabled") === "true") return; return studioTakeMap(); }
     if (what === "drop") {
       if (SPHOTO && SPHOTO.bitmap && SPHOTO.bitmap.close) { try { SPHOTO.bitmap.close(); } catch (err) {} }
       // ⚠️ THE FRAMING HISTORY GOES WITH THE PHOTOGRAPH IT DESCRIBED. An undo entry naming a slot of a
@@ -43065,6 +43273,108 @@ function studioTake(file) {
     studioBusy(false);
     const why = STUDIO.root.querySelector("[data-sst-why]");
     if (why) why.textContent = "That photo could not be read — try another one.";
+  });
+}
+/**
+ * Why this card cannot have the map behind it, in words, or "" when it can. The route the card may show (its own privacy
+ * switches, runRoutePresentation) is the only route a map may be drawn from, and a map shows WHERE: with the place
+ * hidden on this card there is no map either.
+ */
+function shareMapUnavailable(run) {
+  if (!run) return "There is no run to map.";
+  if (!(Array.isArray(run.route) && run.route.length > 1)) return "No route was recorded for this run, so there is no map to show.";
+  const sp = sharePrivacyFor(run);
+  const pres = runRoutePresentation(run, sp);
+  if (pres.hidden || !pres.route) return "Your route is hidden on this card (Privacy), so there is no map to show.";
+  if (sp.loc) return "The place is hidden on this card (Privacy), and a map would show where you ran.";
+  return "";
+}
+/** What a map background was drawn from: the presented route and the switches behind it. null when no map may be drawn. */
+function shareMapSig(run) {
+  if (shareMapUnavailable(run)) return null;
+  const pres = runRoutePresentation(run, sharePrivacyFor(run));
+  const r = pres.route, f = r[0], l = r[r.length - 1];
+  const q = (x) => Math.round(Number(x) * 1e5);
+  return r.length + "|" + q(f.lat) + "," + q(f.lng) + "|" + q(l.lat) + "," + q(l.lng);
+}
+/** The map's size in CSS pixels; routeMapFor composites at 2x, so the picture is 1080 x 1920 — a story card exactly. */
+const SHARE_MAP_W = 540, SHARE_MAP_H = 960;
+/**
+ * WHERE THE ROUTE SITS ON THE MAP: in the band both shapes show above the numbers. A story shows the whole picture; a feed
+ * post shows its middle 1350 rows (y 285 to 1635 of 1920); both put their block of numbers over roughly the lower half of
+ * what they show. So the route is fitted into y 300-940 of 1920 (150-470 here), full width less the card's margin, and the
+ * rest of the map is the streets around it.
+ */
+function shareMapFraming(route) {
+  const box = { x: 32, y: 150, w: SHARE_MAP_W - 64, h: 320 };
+  const lats = route.map((p) => p.lat), lngs = route.map((p) => p.lng);
+  const minLa = Math.min.apply(null, lats), maxLa = Math.max.apply(null, lats);
+  const minLo = Math.min.apply(null, lngs), maxLo = Math.max.apply(null, lngs);
+  let z = 17;
+  for (; z >= 3; z--) { if (mercX(maxLo, z) - mercX(minLo, z) <= box.w && mercY(minLa, z) - mercY(maxLa, z) <= box.h) break; }
+  return { z: z,
+    originX: mercX((minLo + maxLo) / 2, z) - (box.x + box.w / 2),
+    originY: mercY((minLa + maxLa) / 2, z) - (box.y + box.h / 2) };
+}
+/**
+ * USE THE MAP AS THE CARD'S PICTURE — the route, as this card presents it, on the dark share basemap, at story size.
+ *
+ * ⚠️ THROUGH routeMapFor, never loadRouteMap: the tile cache, the one-way fall back to the free maps and the provider
+ * carried back for the credit all live there, and test/route-map-cache.test.ts allows loadRouteMap one caller.
+ * ⚠️ THE ROUTE IS DRAWN ON THE PICTURE IN THE MAP'S OWN PROJECTION (md.proj), so it lies on the streets it was run along —
+ * the templates' route fits a box of its own and would not, which is why shareCardModel hands them none over a map.
+ * ⚠️ DARK, LIKE EVERY SHARE SURFACE (MAP_STYLE_SHARE): the card's type is light, with a dark keyline.
+ * ⚠️ A FAILURE LEAVES THE CARD EXACTLY AS IT WAS AND SAYS SO — no signal, no token, a refused tile.
+ */
+function studioTakeMap() {
+  if (!STUDIO) return;
+  const run = STUDIO.run;
+  const sig = shareMapSig(run);
+  if (!sig) return studioSync();
+  const route = runRoutePresentation(run, sharePrivacyFor(run)).route;
+  studioBusy(true);
+  const why = STUDIO.root.querySelector("[data-sst-why]");
+  if (why) why.textContent = "Drawing your map\u2026";
+  const W = SHARE_MAP_W, H = SHARE_MAP_H, K = MAPCACHE_SS;
+  routeMapFor(route, W, H, MAP_STYLE_SHARE, false, shareMapFraming(route)).then((md) => {
+    if (!STUDIO) return;
+    // The switches moved while the tiles were on their way: studioSync has already dropped or redrawn it.
+    if (STUDIO.run !== run || shareMapSig(run) !== sig) { studioBusy(false); return; }
+    const cv = document.createElement("canvas");
+    cv.width = W * K; cv.height = H * K;
+    const g = cv.getContext("2d");
+    g.fillStyle = SHARE_INK.ground; g.fillRect(0, 0, cv.width, cv.height);
+    g.drawImage(md.image, 0, 0, cv.width, cv.height);
+    // ⚠️ A MAP DRAWN WITHOUT CORS CANNOT BECOME A CARD: the free maps may fall back to plain tiles (loadRouteMap), which
+    // taint the canvas, and a tainted card cannot be exported — Share would fail later with nothing on screen to say why.
+    g.getImageData(0, 0, 1, 1);
+    const pts = shareRouteSimplify(route.map((p) => { const q = md.proj(p); return [q[0] * K, q[1] * K]; }), 1.2);
+    const lw = 11;
+    g.save();
+    g.lineJoin = "round"; g.lineCap = "round";
+    shareRoutePath(g, pts); g.strokeStyle = SHARE_INK.keyline; g.lineWidth = lw + 8; g.stroke();
+    shareRoutePath(g, pts); g.strokeStyle = SHARE_INK.ink; g.lineWidth = lw; g.stroke();
+    const R = 17;
+    const ring = (p) => {
+      g.fillStyle = SHARE_INK.keyline; g.beginPath(); g.arc(p[0], p[1], R + 2, 0, 7); g.fill();
+      g.fillStyle = SHARE_INK.ink; g.beginPath(); g.arc(p[0], p[1], R, 0, 7); g.fill();
+      g.fillStyle = SHARE_INK.accent; g.beginPath(); g.arc(p[0], p[1], R * 0.75, 0, 7); g.fill();
+      g.fillStyle = SHARE_INK.ground; g.beginPath(); g.arc(p[0], p[1], R * 0.40, 0, 7); g.fill();
+    };
+    ring(pts[0]); ring(pts[pts.length - 1]);
+    g.restore();
+    if (SPHOTO && SPHOTO.bitmap && SPHOTO.bitmap.close) { try { SPHOTO.bitmap.close(); } catch (e) {} }
+    SPHOTO = { bitmap: cv, w: cv.width, h: cv.height, id: ++SPHOTO_SEQ, crops: {}, map: true, mapSig: sig,
+      attr: mapAttributionFor(md.prov) };
+    STUDIO.undo = [];
+    // The route is on the map; the templates' own route stays off unless the runner turns it on (shareCardModel ignores it anyway).
+    SCARD.routeOn = null;
+    if (why) why.textContent = "";
+    studioSync();
+  }).catch(() => {
+    if (!STUDIO) return;
+    studioBusy(false);
+    if (why) why.textContent = "The map could not be loaded \u2014 check your connection and try again.";
   });
 }
 /**
@@ -45022,6 +45332,7 @@ function easeWeekEvidence(phase) {
     // ⚠️ THE OUTCOMES ARE PRESCRIBED SESSIONS AGAINST LOGGED RUNS, NEVER state.done. seedDone() marks
     // every non-rest session dated before today as done whether it happened or not, so a figure from
     // there reads 100% for somebody who has not run at all — this file records that in as many words.
+    // (Until 2026-11-22, when seedDone began ticking a past session only on a logged run; this still reads the runs.)
     const runsBy = {};
     for (const r of (state.logged || [])) if (r && r.dateIso) runsBy[r.dateIso] = true;
     const recentOutcomes = [];
@@ -45891,7 +46202,11 @@ function wireRunDebrief() {
     b.onclick = () => {
       const what = b.getAttribute("data-rdmeta");
       if (what === "priv") openPrivacySheet();
-      else if (what === "shoe") { state.screen = null; state.tab = "profile"; state.support = "shoes"; render(); }
+      // ⚠️⚠️ A SHEET, NOT A TRIP TO THE RACK (owner, 2026-11-22: "it doesnt allow me to add my trainers when i click the
+      // add trainers button"). This set state.tab = "profile", and there is no such tab: the shoe rack lives under
+      // Support. The render that followed drew the run page's header over a tab nothing draws, and the runner was left
+      // on a dead screen with no rack and no way to add a pair.
+      else if (what === "shoe") openRunShoeSheet(viewedRun());
     };
   });
 }
@@ -46105,14 +46420,19 @@ function wire() {
   });
   const lgS = $("lgSnap"); if (lgS) lgS.onclick = () => { state.actTab = "performance"; render(); };
   document.querySelectorAll("[data-ovstat]").forEach((b) => b.onclick = () => openRunStat(b.dataset.ovstat));
-  const shAdd = $("shoeAdd"); if (shAdd) shAdd.onclick = () => { state.screen = null; state.tab = "support"; state.support = "shoes"; render(); };
+  // ⚠️ THE FINISH SCREEN'S EMPTY-RACK BUTTON ADDS A PAIR FOR THIS RUN, in a sheet. Its old id, shoeAdd, belongs to the
+  // shoe rack's own tile, which wireShoeRack wires (see runShoeHtml).
+  const rsAdd = $("runShoeAdd");
+  if (rsAdd) rsAdd.onclick = () => openShoeSheet(null, (id) => {
+    const run = shoeChooseForRun(id);
+    const card = document.querySelector(".sh-pick");
+    if (card) { card.outerHTML = runShoeHtml(run || (LIVE && LIVE.summary ? { id: "live", distKm: 0 } : {})); wire(); } else render();
+  });
   document.querySelectorAll("[data-runshoe]").forEach((b) => b.onclick = () => {
     const id = b.dataset.runshoe || null;
-    const run = state.screen === "runview" ? viewedRun() : null;
-    if (run) shoeAssignRun(run, id);
     // ⚠️ An UNSAVED run has nothing to move yet -- the credit happens once, at save. Parking
     // the choice is the whole mechanism; assigning here would credit a run that may never be saved.
-    else if (LIVE && LIVE.summary) LIVE.summary.shoeId = id;
+    const run = shoeChooseForRun(id);
     haptic("tap");
     // ⚠️ REPAINT THE CARD, DO NOT render(). Every render branch sets #view.scrollTop = 0 --
     // deliberately, so switching tabs starts at the top -- so a full render threw the runner back to

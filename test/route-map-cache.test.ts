@@ -171,8 +171,12 @@ test("there is exactly ONE tile source, and ONE place naming the styles", () => 
   // every time you opened the tab" is only true of an uncached fetch, and this is exactly the cache that
   // makes it once, ever, keyed on the route. The tile goes through routeMapFor at a single quantised
   // size, so fifteen runs cost ~120 tiles on first sight and nothing afterwards.
-  assert.equal(calls - selfCalls, 5,
-    "a map consumer is bypassing the cache (expected: the definition plus the four call sites)");
+  // ⚠️ SIX SINCE 2026-11-22: the share studio's map background (studioTakeMap). His ask: "It doesn't allow an option to
+  // have the map in the background". It goes through routeMapFor with an explicit framing (shareMapFraming), so it is
+  // cached on that framing, falls back the same one way, and carries back the provider for the card's credit — and it
+  // fetches only when the runner taps "Use the map", never on opening the studio.
+  assert.equal(calls - selfCalls, 6,
+    "a map consumer is bypassing the cache (expected: the definition plus the five call sites)");
   assert.equal((html.match(/loadRouteMap\(/g) || []).length, 2,
     "loadRouteMap has a caller other than routeMapFor — that one re-fetches tiles on every view");
 });

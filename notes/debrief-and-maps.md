@@ -558,3 +558,20 @@ three readers on the same page still treated "no band" as "no prescription":
   praise and an honest chart sentence; a free run is still "A run by feel"; an even continuous run is still praised. The
   share case is in `test/share-model.test.ts`. Re-broken four ways (verdict, share, praise, chart), each caught; the verdict's
   first failure named "Run–walk ladder — build up, then back down".
+
+## The run page's Shoes row led to a tab that does not exist (2026-11-22)
+
+Owner: *"In the debrief card, it doesnt allow me to add my trainers when i click the add trainers button (please can you
+check all the functionality works as it should on this page)."* The Shoes row (`data-rdmeta="shoe"`) set
+`state.tab = "profile"` — there is no such tab (the nav is today/plan/activities/community/support) — so the run page's
+header was drawn over a tab nothing draws. It now opens `openRunShoeSheet(run)`: pick a pair, No trainers, or Add a pair
+(`openShoeSheet(null, after)` — `after(id)` replaces render(), so the new pair goes on this run and the page keeps its
+scroll; the row is repainted in place). Two Inte-Club Edit profile buttons (`ceAvatar`, `ceName`) had the same dead tab
+and now open the profile screen. test/share-map-background.test.ts sweeps every `state.tab = "…"` against the nav's own
+list.
+- The finish screen's empty-rack button was `id="shoeAdd"`, the shoe rack tile's id: wire() sent it to the rack and
+  wireShoeRack (later, on every screen) silently replaced that. It is `runShoeAdd` now, adding a pair for this run.
+- A pair picked on the finish screen AFTER Save session parked on LIVE.summary, which nothing reads once saved:
+  `shoeTargetRun` / `shoeChooseForRun` write it to the stored run.
+- Every other control on the run page was pressed in a browser and works (back, ⋯ with share/privacy/delete, the recap,
+  Good/Tough, the three tabs, the accordions, effort, pain, privacy, Share, Stretch it out).

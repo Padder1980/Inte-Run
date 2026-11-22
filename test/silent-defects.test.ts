@@ -1079,8 +1079,23 @@ test("⚠️ a run can be assigned to trainers, and the mileage moves with it", 
   // onto the record itself is gone by the next tick and the run would save to the wrong pair.
   const choice = fnSrc("runShoeChoice");
   assert.match(choice, /LIVE\.summary\.shoeId/, "an unsaved run's choice is not parked where it survives a render");
-  assert.match(html, /else if \(LIVE && LIVE\.summary\) LIVE\.summary\.shoeId = id;/,
-    "picking on the finish screen assigns a run that may never be saved");
+  // ⚠️ RUN, NOT MATCHED (2026-11-22): every pick now goes through shoeChooseForRun, so it is driven with the finish
+  // screen's unsaved run, and then with the same run once "Save session" has stored it.
+  const live = { summary: { saved: false } as Record<string, unknown> };
+  let assigned = 0;
+  const choose = lift("shoeChooseForRun", { shoeTargetRun: () => null, LIVE: live,
+    shoeAssignRun: () => { assigned++; } }) as (id: string | null) => unknown;
+  choose("a");
+  assert.equal(assigned, 0, "picking on the finish screen assigns a run that may never be saved");
+  assert.equal(live.summary.shoeId, "a", "an unsaved run's pick is not parked on LIVE.summary");
+  // ⚠️ AND ONCE SAVED, THE STORED RUN TAKES THE PICK. Parked on LIVE.summary after the save, nothing ever read it: the
+  // card showed the pair, the stored run never had it, and the rack was never credited.
+  const target = lift("shoeTargetRun", { state: { screen: null, logged: [{ id: "r1" }] },
+    LIVE: { summary: { saved: true, runId: "r1" } }, viewedRun: () => null }) as () => { id: string } | null;
+  assert.equal(target()?.id, "r1", "a pair picked after Save session never reaches the stored run");
+  const unsaved = lift("shoeTargetRun", { state: { screen: null, logged: [{ id: "r1" }] },
+    LIVE: { summary: { saved: false } }, viewedRun: () => null }) as () => unknown;
+  assert.equal(unsaved(), null, "an unsaved run is written to before it exists");
   // It appears on both surfaces because runOverviewHtml is shared.
   assert.match(fnSrc("runOverviewHtml"), /runShoeHtml\(run\)/, "the picker is not on the debrief");
 });

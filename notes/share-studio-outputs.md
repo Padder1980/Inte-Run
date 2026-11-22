@@ -1018,3 +1018,32 @@ removed; 7 added, accounted for one by one.
 `LSApplicationQueriesSchemes` already in `ios/InteRun-Info.plist` (which is what fixes the camera crash), and
 every direct handoff named in `SST_DEST`'s `native` fields. `pc-share` on the Road Map therefore stays
 **unticked**.
+
+## The story's top reserve is Instagram's, and a map can be the card's picture (2026-11-22)
+
+**The logo.** Owner: *"the logo on the top left of the run card for instagram story is a little high and it sits outside
+the viewable area on a story"* — his screenshot showed Instagram's own editor guide line running through the wordmark.
+`cardGeom("story").safe.y0` was the brief's 120; it is now **250** (Meta: keep the top 14% of a story, ~250 of 1920, clear
+of text and logos). Everything placed from the top (the wordmark, route zones, the poster's field) starts below it; the
+bottom stays at 1680. test/share-render.test.ts pins `[64, 1016, 250, 1680]`; one fixture there moved from y200 to y300.
+
+**The map behind the card.** Owner: *"It doesn't allow an option to have the map in the background."* The Photo tool
+offers **Use the map** (`studioTakeMap`): the route AS THIS CARD PRESENTS IT (`runRoutePresentation(run,
+sharePrivacyFor(run))`) on `MAP_STYLE_SHARE` (dark), through `routeMapFor` with its own framing (`shareMapFraming`: the
+route fitted into y150–470 of a 540×960 map, the band a story and a feed post both show above their numbers), composited
+at 2× = 1080×1920, the route drawn in the map's own projection, and made `SPHOTO` with `{ map: true, mapSig, attr }`. So
+every template, both shapes, the framing gestures and the export take it as a photograph — no second path.
+- ⚠️ `shareCardModel` hands the templates NO route over a map (they fit the route to a box of their own, so a second copy
+  would sit beside the real one), and the Route tool's switch stands down with a sentence.
+- ⚠️ **A map is a picture of the route under the switches it was made with.** `shareMapSig` (route length + ends) is
+  compared at the top of `studioSync`, before the model is built, on every path in: a mismatch drops SPHOTO at once and
+  redraws if a route may still be shown. Hiding the route or the PLACE (`sp.loc`: a map shows where) makes the map
+  unavailable, with the reason in words (`shareMapUnavailable`).
+- ⚠️ A map defaults to FILL (`SHARE_CROP_MAP`): shown whole on a 4:5 feed it shrank into blurred bands and the route slid
+  into the numbers.
+- The credit is printed on the card (`shareMapCredit`, bottom right, palette colours only — the colour-literal sweep).
+- A tainted composite (the free maps' no-CORS fallback) is refused in `studioTakeMap` with `getImageData`, where it can
+  be said, not at Share.
+- Seen in a browser with a STAND-IN map (the street map needs the Mapbox key only the iPhone app has); real tiles go
+  through the same `routeMapFor` path as the Inte-Club grid tile. test/share-map-background.test.ts (4 of 4 re-breaks).
+  test/route-map-cache.test.ts now counts SIX map consumers.

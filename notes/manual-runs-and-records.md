@@ -114,3 +114,32 @@ hand-added run also needs the Worker deployed (`alfie-proxy/`), which only the o
   `strength-strava` (the Worker's two attributions and `origins` on every status reply), `watch-route-thinning`
   (its hand-written stub list), `post-run-card` (the work-pace wiring, restated for the typed-pace exclusion).
 - 36 of 36 re-breaks caught (scratchpad harness: copy aside, unique anchor, rebuild, run, restore by sha).
+
+## A past session is Done only on a run's evidence, and a Done row shows the run (2026-11-22)
+
+Owner, after his first week: *"The plan shows that I've done the sessions this week but i didn't actually complete
+yesterdays sessions, so it shouldn't say done"* and *"the plan also shows that todays session was a 28' long run but the
+session was actually a 30 minute run"*.
+
+**Done.** `seedDone` used to tick EVERY session dated before today, run or not, so the plan row's "Missed" state could
+never appear. It now ticks a past runnable session only when a run is stored on its day (`state.hist` rows OR
+`state.logged`, either one is a run — roadFacts' rule) or a run is linked to it (the link replay, unchanged). Strength
+still comes from the sdone store. Mobility and cross-training have no record anywhere, so they are never ticked by date
+and `weekDetail` shows a past one with no word (neither Done nor Missed). Today and later are untouched.
+- `untickSession` no longer refuses past sessions; it keeps a past one done while `runOnDay` finds a run. ⚠️ So
+  `deleteRun` now calls it AFTER the run has left both stores (splice + `histForget`), or the run being deleted keeps its
+  own session done. `retickDay(iso)` re-derives one past day after a delete and after its Undo.
+- Every reader that needed truth (B6 realign, the ease offer, roadFacts) already avoided state.done; their comments now
+  say "until 2026-11-22".
+
+**The 28'.** Reproduced exactly: a habit-builder with easy pace blank has `profile.autoPace`; his first run
+(`ingestWatchRun` → `maybeAutoPaceCalibrate`) set his paces and `recompute()`d on the spot. The same session id came back
+as "28′ long run 28 min 5.3 km 5:01–5:28/km" — the link still pointed at it, so the row said DONE over a run he never did.
+**Fix:** `runForSession(wkIdx, s, iso)` (the linked run first; else, for the day's ONLY planned run on a past day, the
+run logged that day) and `weekDetail` shows a done row as the run: `run.t`, minutes, km, pace, and `uiSessionRow({ run })`
+renders `data-pbrun`, so the row opens the run page (wire()'s best-time handler). Guarded in test/manual-runs.test.ts
+(seven tests; seedDone and the row re-broken: 3 of 3 caught).
+
+⚠️ **Found, not changed (his decision, Road Map `pc-firstrun-verdict`):** that first run is still judged against the
+gentle placeholder paces it replaces, so it was called "Worth a look" / "Quicker than the brief" for running at his own
+natural pace.

@@ -463,7 +463,9 @@ test("BLOCKER: the fit is persisted per (template, aspect), like every other par
   const E = env();
   assert.ok("fill" in E.SHARE_CROP0, "the read-only default framing carries no fit");
   const write = lift("shareCropWrite");
-  assert.ok(/fill: false/.test(write), "a freshly created framing slot carries no fit");
+  // ⚠️ A PHOTOGRAPH'S NEW SLOT STARTS WHOLE (fill false); A MAP'S STARTS FILLED (SHARE_CROP_MAP, 2026-11-22) — it is drawn
+  // at story size with the route in the band both shapes keep, and shown whole on a feed post it shrank into blur.
+  assert.ok(/fill: !!SPHOTO\.map/.test(write) || /fill: false/.test(write), "a freshly created framing slot carries no fit");
   const view = lift("sharePhotoView");
   assert.ok(/fill: !!c\.fill/.test(view),
     "the photograph handed to a card does not carry the slot's fit, so the slot is decorative");

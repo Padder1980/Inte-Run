@@ -386,7 +386,15 @@ test("⚠️ a missed session says it was missed", () => {
   // "Use completion semantics. Done, next, changed and missed need text/icon support; colour alone is
   // insufficient." A past session that was never ticked is the one the runner most needs told.
   const html = css();
-  const fn = html.slice(html.indexOf("function weekDetail("), html.indexOf("function weekDetail(") + 2600);
+  // ⚠️ THE WHOLE FUNCTION, BRACE-MATCHED. A 2600-character window stopped short of the status line the day weekDetail
+  // grew a paragraph of comment above it (2026-11-22), which is a window measuring the comments, not the function.
+  const at = html.indexOf("function weekDetail(");
+  let depth = 0, end = -1;
+  for (let i = html.indexOf("{", at); i < html.length; i++) {
+    if (html[i] === "{") depth++;
+    else if (html[i] === "}" && --depth === 0) { end = i + 1; break; }
+  }
+  const fn = html.slice(at, end);
   assert.match(fn, /"missed"/, "a past unticked session is not marked missed");
   assert.match(fn, /"done"/, "a completed session is not marked done");
   assert.match(fn, /nextId/, "nothing identifies the next session");

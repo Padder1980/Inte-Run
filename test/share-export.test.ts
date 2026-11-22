@@ -470,7 +470,7 @@ test("BLOCKER: the shorter shapes recompose rather than scaling — the safe reg
     // NOT A UNIFORM SCALE. A scale keeps EVERY ratio, so it is refuted the moment one of them differs —
     // and the claim has to be written that way round, because on the square the TOP one does not.
     // ⚠️ MEASURED COINCIDENCE, RECORDED SO IT IS NOT MISTAKEN FOR A DEFECT: the square's top reserve is
-    // 64 / 1080 = 0.059 and the story's is 120 / 1920 = 0.063. Four thousandths apart, for entirely
+    // 64 / 1080 = 0.059 and the story's was 120 / 1920 = 0.063 (250 / 1920 = 0.130 since 2026-11-22). Four thousandths apart, for entirely
     // unrelated reasons — one is a side margin, the other is Instagram's profile row — so the top inset
     // alone cannot tell a recomposed square from a scaled story. The first version of this guard
     // required it to differ and failed on correct code, which is the same shape of fault as pinning a

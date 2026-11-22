@@ -419,8 +419,10 @@ test("BLOCKER: an export is exactly 1080x1920 or exactly 1080x1350, and one plac
 test("the story's critical region is the brief's own, and the quiet band is below it", () => {
   const E = env();
   const s = E.cardGeom("story").safe;
-  assert.deepEqual([s.x0, s.x1, s.y0, s.y1], [64, 1016, 120, 1680],
-    "the story safe region is not the brief's x 64-1016, y 120-1680");
+  // ⚠️ y250, NOT THE BRIEF'S y120 (owner, 2026-11-22): at y120 the wordmark sat under Instagram's profile row. Meta asks
+  // for the top 14% of a story (about 250px of 1920) to be kept clear of text and logos. See cardGeom.
+  assert.deepEqual([s.x0, s.x1, s.y0, s.y1], [64, 1016, 250, 1680],
+    "the story safe region is not x 64-1016, y 250-1680 (the brief's, with Instagram's own top reserve)");
   const f = E.cardGeom("feed").safe;
   assert.deepEqual([f.x0, f.x1], [64, 1016], "the feed's side margins differ from the story's");
   assert.ok(f.y1 > 1680 - 570, "the feed's safe region did not move with its shorter canvas");
@@ -692,17 +694,18 @@ test("BLOCKER: the face is still preferred over the torso, and neither can refus
   // iteration order.
   const E = env();
   const gm = E.cardGeom("story");
-  const r = E.shareRect(gm.M, 200, 300, 300);
+  // y300, inside the story's safe region since its top moved to y250 for Instagram's profile row (2026-11-22).
+  const r = E.shareRect(gm.M, 300, 300, 300);
   const soft = (rect: any, w: number) => [{ rect, w }];
   const clear = E.shareZoneScore(r, gm, [], []);
   assert.equal(clear, 1, "an unobstructed zone does not score 1");
   // A fifth of the zone over the torso: a real cost, and still usable if nothing better exists.
-  const nick = E.shareZoneScore(r, gm, [], soft(E.shareRect(gm.M, 200, 60, 300), E.SHARE_ZONE_PEN.body));
+  const nick = E.shareZoneScore(r, gm, [], soft(E.shareRect(gm.M, 300, 60, 300), E.SHARE_ZONE_PEN.body));
   assert.ok(nick > 0 && nick < clear, "a torso overlap is not a penalty: " + nick);
   // ⚠️ AND THE SAME COVERAGE OF THE FACE COSTS STRICTLY MORE. This is the whole of what survives of the
   // old veto, and it is what stops the route being drawn through somebody's face when a clearer
   // placement is free.
-  const faceNick = E.shareZoneScore(r, gm, [], soft(E.shareRect(gm.M, 200, 60, 300), E.SHARE_ZONE_PEN.face));
+  const faceNick = E.shareZoneScore(r, gm, [], soft(E.shareRect(gm.M, 300, 60, 300), E.SHARE_ZONE_PEN.face));
   assert.ok(faceNick < nick, "the same coverage of the face costs no more than the torso: " +
     faceNick + " vs " + nick);
   assert.ok(E.SHARE_ZONE_PEN.face > 1,
@@ -710,12 +713,12 @@ test("BLOCKER: the face is still preferred over the torso, and neither can refus
   assert.ok(E.SHARE_ZONE_PEN.body === 1, "the torso's weight is no longer the unit the face is measured against");
   // ⚠️ AND NEITHER IS A REFUSAL. Two thirds of the zone over the torso used to score -1; it now scores
   // low and stays usable, because the alternative is no route at all.
-  const half = E.shareZoneScore(r, gm, [], soft(E.shareRect(gm.M, 200, 200, 300), E.SHARE_ZONE_PEN.body));
+  const half = E.shareZoneScore(r, gm, [], soft(E.shareRect(gm.M, 300, 200, 300), E.SHARE_ZONE_PEN.body));
   assert.ok(half >= 0 && half < nick, "two thirds of the zone over the torso is a refusal: " + half);
   const buried = E.shareZoneScore(r, gm, [], soft(r, E.SHARE_ZONE_PEN.face));
   assert.equal(buried, 0, "a fully covered zone is refused rather than scoring worst: " + buried);
   // ⚠️ AND ONLY TWO THINGS CAN STILL SAY -1: the card's own copy, and a zone outside the safe region.
-  assert.equal(E.shareZoneScore(r, gm, [E.shareRect(gm.M, 200, 10, 10)], []), -1,
+  assert.equal(E.shareZoneScore(r, gm, [E.shareRect(gm.M, 300, 10, 10)], []), -1,
     "a hard rectangle is not a veto");
   assert.equal(E.shareZoneScore(E.shareRect(0, 0, 300, 300), gm, [], []), -1,
     "a zone outside the safe region is usable");

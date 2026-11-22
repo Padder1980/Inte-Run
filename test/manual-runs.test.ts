@@ -76,8 +76,12 @@ const FNS = [
   "legacySid", "sidKeys",
   // B4: seedDone asks which overrides are week-moves, and which ones the rebuild applied.
   "xwDir",
+  // 2026-11-22: a past session is done only on a run's evidence — its day, or a link.
+  "sessionsForIso", "runOnDay", "retickDay", "runForSession",
+  // ...and the plan's week rows say it: Done with the run that was run, Missed where nothing was.
+  "weekDetail", "uiSessionRow",
 ];
-const CONSTS = ["DAY_ORDER", "MONTHS", "MON_SHORT", "PRIMARY_TYPES", "SESSION_LABEL", "ADD_RUN_TYPES", "LINK_KEY",
+const CONSTS = ["DAY_ORDER", "MONTHS", "MON_SHORT", "PRIMARY_TYPES", "SESSION_LABEL", "ADD_RUN_TYPES", "LINK_KEY", "UI_ROW_STATUS",
   "PACE_MODEL_VERSION", "UNDO_RUN", "COMM_BESTS", "PB_TYPED_KEY", "TIME_KEY", "XWEEK"];
 
 const ISO = (d: Date) => d.toISOString().slice(0, 10);
@@ -605,4 +609,103 @@ test("a run added by hand only offers Strava through the handshake, and says whe
   assert.match(pay, /trainer: !!run\.indoor, origin: "added"/, "a hand-added outdoor run is filed as indoor, or unlabelled");
   assert.ok(code.includes('renderAddRunSheet') && /const stv = stravaCanAddedRuns\(\);/.test(decomment(fnBody("renderAddRunSheet"))),
     "the form shows a Strava switch the server cannot honour");
+});
+
+
+/* ------------------------------------------------------------------------------------------------ *
+ * 2026-11-22 — A PAST SESSION IS DONE ONLY ON A RUN'S EVIDENCE, AND THE PLAN SAYS WHAT WAS RUN         *
+ * ------------------------------------------------------------------------------------------------ *
+ * The owner: "The plan shows that I've done the sessions this week but i didn't actually complete yesterdays
+ * sessions, so it shouldn't say done", and "the plan also shows that todays session was a 28' long run but the
+ * session was actually a 30 minute run". seedDone ticked every session dated before today, run or not; and a
+ * run that set his paces rebuilt the plan, so the same session came back re-titled over a tick saying he had
+ * done it. Last week in the fixture is wholly in the past, whatever day the suite runs on.
+ */
+const pastRun = (id: string, iso: string, o: Record<string, unknown> = {}) =>
+  ({ id, dateIso: iso, t: "30\u2032 long run", distKm: 5.73, sec: 1800, avgPaceSec: 314, type: "long", ...o });
+
+test("BLOCKER: a past session with no run behind it is not done", () => {
+  const { api, state, PLAN } = sandbox();
+  api.seedDone();
+  const ticked = PLAN.weeks[0].sessions.filter((s: any) => s.type !== "rest" && state.done[api.doneKey(1, s)]);
+  assert.deepEqual(ticked.map((s: any) => s.title), [], "last week is ticked with no run anywhere in the app");
+});
+
+test("a run on a past session's day ticks it — from the runs store or the history rows — and nothing else", () => {
+  const { api, state, PLAN } = sandbox();
+  const mon = PLAN.weeks[0].sessions[0];
+  state.logged = [pastRun("r-mon", LAST_MON)];
+  api.seedDone();
+  assert.equal(state.done[api.doneKey(1, mon)], true, "a run on the session's own day did not tick it");
+  const others = PLAN.weeks[0].sessions.filter((s: any) => s !== mon && s.type !== "rest" && state.done[api.doneKey(1, s)]);
+  assert.deepEqual(others.map((s: any) => s.title), [], "a run on Monday ticked other days too");
+  // A run that has left the fifty-run store is still in the history, and it still happened.
+  const old = sandbox();
+  old.state.hist = [{ d: LAST_MON, k: 6, i: "r-gone" }];
+  old.api.seedDone();
+  assert.equal(old.state.done[old.api.doneKey(1, old.PLAN.weeks[0].sessions[0])], true, "a history row was not evidence");
+});
+
+test("a past session linked to a run on another day is done; the day the run was on is not, unless it was planned run", () => {
+  const { api, state, PLAN } = sandbox();
+  const wed = PLAN.weeks[0].sessions.find((s: any) => s.dayIndex === 2 && s.type !== "rest")
+    || PLAN.weeks[0].sessions.find((s: any) => s.dayIndex === 3);
+  state.logged = [pastRun("r-x", LAST_MON)];
+  api.linkRunTo("r-x", { sid: wed.id, wk: 1, iso: addDays(LAST_MON, wed.dayIndex) });
+  api.seedDone();
+  assert.equal(state.done[api.doneKey(1, wed)], true, "the session the run was linked to is not done");
+});
+
+test("deleting the only run on a past day takes its tick away at once; Undo puts it back", () => {
+  const { api, state, PLAN } = sandbox();
+  const mon = PLAN.weeks[0].sessions[0];
+  state.logged = [pastRun("r-mon", LAST_MON)];
+  api.saveRuns();
+  api.seedDone();
+  const key = api.doneKey(1, mon);
+  assert.equal(state.done[key], true);
+  api.deleteRun(0);
+  assert.ok(!state.done[key], "the past session stayed done with its only run deleted");
+  api.undo();
+  assert.equal(state.done[key], true, "Undo did not tick the past session again");
+  // ⚠️ AND A SECOND RUN THAT DAY KEEPS IT DONE: untickSession is called after the run has left both stores.
+  const two = sandbox();
+  two.state.logged = [pastRun("r-a", LAST_MON), pastRun("r-b", LAST_MON)];
+  two.api.saveRuns();
+  two.api.linkRunTo("r-a", { sid: two.PLAN.weeks[0].sessions[0].id, wk: 1, iso: LAST_MON });
+  two.api.seedDone();
+  two.api.deleteRun(0);
+  assert.equal(two.state.done[two.api.doneKey(1, two.PLAN.weeks[0].sessions[0])], true,
+    "deleting one of two runs on a day unticked the session the other still fulfils");
+});
+
+test("BLOCKER: a done row shows the run that was run and opens it; a past row with nothing behind it says Missed", () => {
+  const { api, state, PLAN } = sandbox({ PHASE_NAME: {}, weekAdjustNote: () => "", curWeekNo: () => 2 });
+  const mon = PLAN.weeks[0].sessions[0];
+  // The plan as it stands now calls Monday something else: the run keeps the title it was run under.
+  mon.title = "28\u2032 long run"; mon.durMin = 28; mon.distKm = 5.3; mon.pace = "5:01\u20135:28/km";
+  state.logged = [pastRun("r-mon", LAST_MON)];
+  api.linkRunTo("r-mon", { sid: mon.id, wk: 1, iso: LAST_MON });
+  api.seedDone();
+  state.planWeek = 1;
+  const html = api.weekDetail();
+  assert.ok(html.includes("30\u2032 long run"), "the row does not carry the title the run was run under");
+  assert.ok(!html.includes("28\u2032 long run"), "the row shows the plan's rewritten session over a done tick");
+  assert.ok(html.includes("30 min \u00b7 5.73 km \u00b7 5:14/km"), "the row does not show what was actually run");
+  assert.ok(html.includes('data-pbrun="r-mon"'), "a done row does not open its run");
+  const missed = (html.match(/, Missed"/g) || []).length;
+  const pastRuns = PLAN.weeks[0].sessions.filter((s: any) => s.type !== "rest").length - 1;
+  assert.equal(missed, pastRuns, "every other past run of last week should say Missed: " + missed + " of " + pastRuns);
+});
+
+test("runForSession: the linked run first; else the day's run for the day's only planned run; never today or later", () => {
+  const { api, state, PLAN } = sandbox();
+  const mon = PLAN.weeks[0].sessions[0];
+  state.logged = [pastRun("r-day", LAST_MON), pastRun("r-link", addDays(LAST_MON, 1))];
+  assert.equal(api.runForSession(1, mon, LAST_MON).id, "r-day", "the day's run was not found for the day's only run");
+  api.linkRunTo("r-link", { sid: mon.id, wk: 1, iso: LAST_MON });
+  assert.equal(api.runForSession(1, mon, LAST_MON).id, "r-link", "a link did not win over the day");
+  const today = PLAN.weeks[1].sessions.find((s: any) => s.dayIndex === TODAY_DOW);
+  state.logged.push(pastRun("r-today", TODAY));
+  assert.equal(api.runForSession(2, today, TODAY), null, "today's session took a run by its date alone");
 });

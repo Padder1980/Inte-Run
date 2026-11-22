@@ -140,6 +140,6 @@ run logged that day) and `weekDetail` shows a done row as the run: `run.t`, minu
 renders `data-pbrun`, so the row opens the run page (wire()'s best-time handler). Guarded in test/manual-runs.test.ts
 (seven tests; seedDone and the row re-broken: 3 of 3 caught).
 
-⚠️ **Found, not changed (his decision, Road Map `pc-firstrun-verdict`):** that first run is still judged against the
+⚠️ **Found, and left as it is — his decision of 2026-11-22, "Leave it" (Road Map `pc-firstrun-verdict`, ticked as decided). Do not re-offer it:** that first run is still judged against the
 gentle placeholder paces it replaces, so it was called "Worth a look" / "Quicker than the brief" for running at his own
 natural pace.

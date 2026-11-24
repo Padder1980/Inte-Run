@@ -121,6 +121,8 @@ export type PromptTrigger =
   | "technique"           // running-form cue
   | "halfway"             // halfway through the session
   | "section-halfway"     // halfway through the current section, when no more specific cue fits
+  | "section-ending"      // thirty seconds before this section ends and the next begins
+  | "session-ending"      // thirty seconds before the last section, and so the session, ends
   | "milestone-distance"  // a distance/time milestone passed
   | "final-effort"        // the last stretch / last rep
   | "cooldown-start"      // a cool-down step begins
@@ -300,6 +302,13 @@ const PACE_FRAGMENT_CLIPS: PromptDef[] = [
   { id: "frag_minutes", trigger: "fragment", text: "minutes", priority: P_CRITICAL, interrupt: false, minRepeatSec: 0, sessionTypes: "all" },
   { id: "frag_per_km", trigger: "fragment", text: "per kilometre.", priority: P_CRITICAL, interrupt: false, minRepeatSec: 0, sessionTypes: "all" },
   { id: "frag_to", trigger: "fragment", text: "to", priority: P_CRITICAL, interrupt: false, minRepeatSec: 0, sessionTypes: "all" },
+  // ⚠️ THE KILOMETRE READOUT (owner, 2026-11-24): "an update on the pace of the last KM and the average KM
+  // each time i hit a new KM". Said as "Kilometre four. Last kilometre, five minutes forty-three. Average
+  // pace, five minutes fifty." — the count and the two paces he asked for, from the same number bank, in
+  // the coach's own voice. Recorded flat like every fragment here, because they are joined end to end.
+  { id: "frag_kilometre", trigger: "fragment", text: "Kilometre", priority: P_CRITICAL, interrupt: false, minRepeatSec: 0, sessionTypes: "all" },
+  { id: "frag_last_km", trigger: "fragment", text: "Last kilometre,", priority: P_CRITICAL, interrupt: false, minRepeatSec: 0, sessionTypes: "all" },
+  { id: "frag_average", trigger: "fragment", text: "Average pace,", priority: P_CRITICAL, interrupt: false, minRepeatSec: 0, sessionTypes: "all" },
 ];
 
 export const PROMPTS: PromptDef[] = [
@@ -385,6 +394,45 @@ export const PROMPTS: PromptDef[] = [
       storyteller: "The middle of this section. Steady on to the far side.",
       commentator: "Halfway through this one, and the rhythm looks good.",
       sportsman: "That's half of it. Same again now." } },
+
+  // — Thirty seconds before a section ends ------------------------------------
+  // ⚠️ THE OWNER'S ASK, 2026-11-24: "30 seconds before the end of a section/beginning of a new one it should
+  // tell me to prepare for the next section, or if its the last section that i'm 30 seconds from the
+  // session ending". Two triggers, because they are two different things to be told: a change is coming,
+  // or the run is nearly over. Neither names the next section's kind — the step-start line does that the
+  // moment it begins — so none of these can say "jog" before a walking break, or "work" before a jog.
+  // ⚠️ NOT ONE-SHOT: an interval session has a section end every couple of minutes. Two wordings rotate so
+  // twelve reps do not hear one sentence twelve times; the callers' own length floor keeps short reps quiet.
+  { id: "section_end_1", trigger: "section-ending", text: "Thirty seconds left in this section. Get ready for the next one.", priority: P_INFO, interrupt: false, minRepeatSec: 20, sessionTypes: "all",
+    variants: {
+      pacer: "Thirty seconds to the next section. Be ready to change.",
+      motivator: "Thirty seconds to go on this one. Get ready!",
+      technician: "Thirty seconds left in this section. Prepare for the change.",
+      spark: "Thirty seconds, then we switch. Get ready!",
+      steady: "About thirty seconds left of this part. Get yourself ready for the next.",
+      storyteller: "Thirty seconds left in this chapter. The next one is coming.",
+      commentator: "Thirty seconds left in this section, and he's getting ready for the change.",
+      sportsman: "Thirty seconds. Get ready for the next bit." } },
+  { id: "section_end_2", trigger: "section-ending", text: "Next section in thirty seconds. Start getting ready.", priority: P_INFO, interrupt: false, minRepeatSec: 20, sessionTypes: "all",
+    variants: {
+      pacer: "Thirty seconds, then the next section begins.",
+      motivator: "Next section in thirty seconds. You're ready for it!",
+      technician: "Thirty seconds until the next section. Reset your form now.",
+      spark: "Next bit in thirty seconds. Stay sharp!",
+      steady: "Next section in thirty seconds. Nothing to rush.",
+      storyteller: "Thirty seconds, and the next part of the story begins.",
+      commentator: "Thirty seconds until the next section. He's lining it up.",
+      sportsman: "Thirty seconds to the next part. Be ready." } },
+  { id: "session_end_1", trigger: "session-ending", text: "Thirty seconds to go. You're nearly there.", priority: P_INFO, interrupt: false, minRepeatSec: ONESHOT, sessionTypes: "all",
+    variants: {
+      pacer: "Thirty seconds remaining. Hold it to the end.",
+      motivator: "Thirty seconds left. Finish this strong!",
+      technician: "Thirty seconds remaining. Keep your form to the finish.",
+      spark: "Thirty seconds! Nearly done!",
+      steady: "Thirty seconds left. Bring it home.",
+      storyteller: "Thirty seconds left. The last page of today's run.",
+      commentator: "Thirty seconds to go, and he's nearly home.",
+      sportsman: "Thirty seconds. Nearly done now." } },
 
   // — Pace against the prescribed band ---------------------------------------
   // No numbers anywhere: these are pre-generated clips, so a coach can never say "eight seconds

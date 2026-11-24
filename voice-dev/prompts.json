@@ -529,6 +529,54 @@
       }
     },
     {
+      "id": "section_end_1",
+      "text": "Thirty seconds left in this section. Get ready for the next one.",
+      "trigger": "section-ending",
+      "byCoach": {
+        "guide": "Thirty seconds left in this section. Get ready for the next one.",
+        "pacer": "Thirty seconds to the next section. Be ready to change.",
+        "motivator": "Thirty seconds to go on this one. Get ready!",
+        "technician": "Thirty seconds left in this section. Prepare for the change.",
+        "spark": "Thirty seconds, then we switch. Get ready!",
+        "steady": "About thirty seconds left of this part. Get yourself ready for the next.",
+        "storyteller": "Thirty seconds left in this chapter. The next one is coming.",
+        "commentator": "Thirty seconds left in this section, and he's getting ready for the change.",
+        "sportsman": "Thirty seconds. Get ready for the next bit."
+      }
+    },
+    {
+      "id": "section_end_2",
+      "text": "Next section in thirty seconds. Start getting ready.",
+      "trigger": "section-ending",
+      "byCoach": {
+        "guide": "Next section in thirty seconds. Start getting ready.",
+        "pacer": "Thirty seconds, then the next section begins.",
+        "motivator": "Next section in thirty seconds. You're ready for it!",
+        "technician": "Thirty seconds until the next section. Reset your form now.",
+        "spark": "Next bit in thirty seconds. Stay sharp!",
+        "steady": "Next section in thirty seconds. Nothing to rush.",
+        "storyteller": "Thirty seconds, and the next part of the story begins.",
+        "commentator": "Thirty seconds until the next section. He's lining it up.",
+        "sportsman": "Thirty seconds to the next part. Be ready."
+      }
+    },
+    {
+      "id": "session_end_1",
+      "text": "Thirty seconds to go. You're nearly there.",
+      "trigger": "session-ending",
+      "byCoach": {
+        "guide": "Thirty seconds to go. You're nearly there.",
+        "pacer": "Thirty seconds remaining. Hold it to the end.",
+        "motivator": "Thirty seconds left. Finish this strong!",
+        "technician": "Thirty seconds remaining. Keep your form to the finish.",
+        "spark": "Thirty seconds! Nearly done!",
+        "steady": "Thirty seconds left. Bring it home.",
+        "storyteller": "Thirty seconds left. The last page of today's run.",
+        "commentator": "Thirty seconds to go, and he's nearly home.",
+        "sportsman": "Thirty seconds. Nearly done now."
+      }
+    },
+    {
       "id": "pace_behind_1",
       "text": "You've drifted a little under pace. Gently find that rhythm again.",
       "trigger": "pace-behind",
@@ -2398,6 +2446,54 @@
         "storyteller": "to",
         "commentator": "to",
         "sportsman": "to"
+      }
+    },
+    {
+      "id": "frag_kilometre",
+      "text": "Kilometre",
+      "trigger": "fragment",
+      "byCoach": {
+        "guide": "Kilometre",
+        "pacer": "Kilometre",
+        "motivator": "Kilometre",
+        "technician": "Kilometre",
+        "spark": "Kilometre",
+        "steady": "Kilometre",
+        "storyteller": "Kilometre",
+        "commentator": "Kilometre",
+        "sportsman": "Kilometre"
+      }
+    },
+    {
+      "id": "frag_last_km",
+      "text": "Last kilometre,",
+      "trigger": "fragment",
+      "byCoach": {
+        "guide": "Last kilometre,",
+        "pacer": "Last kilometre,",
+        "motivator": "Last kilometre,",
+        "technician": "Last kilometre,",
+        "spark": "Last kilometre,",
+        "steady": "Last kilometre,",
+        "storyteller": "Last kilometre,",
+        "commentator": "Last kilometre,",
+        "sportsman": "Last kilometre,"
+      }
+    },
+    {
+      "id": "frag_average",
+      "text": "Average pace,",
+      "trigger": "fragment",
+      "byCoach": {
+        "guide": "Average pace,",
+        "pacer": "Average pace,",
+        "motivator": "Average pace,",
+        "technician": "Average pace,",
+        "spark": "Average pace,",
+        "steady": "Average pace,",
+        "storyteller": "Average pace,",
+        "commentator": "Average pace,",
+        "sportsman": "Average pace,"
       }
     }
   ],

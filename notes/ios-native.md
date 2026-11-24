@@ -678,3 +678,13 @@ licence are in notes/strava-and-alfie.md, "Brand logos on Connected apps"). The 
   when the bundle holds the file; the page checks that exact value (never a handler, never a guess).
 - A web-only push cannot deliver this half: the icon needs an Xcode build. Until then the over-the-air page shows the
   heart, because the flag is absent.
+
+### Installing the watch half (2026-11-24)
+
+The phone install (`devicectl device install app` to `9AC09027-…`) worked once he had unlocked the phone (the first try was
+refused: "the device was still locked"). ⚠️ **A DIRECT install to the watch does not work from this Mac:** `devicectl device
+install app --device 133C4603-9D68-5E44-95FE-D8C7BB127F09 …/InteRun.app/Watch/InteRunWatch.app` → "The device rejected the
+Bluetooth connection attempt" (RemotePairingError 1035), although `devicectl list devices` showed the watch "available
+(paired)". The watch app rides inside the phone app and iOS updates the installed watch app from it, usually within minutes
+with the watch near the phone and on its charger. Nothing on the wrist shows a build stamp, so the proof is the first watch
+run that hears the new lines (the kilometre readout, the thirty-second warning).

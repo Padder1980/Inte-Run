@@ -50,9 +50,12 @@ const NAMES = ["coachNativeSchedule", "coachPredictedEndSec", "coachRescheduleTi
   "coachStepTrigger", "isStrideStep",
   // The regular reminders (2026-11-18) — the real grid, not a copy of it.
   "coachScheduleReminders", "sessionDistanceDriven", "coachTechType", "coachTechSlot", "coachTechAt",
-  "coachKeepType", "coachKeepSlot", "coachKeepAt"];
+  "coachKeepType", "coachKeepSlot", "coachKeepAt",
+  // The thirty-second warning (2026-11-24).
+  "coachPrepScheduled", "coachPrepTrigger"];
 const CONSTS = ["COACH_RESCHED_MS", "COACH_RESCHED_DRIFT_S", "COACH_STALE_MS",
-  "COACH_TECH_FIRST_S", "COACH_TECH_EVERY_S", "COACH_KEEP_FROM", "COACH_KEEP_EVERY_S"];
+  "COACH_TECH_FIRST_S", "COACH_TECH_EVERY_S", "COACH_KEEP_FROM", "COACH_KEEP_EVERY_S",
+  "PREP_LEAD_S", "PREP_MIN_SECTION_S"];
 
 type Posted = { action: string; cues?: { id: string; inMs: number; file: string }[] };
 type Env = {

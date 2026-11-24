@@ -170,8 +170,9 @@ extension WatchBridge: WCSessionDelegate {
         // is what the owner heard as "only said the start but then nothing after".
         if let cue = message["cue"] as? String {
             let text = (message["text"] as? String) ?? ""
+            let split = Self.splitNumbers(message["split"])
             DispatchQueue.main.async {
-                replyHandler(["played": self.forwardCue(cue, text: text)])
+                replyHandler(["played": self.forwardCue(cue, text: text, split: split)])
             }
             return
         }
@@ -237,7 +238,8 @@ extension WatchBridge: WCSessionDelegate {
         // is the whole point — the recorded coaches live here, not on the watch.
         if let cue = message["cue"] as? String {
             let text = (message["text"] as? String) ?? ""
-            DispatchQueue.main.async { self.forwardCue(cue, text: text) }
+            let split = Self.splitNumbers(message["split"])
+            DispatchQueue.main.async { self.forwardCue(cue, text: text, split: split) }
             return
         }
         // Live ticks from a run happening on the wrist right now. These are transient by design:
@@ -388,10 +390,18 @@ extension WatchBridge: WCSessionDelegate {
         }
     }
 
+    /// The kilometre readout's numbers from the wrist — [km, split seconds, average seconds] — or nil.
+    /// Tolerant of NSNumber arrays, the way the cue map's parse is, because WatchConnectivity bridges.
+    static func splitNumbers(_ raw: Any?) -> [Int]? {
+        guard let arr = raw as? [Any] else { return nil }
+        let nums = arr.compactMap { ($0 as? NSNumber)?.intValue }
+        return nums.count == 3 && nums[1] > 0 ? nums : nil
+    }
+
     @MainActor
     /// Returns whether the cue was actually SOUNDED, so the wrist knows whether to speak it itself.
     @discardableResult
-    private func forwardCue(_ trigger: String, text: String) -> Bool {
+    private func forwardCue(_ trigger: String, text: String, split: [Int]? = nil) -> Bool {
         // ⚠️ evaluateJavaScript DOES NOTHING against a suspended web content process, and iOS suspends
         // it the moment the phone goes in a pocket. That is why a wrist run's coach spoke once and
         // then fell silent: every later cue was handed to a page that was not running.
@@ -401,14 +411,18 @@ extension WatchBridge: WCSessionDelegate {
         // Trace: absent on a locked run means the cue never arrived; see CoachAudioService for the rest.
         SelfCheck.logger.notice("watch->phone cue \(trigger, privacy: .public) active=\(active)")
         if !active {
+            // The kilometre readout first (owner, 2026-11-24); the plain kilometre line if any number is
+            // missing from the map, never half a sentence.
+            if let s = split, CoachAudioService.shared.playWatchSplit(km: s[0], split: s[1], avg: s[2]) { return true }
             if CoachAudioService.shared.playWatchCue(trigger) { return true }
             // Nothing to play natively (no cue map yet): fall through and try the page, which may
             // still be alive if the screen is merely off.
         }
         guard let webView else { return false }
         let safe = { (v: String) in v.replacingOccurrences(of: "\\", with: "\\\\").replacingOccurrences(of: "\"", with: "\\\"") }
+        let nums = split.map { "[" + $0.map(String.init).joined(separator: ",") + "]" } ?? "null"
         webView.evaluateJavaScript(
-            "window.__interunWatchCue && window.__interunWatchCue(\"\(safe(trigger))\", \"\(safe(text))\");")
+            "window.__interunWatchCue && window.__interunWatchCue(\"\(safe(trigger))\", \"\(safe(text))\", \(nums));")
         // ⚠️ Optimistic ONLY when the app is in front, because that is the one state where the page is
         // certainly running and will certainly play. Backgrounded, evaluateJavaScript against a
         // suspended content process does nothing at all and returns no error — so claiming success

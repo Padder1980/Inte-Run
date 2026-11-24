@@ -60,6 +60,8 @@ final class WorkoutManager: NSObject, ObservableObject {
     private var halfwaySpoken = false
     /// The last form-reminder slot handed to the phone this run (see `techniqueSlot`); -1 = none yet.
     private var techniqueSlotSpoken = -1
+    /// The step whose thirty-second warning has been sent (see `prepTick`); -1 = none yet this run.
+    private var prepSpokenStep = -1
     /// When the wrist last handed the phone a line, so a reminder never lands on top of another one.
     /// The phone plays one clip at a time and answers a second as "already playing" — it is dropped.
     private var lastPhoneCueAt = Date.distantPast
@@ -507,6 +509,7 @@ final class WorkoutManager: NSObject, ObservableObject {
         // ⚠️ Per run, like every flag here: left behind, run two would believe run one's reminders
         // were its own and stay quiet until it had run past them.
         techniqueSlotSpoken = -1
+        prepSpokenStep = -1
         lastPhoneCueAt = .distantPast
         // ⚠️ A completion flag left set makes run two of an app session start already finished —
         // the documented reason this whole function exists.
@@ -779,6 +782,7 @@ final class WorkoutManager: NSObject, ObservableObject {
                         self.techniqueSlotSpoken = slot
                         _ = self.speakOnPhone("technique")
                     }
+                    self.prepTick()
                     let target = self.targetSeconds
                     self.voice?.whyMoment(elapsed: self.elapsed, target: target, hard: self.isHardSession)
                     self.voice?.keepGoing(elapsed: self.elapsed, target: target, hard: self.isHardSession)
@@ -922,7 +926,63 @@ final class WorkoutManager: NSObject, ObservableObject {
         // ⚠️ ONCE, HOWEVER MANY KILOMETRES ONE BATCH CROSSED. A late HealthKit sum can carry two at
         // once, and "another kilometre done" twice in a row is a coach who has lost count.
         // ⚠️ Only while running: a sum that lands during a pause must not speak over the pause line.
-        if crossed > 0, phase == .running { _ = speakOnPhone("milestone-distance") }
+        guard crossed > 0, phase == .running else { return }
+        // ⚠️ THE KILOMETRE READOUT (owner, 2026-11-24): "an update on the pace of the last KM and the
+        // average KM each time i hit a new KM". The numbers ride with the cue and the phone says them in
+        // the coach's recorded voice. ONLY FOR ONE KILOMETRE TIMED ON ITS OWN: a batch that crossed two
+        // shares one stretch of time between them, which is an estimate, so it gets the plain line.
+        // The average is the clock at this boundary over the kilometres to it — the phone's own rule.
+        let km = Int((lastSplitMetre / 1000).rounded())
+        if crossed == 1, let last = splits.last, last > 0, km > 0 {
+            let avg = Int((lastSplitElapsed / Double(km)).rounded())
+            _ = speakOnPhone("milestone-distance", text: Self.splitWords(km: km, split: last, avg: avg),
+                             extra: ["split": [km, last, avg]])
+        } else {
+            _ = speakOnPhone("milestone-distance")
+        }
+    }
+
+    /// The readout in words, for the wrist's own voice when the phone cannot play it (out of range).
+    /// Same sentence as the phone's coachSplitText; the average is left out at the first kilometre.
+    static func splitWords(km: Int, split: Int, avg: Int) -> String {
+        var t = "Kilometre \(km). Last kilometre, \(WorkoutVoice.spokenPace(split))."
+        if km > 1, avg > 0 { t += " Average pace, \(WorkoutVoice.spokenPace(avg))." }
+        return t
+    }
+
+    /// Pace over the current SECTION — the step's own distance and time — or the fresh pace of the moment.
+    var stepPaceSecPerKm: Double? {
+        if stepMetres > 60, stepElapsed > 8 { return stepElapsed / (stepMetres / 1000) }
+        if paceIsFresh, let p = paceSecPerKm, p.isFinite, p > 0 { return p }
+        return nil
+    }
+
+    /// Seconds left in this section and how long the whole section is, or nil when it cannot be known.
+    /// A timed step counts its own clock; a step in metres is converted at the pace actually being held
+    /// in it — never the prescription — and only when that pace is believable (2:30 to 21:00 /km).
+    func sectionSeconds(_ st: PlannedStep) -> (left: Double, len: Double)? {
+        if let sec = st.seconds, sec > 0 { return (Double(sec) - stepElapsed, Double(sec)) }
+        if let m = st.metres, m > 0 {
+            guard let pace = stepPaceSecPerKm, pace >= 150, pace < 1260 else { return nil }
+            return ((Double(m) - stepMetres) * pace / 1000, Double(m) * pace / 1000)
+        }
+        return nil
+    }
+
+    /// THIRTY SECONDS BEFORE A SECTION ENDS (owner, 2026-11-24): "30 seconds before the end of a
+    /// section/beginning of a new one it should tell me to prepare for the next section, or if its the
+    /// last section that i'm 30 seconds from the session ending". The phone's coachPrepTick, on the
+    /// wrist: once per section, only for a section of a minute or more, never inside the last eight
+    /// seconds (the change itself is about to be announced). The phone plays the recorded line; out of
+    /// range the wrist says a short version itself (WorkoutVoice.fallback).
+    static let prepLeadSec: Double = 30
+    static let prepMinSectionSec: Double = 60
+    private func prepTick() {
+        guard phase == .running, let st = currentStep, prepSpokenStep != stepIndex else { return }
+        guard let sec = sectionSeconds(st), sec.len >= Self.prepMinSectionSec, sec.left <= Self.prepLeadSec else { return }
+        prepSpokenStep = stepIndex
+        guard sec.left >= 8 else { return }
+        _ = speakOnPhone(stepIndex + 1 >= steps.count ? "session-ending" : "section-ending")
     }
 
     /// The finished run, in the shape the phone's plan already understands.
@@ -1081,7 +1141,7 @@ final class WorkoutManager: NSObject, ObservableObject {
     /// sounds like a computer next to them. So the watch decides WHEN a cue is due and the phone
     /// decides what it sounds like. `WorkoutVoice` is now only the fallback for when the phone is
     /// out of range.
-    func speakOnPhone(_ trigger: String, text: String? = nil) -> Bool {
+    func speakOnPhone(_ trigger: String, text: String? = nil, extra: [String: Any]? = nil) -> Bool {
         // ⚠️ Spoken cues OFF must mean off. Returning true — "handled, say nothing" — also stops
         // every caller's `voice?` fallback from speaking, and survives a future non-nil voice.
         guard WatchSettings.shared.voiceCues else { return true }
@@ -1090,6 +1150,7 @@ final class WorkoutManager: NSObject, ObservableObject {
         guard s.activationState == .activated, s.isReachable else { return false }
         var msg: [String: Any] = ["cue": trigger]
         if let text { msg["text"] = text }
+        if let extra { for (k, v) in extra { msg[k] = v } }
         lastPhoneCueAt = Date()
         // ⚠️ THIS RETURNS TRUE ON *SEND*, NOT ON SPEECH, AND THAT IS DELIBERATE — BUT IT NEEDS AN ACK
         // BEHIND IT. Every caller reads the Bool as "the phone has this, stay quiet", so when the phone

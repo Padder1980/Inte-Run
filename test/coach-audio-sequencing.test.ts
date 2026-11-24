@@ -43,7 +43,9 @@ function lift(html: string, name: string): string {
 
 const NAMES = ["coachPlay", "coachErr", "coachFail", "coachOnEnded", "coachDequeue", "coachStop",
   "coachSaySequence", "speakPaceNumbers", "coachFlushNumbers", "paceFragmentIds",
-  "paceSentenceIds", "paceWords", "coachClip", "coachAudioEl", "coachEnabled"];
+  "paceSentenceIds", "paceWords", "coachClip", "coachAudioEl", "coachEnabled",
+  // 2026-11-24: the sentence player asks coachRunLive (the phone's run or the wrist's) rather than LIVE alone.
+  "coachRunLive"];
 
 type Heard = { id: string; playedMs: number; fullMs: number; cut: boolean; at: number };
 type Said = { text: string; at: number };

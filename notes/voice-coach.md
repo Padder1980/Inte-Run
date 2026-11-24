@@ -633,3 +633,62 @@ Of the two `recovery-start` lines, `recovery_2` ("Good rep. Jog easy and let the
   new run id (a run started on the watch, matched to today's session by title). Both pickers read it: `coachTrigger` (live)
   and `coachScheduledPrompt` (the lists handed to Swift for the locked phone and the watch), so it is web-only — no rebuild.
 - The watch's own fallback for `recovery-start` is "Recover.", which was already right for a walk.
+
+## The kilometre readout and the thirty-second warning (owner, 2026-11-24)
+
+*"On the voice cues, I would like an update on the pace of the last KM and the average KM each time i hit a new KM"* and
+*"30 seconds before the end of a section/beginning of a new one it should tell me to prepare for the next section, or if
+its the last section that i'm 30 seconds from the session ending."*
+
+**The readout.** "Kilometre four. Last kilometre, five minutes forty-three. Average pace, five minutes fifty." — stitched
+from the number bank in the coach's own voice. Three new fragments per coach: `frag_kilometre`, `frag_last_km`,
+`frag_average` (recorded with ElevenLabs, then re-trimmed to `FRAGMENT_PAD_MS` = 8 ms each end: the ElevenLabs generator
+pads everything 55 ms, so a NEW fragment must be re-trimmed by hand and the generator re-run to rebuild the manifest's
+durations — measured 55/55 ms before, 8/8 after).
+- `coachSplitIds(km, split, avg)` builds the list. **No average at kilometre 1** (it is the split). **Only paces the bank
+  holds** — 2:30 to under 21:00, after rounding — else null and the plain `milestone-distance` line. The count is dropped
+  past 59 (no clip). ⚠️ **The same rule is written in Swift** (`CoachAudioService.splitClipIds`) for the pocketed phone;
+  `test/km-readout.test.ts` holds the two to the same bounds and the same ids in the same order.
+- **Phone run:** `checkSplits` puts `km`, `splitSec` (0 when `est`) and `avgSec` (the run clock at the boundary over the
+  km — the overview's average at that moment) on the split cue; `coachRouteCue` reads it out when measured, else the
+  plain line. `coachSplitReadout` **waits its turn**: a line sounding → `pendingNums` (flushed by `coachOnEnded`, the pace
+  correction's hand-off); a stitched sentence in flight → `coachFlushNumbers`' bounded retry. **Page hidden + Swift able
+  (`window.__interunCoachNativeSeq`, set by WebHost) → `playSeq`**, the whole sentence to Swift at once, so a page frozen
+  between fragments cannot stop it after "Last kilometre".
+- **Watch run:** `recordSplits` sends `milestone-distance` with `extra: ["split": [km, last, avg]]` and the words as
+  `text` — **only when one kilometre was timed on its own** (`crossed == 1`); two in one batch share one stretch of time
+  and get the plain line. Phone in the hand → `__interunWatchCue(trigger, text, split)` → `coachSplitReadout`. Phone in a
+  pocket → `WatchBridge.forwardCue` → `CoachAudioService.playWatchSplit`, which finds each clip in the cue map under
+  `"clip:" + id` (the page files the whole bank there: `coachWatchClipIds`, derived from the catalogue) and plays them
+  back to back (`playSequence`, chained in `audioPlayerDidFinishPlaying`, the session held active between clips). A
+  missing clip → the plain line, never half a sentence. A line already sounding → the readout queues behind it.
+  ⚠️ **A readout in flight GIVES WAY to a step change** (`playWatchCue`'s "already playing" guard skips `seqActive`) —
+  suppressing the step line would leave the runner in an unannounced section. Out of range, the wrist speaks the `text`
+  itself (`WorkoutVoice.fallback` says a cue's text first): numbers are information, so the robot is allowed here.
+- ⚠️ **`coachSaySequence` and `coachFlushNumbers` asked only about `LIVE`**, which is null on a watch run — every
+  stitched sentence stopped before its first word. They ask `coachRunLive()` now (the phone's run, or `WATCH_LIVE` running).
+
+**The warning.** Two triggers, `section-ending` (two wordings, rotate) and `session-ending` (the last section, and so a
+one-step run), nine coaches each; none says "jog" or names the next section (the step-start line does that).
+- `coachPrepTick` (page): once per section (`COACH.prepKey`, reset per run), only for a section of **60 s or more**
+  (`PREP_MIN_SECTION_S`), when **30 s or less** is left (`PREP_LEAD_S`), never in the last 8 s (spent, not said). A
+  section in metres is timed at the pace actually held in it (`lapPaceSecPerKm`, else current) — never the prescription —
+  and silent without a believable pace. It waits out a stitched sentence while more than 15 s remain.
+- **Locked phone:** `coachNativeSchedule` schedules the warning for a **timed** section whose start is exact — nothing
+  in metres before it (`coachPrepScheduled`) — and not one the page already said. Everything else the page says on its
+  next wake (`quiet` spends only what the schedule holds).
+- **Wrist:** `prepTick` on the same constants (`prepLeadSec` 30, `prepMinSectionSec` 60, held equal to the page's by the
+  test), `prepSpokenStep` reset per run; both triggers are in `WATCH_CUE_TRIGGERS`, and the test derives every literal the
+  wrist hands `speakOnPhone` (ternaries included) and checks each has clips mapped.
+
+**Seen:** a simulated 2 × 3′ session in the browser at 20× — the warning 26–28 s before each of five section ends, "30
+seconds to go" 26 s from the finish, kilometre 1 without an average, 2 and 3 with, and a readout landing on a step line
+waiting for it. ⚠️ **UNPROVEN ON HARDWARE:** the watch half and the pocketed phone's `playSeq` / `playWatchSplit` need the
+new native build on his phone AND watch, then a real run. 5 of 5 re-breaks caught (files copied aside, restored byte-identical).
+- ⚠️ **Found in self-review before shipping, both fixed:** (1) the hidden page sent `playSeq` even while one of its own clips
+  was playing through Swift — `playSequence` takes the player, so that clip never reported its end and the page's queue sat
+  on the shim's 15 s watchdog. It goes native only when nothing is sounding; otherwise it waits, and `coachFlushNumbers`
+  sends the waiting readout to Swift itself while hidden. (2) A warning Swift said with the phone locked was not spent on the
+  page — `__interunCoachPlayed` marks the prompt's history, but the two `section-ending` wordings rotate, so unlocking
+  inside the thirty seconds said the other one. It now sets `COACH.prepKey` for the section on the run's clock. 7 of 7
+  re-breaks caught in all.

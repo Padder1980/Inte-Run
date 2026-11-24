@@ -72,6 +72,8 @@ function swiftBody(code: string, anchor: string): string {
 }
 
 const GRID = ["COACH_TECH_FIRST_S", "COACH_TECH_EVERY_S", "COACH_KEEP_FROM", "COACH_KEEP_EVERY_S"];
+// The thirty-second warning's constants (2026-11-24), which the schedule reads too.
+const PREP = ["PREP_LEAD_S", "PREP_MIN_SECTION_S"];
 const GRID_FNS = ["coachTechType", "coachTechSlot", "coachTechAt", "coachKeepType", "coachKeepSlot", "coachKeepAt"];
 
 type Step = {
@@ -108,8 +110,8 @@ function schedule(o: { steps: Step[]; type: string; target: number; elapsed: num
     rt: { snapshot: () => ({ distanceMeters: o.covered ?? 0 }) },
   };
   const names = ["coachNativeSchedule", "coachScheduleReminders", "stepSecs", "coachStepTrigger",
-    "sessionDistanceDriven"].concat(GRID_FNS);
-  const src = names.map(fnBody).join("\n") + "\n" + GRID.map(constStmt).join("\n") + "\nreturn coachNativeSchedule;";
+    "sessionDistanceDriven", "coachPrepScheduled", "coachPrepTrigger"].concat(GRID_FNS);
+  const src = names.map(fnBody).join("\n") + "\n" + GRID.concat(PREP).map(constStmt).join("\n") + "\nreturn coachNativeSchedule;";
   const make = new Function("COACH", "LIVE", "coachNativeAvailable", "coachEnabled", "coachNativePost",
     "coachSchedulePick", "liveNowMs", src) as (...a: unknown[]) => () => void;
   const run = make(COACH, LIVE, () => true, () => true,
@@ -225,11 +227,13 @@ function pageRun(o: { steps: Step[]; type: string; target: number; to: number; f
   const src = names.map(fnBody).join("\n") + "\n" + GRID.map(constStmt).join("\n") + "\nreturn coachTick;";
   const make = new Function("COACH", "LIVE", "coachEnabled", "coachNativeOwnsClock", "coachPaceTick",
     "coachWhyTick", "coachSectionTick", "coachTrigger", "coachNativeAvailable", "coachNativeSchedule",
-    "maxHrEstimate", "liveElapsedMs", src) as (...a: unknown[]) => (snap: unknown) => void;
+    "maxHrEstimate", "liveElapsedMs", "coachPrepTick", src) as (...a: unknown[]) => (snap: unknown) => void;
   const tick = make(COACH, LIVE, () => true, () => !!(o.hidden && o.hidden(now)),
     () => {}, () => {}, () => {},
     (trigger: string) => { said.push({ trigger, at: now }); },
-    () => !!o.native, () => { pushes++; }, () => null, () => now * 1000);
+    () => !!o.native, () => { pushes++; }, () => null, () => now * 1000,
+    // The thirty-second warning has its own tests (test/km-readout.test.ts); these are about the reminders.
+    () => false);
   // Which step the runner is in, by the clock — the same arithmetic as the schedule's spans.
   const stepAt = (sec: number) => {
     let at = 0;
@@ -361,7 +365,16 @@ test("BLOCKER: the kilometre line is said once per batch, after the loop, and on
   const body = swiftBody(WM, "private func recordSplits()");
   const loop = swiftBody(body, "while distanceMetres - lastSplitMetre >= 1000");
   assert.doesNotMatch(loop, /speakOnPhone/, "the kilometre line is inside the per-kilometre loop");
-  assert.match(body, /if crossed > 0, phase == \.running \{ _ = speakOnPhone\("milestone-distance"\) \}/);
+  // The one gate, before any line is sent: something crossed, and the run is running.
+  const gate = body.indexOf("guard crossed > 0, phase == .running else { return }");
+  assert.ok(gate > body.indexOf("while distanceMetres"), "the kilometre line is not gated on crossing AND running, after the loop");
+  const after = body.slice(gate);
+  // ⚠️ 2026-11-24: the line now carries the kilometre readout's numbers — but ONLY for one kilometre timed on its
+  // own. Two crossed in one batch share one stretch of time (an estimate), so they get the plain line.
+  assert.match(after, /if crossed == 1,[^\n]*\{[\s\S]*?speakOnPhone\("milestone-distance", text:[\s\S]*?extra: \["split": \[km, last, avg\]\]\)/,
+    "the numbers are sent for a batch that crossed more than one kilometre, or not at all");
+  assert.match(after, /\} else \{\s*_ = speakOnPhone\("milestone-distance"\)\s*\}/, "a two-kilometre batch says nothing at all");
+  assert.equal((after.match(/speakOnPhone\(/g) || []).length, 2, "more than one line can be sent for one batch");
 });
 
 test("BLOCKER: the wrist and the page keep ONE rhythm and ONE list of relaxed sessions", () => {

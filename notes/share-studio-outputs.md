@@ -1047,3 +1047,36 @@ every template, both shapes, the framing gestures and the export take it as a ph
 - Seen in a browser with a STAND-IN map (the street map needs the Mapbox key only the iPhone app has); real tiles go
   through the same `routeMapFor` path as the Inte-Club grid tile. test/share-map-background.test.ts (4 of 4 re-breaks).
   test/route-map-cache.test.ts now counts SIX map consumers.
+
+## Share at the next open, and keep sharing after Inte-Club (owner, 2026-11-24)
+
+*"At the end of the session, the next time i open the app I should get the option of sharing the run to socials as a pop
+up."* and *"as soon as I come out of Inte-Club it takes me back to the plan page. I want the user to be able to then have
+the opportunity to keep sharing to socials until they decide to come out of it."*
+
+**The offer** (`maybeShareOffer` → `openShareOffer`, the app's bottom sheet): "Share your run?" with the run's name and
+numbers, **Share it** (the run's own page underneath, then the studio over it) and **Not now**.
+- ⚠️ **Once per run, kept** in `interun_shareoffer_v1` = `{ runId: "offered" | "shared" | "declined" }` (declared with
+  the other store keys; pruned to 60). Shown counts as asked; "shared" is final. Any destination tapped in the studio
+  marks it shared (`studioMarkSent` → `shareOfferMark`), and a run shared from the finish screen BEFORE it was saved
+  parks the answer on `LIVE.summary.shareMark`, copied to the saved run in `saveLiveSession`.
+- ⚠️ **"The next time I open the app"**: the phone run's finish screen IS its share moment, so `saveLiveSession` holds the
+  run in `SHARE_OFFER_HOLD` (memory), emptied when the app goes into the background; `visibilitychange` → visible asks
+  again. A watch run that lands while the app is away is offered on the next open.
+- Only runs from today and the two days before, only the newest (older waiting ones are marked asked with it), never
+  simulated, hand-added or distance-less. Never over another sheet, the welcome, the guide, the extras, a live run, the
+  finish screen, the studio or the club editor, and only on Today (`shareOfferBlocked`, checked again after 900 ms so it
+  cannot race the road checkpoint's 600 ms). Called wherever the checkpoint is (three Today entry points).
+
+**Keep sharing** (`studioPark`): ⚠️ `shareToClub` used to CLOSE the studio before opening the club editor — the template,
+photo or map, chosen numbers and privacy switches all thrown away — and posting then sent him to the club's grid. The
+studio is now **parked** (hidden, `STUDIO.parked`, `.app` un-inerted so the editor inside it takes taps) and
+`clubEdClose` brings it back whether he posts or backs out (`CLUBED.fromStudio`). Posting from the studio stays in the
+studio: the destinations go up, Inte-Club reads **✓ Shared** under its name (`STUDIO.sent`, `.sst-sent`), and a toast says
+he can share anywhere else or close. Every tile stays live. The resize listener ignores a parked studio (the club
+editor's keyboard resizes the window while it is display:none). ⚠️ The first try put "Shared" as a corner badge — on a
+narrow tile it covered the app's logo; it sits under the label now.
+
+**Seen** at phone size in a browser, light and dark: the pop-up after the welcome; Share it → studio over the run page;
+style 2 chosen → Inte-Club → story → posted → back in the studio on style 2 with the destinations up and Inte-Club ticked;
+reloaded, the shared run not offered again. `test/share-offer.test.ts` (10). Web-only: reaches the phone over the air.

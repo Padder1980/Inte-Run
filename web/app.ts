@@ -4483,6 +4483,13 @@ button.rd-meta-r { cursor: pointer; }
   text-align: center; color: var(--ink); background: var(--surface-2);
   border: 1px solid var(--line); border-radius: var(--r-ctl); cursor: pointer; }
 .sst-dl { white-space: nowrap; }
+/* The share offer at the next open (openShareOffer). */
+.so-run { margin: 6px 0 2px; font-size: var(--t-card); font-weight: 700; color: var(--ink); }
+.so-meta { margin: 0 0 6px; font-size: var(--t-body); color: var(--ink-soft); }
+.so-sheet .primary { width: 100%; margin-top: 12px; }
+/* A destination already used in this sitting (studioMarkSent), said under its name. Not a corner badge: on a
+   narrow tile that covered the app's own logo. The tile stays live: sending twice is his call. */
+.sst-sent { font-size: var(--t-meta); font-weight: 700; line-height: 1; color: var(--accent); }
 .sst-di { display: flex; align-items: center; justify-content: center; width: 26px; height: 26px;
   color: var(--accent); }
 .sst-di svg { width: 100%; height: 100%; }
@@ -6673,6 +6680,18 @@ const ROAD_STAGE_JOB_NORACE = {
 const ROAD_MIN_RACE_WEEKS = 4;
 /** The checkpoint pop-up's last showing: "<the checkpoint's Monday>|<the day shown>" — once a day while unanswered. */
 const ROADPOP_KEY = "interun_roadpop_v1";
+/**
+ * The "share your run?" offer at the next open (owner, 2026-11-24): { [run id]: "offered" | "shared" | "declined" }.
+ * One answer per run, kept so a run is never offered twice and a run already shared is never offered at all.
+ * ⚠️ DECLARED UP HERE WITH THE OTHER STORE KEYS: the offer runs from the first Today render at launch.
+ */
+const SHAREOFFER_KEY = "interun_shareoffer_v1";
+/**
+ * Runs whose share moment is ALREADY ON SCREEN in this sitting — a phone run's finish screen has its own Share — so
+ * the offer waits for the next open rather than popping up the moment Done is tapped. Memory only: emptied when the
+ * app goes into the background, which is exactly what "the next time I open the app" means.
+ */
+let SHARE_OFFER_HOLD = {};
 // ⚠️ NOT var(--ease) FOR REBUILD: it is the same orange as var(--peak) within a few shades, and the two stages sat side
 // by side looking like one. The rows name each stage in words too — colour is never the only label.
 const ROAD_COLOUR = { walkrun1: "var(--taper)", walkrun2: "var(--taper)", rebuild: "var(--ready)", base: "var(--base)", race: "var(--peak)" };
@@ -10550,6 +10569,91 @@ function openRoadCheckpoint() {
   return true;
 }
 /**
+ * "AT THE END OF THE SESSION, THE NEXT TIME I OPEN THE APP I SHOULD GET THE OPTION OF SHARING THE RUN TO SOCIALS AS A
+ * POP UP" (owner, 2026-11-24).
+ *
+ * ⚠️ ONCE PER RUN, AND HIS ANSWER IS KEPT (the "always with the runner" rule: declining is remembered, not re-asked).
+ * Shown counts as asked; "Share it" or any share from the studio marks it shared, and a run shared from the finish
+ * screen is never offered at all.
+ * ⚠️ ONLY RECENT RUNS — today and the two days before — so the first open after this ships does not dredge up a run
+ * from last month, and ONLY THE NEWEST: older ones still waiting are marked asked with it, so it never pops twice.
+ * ⚠️ NOT A RUN ADDED BY HAND (he has just typed it in) and never the browser demo's simulated run.
+ */
+function loadShareOffer() {
+  try { const j = JSON.parse(localStorage.getItem(SHAREOFFER_KEY) || "{}"); return (j && typeof j === "object") ? j : {}; }
+  catch (e) { return {}; }
+}
+function shareOfferMark(run, what) {
+  if (!run || !run.id) return;
+  // A run shared from the finish screen BEFORE it was saved has a stand-in id (liveCompleteRun): the mark waits on
+  // the summary and is copied to the saved run in saveLiveSession.
+  if (LIVE && LIVE.summary && !(state.logged || []).some((r) => r && r.id === run.id)) LIVE.summary.shareMark = what;
+  const m = loadShareOffer();
+  // "shared" is final; an earlier "offered" never overwrites it.
+  if (m[run.id] === "shared" && what !== "shared") return;
+  m[run.id] = what;
+  // Kept small: the newest sixty answers are all the offer can ever need (it only looks back three days).
+  const ids = Object.keys(m);
+  if (ids.length > 60) ids.slice(0, ids.length - 60).forEach((k) => { delete m[k]; });
+  try { localStorage.setItem(SHAREOFFER_KEY, JSON.stringify(m)); } catch (e) {}
+}
+function shareOfferCandidates() {
+  const since = isoAdd(todayIso(), -2).toISOString().slice(0, 10);
+  const m = loadShareOffer();
+  return (state.logged || []).filter((r) => r && r.id && !m[r.id] && !SHARE_OFFER_HOLD[r.id] &&
+      !r.sim && !r.manual && (Number(r.distKm) || 0) > 0 && String(r.dateIso || "") >= since)
+    .sort((a, b) => String(b.dateIso).localeCompare(String(a.dateIso)));
+}
+function shareOfferBlocked() {
+  if (state.tab !== "today" || state.screen) return true;
+  if ($("splash") || $("welcomeback") || GUIDE || EXTRAS || state.trialPending) return true;
+  if ($("extrasOv") && $("extrasOv").classList.contains("on")) return true;
+  if ($("sheetOv") && $("sheetOv").classList.contains("on")) return true;
+  if (STUDIO || $("clubEd") || liveRunning() || (LIVE && LIVE.summary)) return true;
+  return false;
+}
+function maybeShareOffer() {
+  try {
+    if (!profile.personalized || shareOfferBlocked()) return;
+    if (!shareOfferCandidates().length) return;
+    // After the road checkpoint's own 600 ms, so the two never race for the one sheet; asked again on arrival.
+    setTimeout(() => {
+      if (shareOfferBlocked()) return;
+      const list = shareOfferCandidates();
+      if (list.length) openShareOffer(list[0], list.slice(1));
+    }, 900);
+  } catch (e) {}
+}
+function shareOfferHtml(run) {
+  const bits = [run.dist, run.time, run.pace].filter((x) => x && x !== "\u2014" && x !== "\u2014 /km");
+  return '<div class="so-sheet"><div class="sheet-h">Share your run?</div>' +
+    '<p class="so-run">' + esc(run.t || "Your run") + '</p>' +
+    (bits.length ? '<p class="so-meta num">' + esc(bits.join(" \u00b7 ")) + '</p>' : "") +
+    '<p class="mp-note">Make a card for Instagram, Inte-Club and the rest. Asked once for each run.</p>' +
+    '<button class="primary" id="soShare" type="button">Share it</button>' +
+    '<button class="bk-btn2" id="soLater" type="button">Not now</button></div>';
+}
+function openShareOffer(run, older) {
+  if (!run) return false;
+  ensureSheet(); SHEET_CTX = null;
+  $("sheetBody").innerHTML = shareOfferHtml(run);
+  $("sheetOv").classList.add("on");
+  // Shown is asked — for this run and any older one still waiting, so the offer cannot come back for them.
+  shareOfferMark(run, "offered");
+  (older || []).forEach((r) => shareOfferMark(r, "offered"));
+  const yes = $("soShare");
+  if (yes) yes.onclick = () => {
+    closeSheet();
+    // The run's own page underneath, so closing the studio lands on the run rather than on Today.
+    const idx = (state.logged || []).findIndex((r) => r && r.id === run.id);
+    if (idx >= 0) { state.viewRunId = run.id; state.viewRunIdx = idx; state.screen = "runview"; render(); }
+    openShareStudio(run);
+  };
+  const no = $("soLater");
+  if (no) no.onclick = () => { shareOfferMark(run, "declined"); closeSheet(); };
+  return true;
+}
+/**
  * ONCE A DAY, WHILE UNANSWERED, AND NEVER STACKED: held while the launch overlays, the sessions guide, the extras offer or
  * another sheet are up, and never during a run (the guide's own holds — maybeAutoGuide). It returns the next day; the
  * Plan screen's road opens it any time. Answering it is the only thing that ends it (decision 2: no answer, no move).
@@ -12569,6 +12673,93 @@ function paceSentenceIds(cur, band, tooFast) {
   const edge = tooFast ? band.maxSecPerKm : band.minSecPerKm;
   return paceFragmentIds(cur).concat(["frag_target_is"], paceFragmentIds(edge));
 }
+/**
+ * THE KILOMETRE READOUT (owner, 2026-11-24): "I would like an update on the pace of the last KM and the
+ * average KM each time i hit a new KM."
+ *
+ * Said as "Kilometre four. Last kilometre, five minutes forty-three. Average pace, five minutes fifty." in
+ * the coach's own voice, from the same number bank as the pace correction. It REPLACES the generic
+ * "another kilometre done" line whenever the split was measured; that line is still what a kilometre gets
+ * when the split could not be timed (a replayed batch, a clamped clock), because a time the app does not
+ * have is never read out.
+ *
+ * ⚠️ NO AVERAGE AT THE FIRST KILOMETRE, where it is the split itself: the same number twice in one
+ * sentence is a coach who has not noticed.
+ * ⚠️ ONLY PACES THE BANK HOLDS (two to twenty minutes) and never faster than 2:30 — the same
+ * "never say a number no human could run" gate the correction has. Outside it the answer is null and the
+ * caller says the plain line, never a number in a different voice.
+ * ⚠️ AND THIS RULE IS WRITTEN TWICE, deliberately: CoachAudioService.splitClipIds in Swift builds the
+ * same list for a watch run with the phone in a pocket, where no page runs. test/km-readout.test.ts holds
+ * the two to the same ids in the same order.
+ */
+function coachSplitIds(km, splitSec, avgSec) {
+  const ok = (s) => { const r = Math.round(Number(s) || 0); return r >= 150 && r < 1260; };
+  if (!ok(splitSec)) return null;
+  const ids = [];
+  if (km >= 1 && km <= 59) ids.push("frag_kilometre", "num_" + Math.floor(km));
+  ids.push("frag_last_km");
+  paceFragmentIds(splitSec).forEach((x) => ids.push(x));
+  if (km > 1 && ok(avgSec)) { ids.push("frag_average"); paceFragmentIds(avgSec).forEach((x) => ids.push(x)); }
+  return ids;
+}
+// The same sentence for the device voice, used only if a fragment is missing from the coach's pack.
+function coachSplitText(km, splitSec, avgSec) {
+  return (km >= 1 ? "Kilometre " + Math.floor(km) + ". " : "") + "Last kilometre, " + paceWords(splitSec) + "." +
+    (km > 1 && avgSec ? " Average pace, " + paceWords(avgSec) + "." : "");
+}
+/**
+ * Is a run going right now that the coach may speak over? The PHONE'S run, or the WRIST'S mirrored here.
+ *
+ * ⚠️ A WATCH RUN HAS NO LIVE. The stitched-sentence player and the pending-numbers flush both asked only
+ * about LIVE, so on a watch run in the hand every stitched sentence stopped before its first fragment —
+ * harmless while the wrist never sent one, and the whole kilometre readout once it does.
+ */
+function coachRunLive() {
+  if (LIVE) return !LIVE.done && !LIVE.pauseStart;
+  return !!(WATCH_LIVE && WATCH_LIVE.state === "running");
+}
+/**
+ * Swift can play a whole stitched sentence by itself (CoachAudioService "playSeq"). A capability flag, set
+ * by WebHost, never inferred from the handler: an over-the-air page reaches builds whose Swift has never
+ * heard of the action and would drop it silently.
+ */
+function coachNativeSeqOk() {
+  try { return !!window.__interunCoachNativeSeq && coachNativeAvailable(); } catch (e) { return false; }
+}
+// Hand the native player the files of a stitched sentence, in order. False when any clip is missing.
+function coachNativeSeq(ids) {
+  const clips = ids.map(coachClip);
+  if (clips.some((c) => !c || !c.file)) return false;
+  coachNativePost({ action: "playSeq", files: clips.map((c) => c.file),
+                    volume: Math.max(0, Math.min(1, COACH.cfg.volume)) });
+  return true;
+}
+/**
+ * SAY THE READOUT. Returns true when it took the moment (said now, or waiting for the coach to finish).
+ *
+ * ⚠️ IT WAITS ITS TURN. Something already sounding is not cut off: the readout is parked in pendingNums,
+ * which coachOnEnded flushes the moment the line ends (the same hand-off the pace correction uses), and a
+ * stitched sentence still in flight is waited out by coachFlushNumbers' own bounded retry.
+ * ⚠️ WITH THE PAGE HIDDEN IT GOES TO SWIFT WHOLE, where the build can take it. A hidden page is a page
+ * that may be frozen between fragments, and a sentence that stops after "Last kilometre" is worse than
+ * the plain line.
+ */
+function coachSplitReadout(km, splitSec, avgSec, type, nowSec) {
+  if (!coachEnabled()) return false;
+  const ids = coachSplitIds(km, splitSec, avgSec);
+  if (!ids) { coachTrigger("milestone-distance", type, nowSec); return false; }
+  // ⚠️ ONLY WHEN NOTHING IS SOUNDING. Swift playing the sentence takes the player, and a line the page is
+  // still waiting on would never report its end — its watchdog would hold the page's queue for fifteen
+  // seconds. Something sounding means wait, and coachFlushNumbers goes to Swift itself when it flushes.
+  let hidden = false; try { hidden = !!document.hidden; } catch (e) {}
+  if (hidden && !COACH.current && !COACH.seq && coachNativeSeqOk() && coachNativeSeq(ids)) return true;
+  COACH.pendingNums = { ids: ids, text: coachSplitText(km, splitSec, avgSec), tries: 0 };
+  clearTimeout(COACH.numT);
+  if (COACH.current) { COACH.numT = setTimeout(coachFlushNumbers, 6000); return true; }
+  if (COACH.seq) { COACH.numT = setTimeout(coachFlushNumbers, 400); return true; }
+  coachFlushNumbers();
+  return true;
+}
 // Play a list of clip ids back to back, each starting the moment the last finishes.
 function coachSaySequence(ids, onFail) {
   const clips = ids.map(coachClip);
@@ -12601,7 +12792,8 @@ function coachSaySequence(ids, onFail) {
     if (COACH.seq !== mine) return;                 // something more important took the element
     if (i >= clips.length) { release(); return; }
     // A pause, a finish or a higher-priority cue mid-sentence stops it rather than talking over.
-    if (!LIVE || LIVE.done || LIVE.pauseStart) { release(); return; }
+    // coachRunLive, so a watch run's stitched sentence is not stopped for having no LIVE.
+    if (!coachRunLive()) { release(); return; }
     const clip = clips[i++];
     try {
       a.src = clip.file; a.volume = Math.max(0, Math.min(1, COACH.cfg.volume)); a.currentTime = 0;
@@ -12626,7 +12818,7 @@ function speakCountIn() {
 // the sound, because the phone has the four recorded coaches and an audio background mode that
 // keeps them playing from a pocket. The watch's own synthesiser is the fallback for when the phone
 // is out of range, not the default.
-window.__interunWatchCue = function (trigger, text) {
+window.__interunWatchCue = function (trigger, text, split) {
   if (!trigger) return;
   if (!coachEnabled()) return;
   // The wrist is counting in; say the numbers here, where the real voices are. No visual — the
@@ -12648,6 +12840,13 @@ window.__interunWatchCue = function (trigger, text) {
   coachLoadManifest().then(() => {
     const type = (WATCH_LIVE && WATCH_LIVE.type) || "easy";
     const at = Math.round(((WATCH_LIVE && WATCH_LIVE.sec) || 0));
+    // ⚠️ THE KILOMETRE READOUT FROM THE WRIST: [km, split seconds, average seconds], sent only when the
+    // wrist timed the kilometre (WorkoutManager.recordSplits). An older watch sends no numbers and gets
+    // the plain line, exactly as before.
+    if (trigger === "milestone-distance" && Array.isArray(split) && split.length === 3 && Number(split[1]) > 0) {
+      coachSplitReadout(Number(split[0]), Number(split[1]), Number(split[2]), type, at);
+      return;
+    }
     coachTrigger(trigger, type, at);
     // ⚠️ No synthesised fallback here. Every trigger the wrist sends has clips in the catalogue, and
     // dropping to the device voice mid-run is exactly the jarring switch this whole change removes.
@@ -21090,6 +21289,8 @@ function openClubEditor(kind, files, opts) {
   CLUBED = {
     kind: kind, i: 0, step: "edit", caption: String(o.caption || ""), sel: -1,
     draft: null, draftAt: -1, runId: String(o.runId || ""), logbook: !!o.logbook,
+    // Opened from the share studio, which is parked behind it and comes back when this closes.
+    fromStudio: !!o.fromStudio,
     // ⚠️ THE RATIO IS ON THE POST, NOT THE SLIDE — a carousel is one shape you swipe through.
     ratio: "orig", tool: "", snap: null,
     // ⚠️ SOUND ON BY DEFAULT WHILE EDITING, WHICH IS THE WHOLE POINT OF THIS SCREEN. The preview was
@@ -21136,6 +21337,7 @@ function openClubEditor(kind, files, opts) {
 /** The slide being worked on. Every builder reads through this, so nothing indexes the array by hand. */
 function clubSlide() { return CLUBED ? CLUBED.slides[CLUBED.i] : null; }
 function clubEdClose() {
+  const backToStudio = !!(CLUBED && CLUBED.fromStudio);
   // ⚠️ THE OVERLAYS' URLS GO TOO. Each one is its own createObjectURL, so releasing only the slide's
   // leaks a whole photograph per overlay for the life of the app session.
   if (CLUBED) CLUBED.slides.forEach((sl) => {
@@ -21147,6 +21349,8 @@ function clubEdClose() {
   // blob URL has just been revoked two lines above — a picture that cannot load, held deliberately.
   CLUBED_MED = null;
   const e = $("clubEd"); if (e) e.remove();
+  // Back to the share studio it came from, as he left it — whether he posted or backed out.
+  if (backToStudio) studioPark(false);
   // ⚠️ NOTHING ELSE TO TEAR DOWN: the typing chrome is a CHILD of #clubEd now (see clubTextDraw), so
   // the one remove() above takes the rails, the knob and Done with it. The old panel was a body-level
   // sibling and needed its own line here — a second thing to remember, which is why it is not one.
@@ -22945,6 +23149,16 @@ function clubEdPost() {
     clubSave(rows);
     haptic("success");
     clubEdClose();
+    // ⚠️ FROM THE SHARE STUDIO, IT STAYS IN THE STUDIO (owner, 2026-11-24): he wants to "keep sharing to
+    // socials until they decide to come out of it". clubEdClose has already brought the studio back; the
+    // destinations go up with Inte-Club ticked, and Cancel there returns to wherever the studio was opened.
+    if (S.fromStudio && STUDIO && !STUDIO.parked) {
+      studioMarkSent("inteclub");
+      studioSheet("dest");
+      toast(S.kind === "story" ? "Added to your story. Share it anywhere else, or close when you\u2019re done."
+        : "Posted to the club. Share it anywhere else, or close when you\u2019re done.");
+      return;
+    }
     state.tab = "community"; state.commView = "runs"; state.screen = null;
     render();
     toast(S.kind === "story" ? "Added to your story."
@@ -24448,9 +24662,11 @@ function shareToClub(run, kind) {
   prepareShareCard(run).then((file) => {
     SCARD.aspect = was;
     if (!file) { toast("That card could not be made."); return; }
-    // ⚠️ THE STUDIO CLOSES FIRST, or the editor opens behind it — both are full-screen overlays and the
-    // studio is the later one in the stack. This is the same z-order that hid the ask itself.
-    closeShareStudio();
+    // ⚠️ THE STUDIO STEPS ASIDE FIRST, or the editor opens behind it — both are full-screen overlays and
+    // the studio is the later one in the stack. PARKED, NOT CLOSED (owner, 2026-11-24): closing threw the
+    // whole card away, and posting then left him on the club's grid with nothing to go back to. See
+    // studioPark; the editor brings it back whether he posts or backs out.
+    studioPark(true);
     // ⚠️ THE CARD GOES IN AS THE PICTURE, so everything the editor already does applies to it: pan and
     // zoom, words typed on it, a caption step, and the same post shape as anything from the camera roll.
     // A second composer for one kind of picture would be a second of everything.
@@ -24460,7 +24676,7 @@ function shareToClub(run, kind) {
     // ⚠️ AND THE CAPTION STARTS AS THE RUN'S OWN LINE rather than empty — it is what the card already
     // says, so it is the caption he would most likely write, and he can replace it.
     openClubEditor(kind, [file],
-      { card: true, caption: clubRunCaption(run), runId: String(run.id || "") });
+      { card: true, caption: clubRunCaption(run), runId: String(run.id || ""), fromStudio: true });
   }).catch(() => { SCARD.aspect = was; toast("That card could not be made."); });
 }
 /**
@@ -31298,7 +31514,7 @@ function closeExtras() {
   const ov = $("extrasOv"); if (ov) ov.classList.remove("on");
   EXTRAS = null;
   // Now the session-shorthand walkthrough can fire (it was gated on our popup being open).
-  try { if (state.tab === "today" && !state.screen) { maybeAutoGuide(); maybeRoadPopup(); } } catch (e) {}
+  try { if (state.tab === "today" && !state.screen) { maybeAutoGuide(); maybeRoadPopup(); maybeShareOffer(); } } catch (e) {}
 }
 // The popup's coach cards: a tap on the card picks that coach; a tap on its Preview pill plays a
 // sample without selecting it (stopPropagation, and the card handler ignores taps that land on the
@@ -31397,7 +31613,7 @@ const COACH = {
   // told them apart. seq is the token a stitched sentence holds while it owns the element;
   // pendingNums is a pace readout waiting for the coach to finish their own line first.
   seq: 0, pendingNums: null, numT: 0, native: false, playAt: 0, reschedAt: 0, reschedEta: null,
-  sectionHalfKey: "", lastHalfwayAt: -999, schedPosted: false,
+  sectionHalfKey: "", lastHalfwayAt: -999, schedPosted: false, prepKey: "",
 };
 function coachEnabled() { return !!(COACH.cfg && COACH.cfg.enabled); }
 function saveCoachCfg() { try { localStorage.setItem(COACH_STORE, JSON.stringify(COACH.cfg)); } catch (e) {} }
@@ -31702,6 +31918,8 @@ function coachResetSession(keepAudio) {
   // ⚠️ RESET WITH THE REST, or the second run of an app session starts believing it has already
   // called the midpoint of section one. Same trap coachResetSession exists for.
   COACH.sectionHalfKey = ""; COACH.lastHalfwayAt = -999;
+  // The thirty-second warning (coachPrepTick): which section has had it. Same trap as the line above.
+  COACH.prepKey = "";
   // ⚠️ WITH THE REST. Left behind, run two of an app session inherits run one's predicted finish and
   // the drift gate answers "nothing has moved" — so its schedule is never refreshed at all.
   COACH.reschedAt = 0; COACH.reschedEta = null; COACH.playAt = 0; COACH.schedPosted = false;
@@ -31817,7 +32035,7 @@ function coachFlushNumbers() {
   if (!pend) return false;
   clearTimeout(COACH.numT);
   // The run may have paused, finished or moved on while the clip played — say nothing then.
-  if (!LIVE || LIVE.done || LIVE.pauseStart) { COACH.pendingNums = null; return false; }
+  if (!coachRunLive()) { COACH.pendingNums = null; return false; }
   // ⚠️ NEVER OVER A CLIP THAT IS STILL SOUNDING. The ceiling above can fire early if a clip's
   // manifest duration is short of the file, and the device voice talking across the coach is the
   // worst version of the fault this whole change exists to remove. Bounded, so a stuck element
@@ -31830,6 +32048,10 @@ function coachFlushNumbers() {
   }
   COACH.pendingNums = null;
   if (pend.tries >= 10) return false;
+  // With the page hidden, the whole sentence to Swift where the build can take it (see coachSplitReadout):
+  // a frozen page cannot then stop it between fragments.
+  let hid = false; try { hid = !!document.hidden; } catch (e) {}
+  if (hid && coachNativeSeqOk() && coachNativeSeq(pend.ids)) return true;
   // The coach's own voice first choice; the device voice only if a fragment is missing.
   coachSaySequence(pend.ids, () => speak(pend.text));
   return true;
@@ -31969,8 +32191,22 @@ function coachNativeAvailable() {
 const WATCH_COUNT_CLIPS = { "count-3": "count_3", "count-2": "count_2", "count-1": "count_1", "count-go": "count_go" };
 const WATCH_CUE_TRIGGERS = ["session-start", "session-complete", "paused", "resumed",
   "warmup-start", "interval-start", "recovery-start", "cooldown-start", "easy-settle",
-  "tempo-start", "long-run-settle", "milestone-distance", "keep-going", "halfway", "technique"]
+  "tempo-start", "long-run-settle", "milestone-distance", "keep-going", "halfway", "technique",
+  // The thirty-second warnings (owner, 2026-11-24), sent by the wrist's prepTick.
+  "section-ending", "session-ending"]
   .concat(Object.keys(WATCH_COUNT_CLIPS));
+/**
+ * THE NUMBER BANK, FOR A WATCH RUN WITH THE PHONE IN A POCKET.
+ *
+ * ⚠️ SWIFT BUILDS THE KILOMETRE READOUT ITSELF THERE (CoachAudioService.playWatchSplit), because no page
+ * runs, and it can only find a clip the page has told it about. So every fragment the readout can use
+ * travels in the cue map under "clip:" + its id — a key no trigger can collide with, so playWatchCue
+ * never mistakes one for a cue. Derived from the catalogue's own fragments, never listed by hand.
+ */
+function coachWatchClipIds() {
+  return RC.ALL_PROMPTS.filter((p) => p.trigger === "fragment" &&
+    /^(frag_kilometre|frag_last_km|frag_average|min_\\d+|num_\\d+)$/.test(p.id)).map((p) => p.id);
+}
 function coachPushWatchCueMap(type) {
   if (!COACH.manifest || !coachEnabled()) return;
   const map = {};
@@ -31981,6 +32217,10 @@ function coachPushWatchCueMap(type) {
       if (p && p.file && files.indexOf(p.file) < 0) files.push(p.file);
     }
     if (files.length) map[t] = files;
+  });
+  coachWatchClipIds().forEach((id) => {
+    const c = coachClip(id);
+    if (c && c.file) map["clip:" + id] = [c.file];
   });
   coachNativePost({ action: "cuemap", map: map });
 }
@@ -32138,6 +32378,15 @@ function coachNativeSchedule() {
       if (pick) cues.push({ id: pick.id, inMs: Math.round((at - nowSec) * 1000), file: pick.file });
     }
     spans.push({ from: at, to: at + secsFor(st), kind: st.kind });
+    // The thirty-second warning, for a timed section whose place on the clock is known exactly. Not one
+    // the page has already said (prepKey): a re-push after saying it must not hand it over again.
+    if (coachPrepScheduled(steps, i) && COACH.prepKey !== String(i)) {
+      const pAt = at + st.durationSeconds - PREP_LEAD_S;
+      if (pAt > nowSec) {
+        const pp = coachSchedulePick(coachPrepTrigger(i, steps.length), i, type);
+        if (pp) cues.push({ id: pp.id, inMs: Math.round((pAt - nowSec) * 1000), file: pp.file });
+      }
+    }
     // ⚠️ stepSecs, NOT st.durationSeconds. A DISTANCE-gated step — "6 × 1 km cruise", every hill
     // rep, every 80 m stride — carries no duration at all, so summing durations left the clock frozen
     // through it and every later cue was scheduled that much too early. Measured across a real plan:
@@ -32227,6 +32476,13 @@ window.__interunCoachPlayed = function (id) {
   try {
     const p = RC.ALL_PROMPTS.find((x) => x.id === id);
     if (p) RC.markPlayed(p, liveNowMs() / 1000, COACH.history);
+    // ⚠️ A THIRTY-SECOND WARNING SWIFT SAID SPENDS THE PAGE'S, TOO. The two warning lines rotate, so the
+    // history above only stops the SAME wording: unlocked inside the thirty seconds, the page would say the
+    // other one. Its slot is the section, so the section is what gets marked.
+    if (p && (p.trigger === "section-ending" || p.trigger === "session-ending") && LIVE && LIVE.rt) {
+      const sn = LIVE.rt.snapshot(liveNowMs());
+      if (sn && sn.step) COACH.prepKey = String(sn.step.index);
+    }
   } catch (e) {}
 };
 // Is this session measured in kilometres or in minutes? THE LONGEST STEP DECIDES.
@@ -32299,6 +32555,65 @@ function coachSectionTick(snap, type, nowSec) {
   if (nowSec - (COACH.lastHalfwayAt || -999) < 45) return;
   coachTrigger(coachSectionHalfwayTrigger(st, type), type, nowSec);
 }
+/**
+ * THIRTY SECONDS BEFORE A SECTION ENDS (owner, 2026-11-24): "30 seconds before the end of a
+ * section/beginning of a new one it should tell me to prepare for the next section, or if its the last
+ * section that i'm 30 seconds from the session ending."
+ *
+ * ⚠️ MEASURED IN THE SECTION'S OWN GATE. A timed section counts down its own clock. A section set in
+ * metres is turned into seconds at the pace the runner is ACTUALLY holding in it (the section's own
+ * average, else the current pace) — never the prescription, which is the mistake that once put "session
+ * complete" halfway through a 1 km run. No believable pace, no warning: a guess said aloud as "thirty
+ * seconds" is a coach saying something untrue.
+ * ⚠️ ONLY A SECTION LONG ENOUGH TO NEED IT — a minute or more. A 20-second stride warned 30 seconds out is
+ * warned before it starts, and a set of short reps would turn the coach into a metronome.
+ */
+const PREP_LEAD_S = 30;
+const PREP_MIN_SECTION_S = 60;
+function coachPrepLeft(snap) {
+  const st = snap && snap.step;
+  if (!st) return null;
+  if (st.gate === "time" && st.targetSeconds > 0) {
+    return { left: st.targetSeconds - (snap.stepElapsedSeconds || 0), len: st.targetSeconds };
+  }
+  if (st.gate === "distance" && st.targetMeters > 0) {
+    const pace = snap.lapPaceSecPerKm || snap.currentPaceSecPerKm || 0;
+    if (!(pace >= 150 && pace < 1260)) return null;
+    const leftM = st.targetMeters * (1 - Math.min(1, snap.stepProgress || 0));
+    return { left: leftM * pace / 1000, len: st.targetMeters * pace / 1000 };
+  }
+  return null;
+}
+/**
+ * Is this section's warning on the locked phone's schedule? Only a TIMED section whose start the schedule
+ * knows exactly — nothing set in metres before it, since each of those is a prediction and "thirty
+ * seconds" said at a predicted moment can be plain wrong. Everything else the page says, on its next wake.
+ */
+function coachPrepScheduled(steps, i) {
+  const st = steps && steps[i];
+  if (!st || !(st.durationSeconds >= PREP_MIN_SECTION_S)) return false;
+  for (let k = 0; k <= i; k++) if (!steps[k].durationSeconds && steps[k].distanceMeters) return false;
+  return true;
+}
+function coachPrepTrigger(index, total) { return index >= total - 1 ? "session-ending" : "section-ending"; }
+function coachPrepTick(snap, type, nowSec, quiet) {
+  const st = snap && snap.step;
+  if (!st) return false;
+  const key = String(st.index);
+  if (COACH.prepKey === key) return false;
+  const r = coachPrepLeft(snap);
+  if (!r || r.len < PREP_MIN_SECTION_S || r.left > PREP_LEAD_S) return false;
+  // Too late to be worth saying: the change is about to be announced anyway.
+  if (r.left < 8) { COACH.prepKey = key; return false; }
+  // ⚠️ NOT OVER A SENTENCE IN FLIGHT. A kilometre readout or a pace number can be mid-word; a new cue
+  // would cut it off (coachPlay takes the element). Wait a tick or two — there is room in thirty seconds.
+  if (COACH.seq && r.left > 15) return false;
+  COACH.prepKey = key;
+  // A timed section the native schedule already holds is said there while the page is hidden.
+  if (quiet && coachPrepScheduled(LIVE.session.steps, st.index)) return false;
+  coachTrigger(coachPrepTrigger(st.index, st.total), type, nowSec);
+  return true;
+}
 function coachTick(snap) {
   if (!coachEnabled() || !LIVE || !LIVE.started || LIVE.done) return;
   const t = LIVE.session.type, nowSec = (LIVE.mode === "sim" ? LIVE.vms : liveElapsedMs()) / 1000;
@@ -32328,6 +32643,7 @@ function coachTick(snap) {
     if (!quiet || sessionDistanceDriven(LIVE.session)) { coachTrigger("halfway", t, nowSec); spoke = true; }
   }
   coachSectionTick(snap, t, nowSec);
+  if (coachPrepTick(snap, t, nowSec, quiet)) spoke = true;
   // Final effort — entering the last step (unless it's a cool-down), once.
   if (!COACH.finalDone && snap.step && snap.step.total > 1 && snap.step.index === snap.step.total - 1 && snap.step.kind !== "cooldown") {
     COACH.finalDone = true; coachTrigger("final-effort", t, nowSec);
@@ -32921,7 +33237,12 @@ function checkSplits(atMs) {
   // ⚠️ AND IT DOES NOT READ OUT A TIME IT DOES NOT HAVE. fmtPace(0) is "0:00", so the collapse above
   // announced "4 km · 0:00 /km split" — a figure no runner has ever run, spoken aloud, at the exact
   // moment they are least able to check it.
-  liveCue({ kind: "split", atMs: now,
+  // ⚠️ THE NUMBERS RIDE ON THE CUE, so the coach reads exactly what the log prints. splitSec only when
+  // measured (est is a boundary the app could place but not time); the average is the run clock at this
+  // boundary over the kilometres to it — the figure the overview's average is, at this moment.
+  liveCue({ kind: "split", atMs: now, km: km,
+            splitSec: (!est && splitSec > 0) ? splitSec : 0,
+            avgSec: (km > 0 && now > 0) ? (now / 1000) / km : 0,
             message: km + " km" + (splitSec > 0 ? " · " + fmtPace(splitSec) + " /km split" : " · split time not measured") });
 }
 // Great-circle distance between two lat/lon points, in metres.
@@ -41771,7 +42092,9 @@ function openShareStudio(run) {
     // guarded on STUDIO because the overlay outlives it, and on the size actually having changed so a
     // resize that is only iOS moving its own chrome does not redraw the card under a moving finger.
     window.addEventListener("resize", () => {
-      if (!STUDIO) return;
+      // ⚠️ NOT WHILE PARKED (studioPark): the overlay is display:none, every box measures 0, and the stage
+      // would be fitted to nothing — the keyboard in the club editor resizes the window exactly then.
+      if (!STUDIO || STUDIO.parked) return;
       const w = window.innerWidth, h = window.innerHeight;
       if (STUDIO.vw === w && STUDIO.vh === h) return;
       STUDIO.vw = w; STUDIO.vh = h;
@@ -41789,7 +42112,10 @@ function openShareStudio(run) {
              // one derivation each. Zero until the first measurement, and the readers name a fallback.
              slideW: 0, stageH: 0,
              // Framing mode, the open tool sheet, and one session's worth of framing history.
-             edit: false, sheet: null, undo: [] };
+             edit: false, sheet: null, undo: [],
+             // Where this card has gone in this sitting (studioMarkSent), and whether the studio is
+             // stepped aside for the club editor (studioPark).
+             sent: {}, parked: false };
   studioWire();
   // ⚠️ MEASURED ONLY AFTER .on, AND ONLY AFTER THE CONTROL ROWS EXIST. While the overlay is hidden
   // every box measures 0, and a fallback constant is what made the avatar cropper save an off-centre
@@ -41816,6 +42142,49 @@ function closeShareStudio() {
   // ⚠️ AND A YOUNG RUNNER'S "SHOW MY ROUTE" GOES WITH IT -- this is the end of the session the Code means.
   SHAREPRIV_SESS = {};
   STUDIO = null;
+}
+/**
+ * STEP THE STUDIO ASIDE FOR THE CLUB EDITOR, AND BRING IT BACK AFTER (owner, 2026-11-24): "Once, I have
+ * shared the session to one social media or to Inte-Club, as soon as I come out of Inte-Club it takes me
+ * back to the plan page. I want the user to be able to then have the opportunity to keep sharing to socials
+ * until they decide to come out of it."
+ *
+ * ⚠️ PARKED, NOT CLOSED. Closing threw away the template, the photograph or map, the chosen numbers and
+ * the privacy switches — the whole card — so there was nothing to come back to, and posting then sent him
+ * to the club's grid with the studio gone. Parked, every edit survives and the studio reopens exactly as he
+ * left it, with the destinations up and the club tile ticked.
+ * ⚠️ THE APP IS UN-INERTED WHILE PARKED. The club editor lives inside .app, which overlayModal makes inert
+ * while the studio is up; left inert, the editor would draw and ignore every tap.
+ */
+function studioPark(on) {
+  const ov = document.getElementById("shareStudio");
+  if (!STUDIO || !ov) return;
+  if (on) {
+    if (STUDIO.parked) return;
+    studioSheet(null);
+    STUDIO.parked = true;
+    overlayModal(ov, false, "");
+    ov.classList.remove("on");
+    return;
+  }
+  if (!STUDIO.parked) return;
+  STUDIO.parked = false;
+  ov.classList.add("on");
+  overlayModal(ov, true, '[data-sst="cancel"]');
+  // Measured again now it is visible: the window may have changed size while it was hidden.
+  STUDIO.vw = window.innerWidth; STUDIO.vh = window.innerHeight;
+  studioMount();
+}
+/**
+ * WHERE THIS CARD HAS GONE, ticked on its tile so "keep sharing" can see what is done. A tap that handed
+ * the card to an app counts: the app is what posts, and this one cannot see whether it did. Also told to
+ * the share offer (shareOfferMark), so a run already shared is not offered again at the next open.
+ */
+function studioMarkSent(id) {
+  if (!STUDIO) return;
+  STUDIO.sent[id] = true;
+  shareOfferMark(STUDIO.run, "shared");
+  if (STUDIO.sheet === "dest") studioSyncRows();
 }
 /**
  * THE PRIMARY SCREEN, AND EVERYTHING ELSE IS A SHEET.
@@ -42418,10 +42787,12 @@ function studioCopyCaption(btn) {
  * announced twice.
  */
 function studioDestTile(d) {
-  return '<button class="sst-dest" data-sstdest="' + esc(d.id) + '" aria-label="' +
-    esc(d.label + shareAppVia(d.id)) + '">' +
+  const sent = !!(STUDIO && STUDIO.sent && STUDIO.sent[d.id]);
+  return '<button class="sst-dest' + (sent ? ' sent' : '') + '" data-sstdest="' + esc(d.id) + '" aria-label="' +
+    esc(d.label + shareAppVia(d.id)) + (sent ? ", shared" : "") + '">' +
     '<span class="sst-di" aria-hidden="true">' + d.glyph + '</span>' +
-    '<span class="sst-dl">' + esc(d.label) + '</span></button>';
+    '<span class="sst-dl">' + esc(d.label) + '</span>' +
+    (sent ? '<span class="sst-sent" aria-hidden="true">\u2713 Shared</span>' : '') + '</button>';
 }
 /**
  * ⚠️ DERIVED FROM THE FLAG, NEVER TYPED. The old sentence said "Inte-Run cannot post to them directly",
@@ -42501,6 +42872,7 @@ function studioDest(id) {
   // ⚠️ INSIDE THE STUDIO RATHER THAN CLOSING IT FIRST, because a cancelled ask must land back on the
   // destinations row it came from — closing the studio to ask would make Cancel cost the whole card.
   if (id === "inteclub") return studioSheet("club");
+  studioMarkSent(id);
   if (shareAppIsDirect(id) && shareAppHandoff(id, STUDIO.run)) return;
   return doShareRun(STUDIO.run);
 }
@@ -43922,7 +44294,11 @@ function coachRouteCue(cue) {
       if (snap.step.kind === "rep" && /hill/i.test(LIVE.session.title || "")) trig = "hill-start";
       if (trig) coachTrigger(trig, type, nowSec);
     }
-  } else if (cue.kind === "split") coachTrigger("milestone-distance", type, nowSec);
+  } else if (cue.kind === "split") {
+    // The kilometre readout when the split was measured; the plain line when it was not.
+    if (cue.splitSec > 0) coachSplitReadout(cue.km, cue.splitSec, cue.avgSec, type, nowSec);
+    else coachTrigger("milestone-distance", type, nowSec);
+  }
   else if (cue.kind === "paused") coachTrigger("paused", type, nowSec);
   else if (cue.kind === "resumed") coachTrigger("resumed", type, nowSec);
   // session-start / session-complete are fired explicitly at begin / finish to avoid doubling.
@@ -44495,6 +44871,10 @@ function saveLiveSession() {
     shoeCreditRun(rec, LIVE && LIVE.summary ? LIVE.summary.shoeId : null);
     state.logged.unshift(rec);
     sm.runId = state.logged[0].id;
+    // The finish screen is this run's share moment: no offer for it until the app has been away (SHARE_OFFER_HOLD),
+    // and none at all if it was shared from here before it was saved (shareOfferMark parked the answer on sm).
+    SHARE_OFFER_HOLD[rec.id] = 1;
+    if (sm.shareMark) shareOfferMark(rec, sm.shareMark);
     saveRuns();
     // Straight after the run exists on disk, so a failed upload leaves the run saved and retryable.
     stravaMaybeAutoSend(state.logged[0]);
@@ -45630,7 +46010,7 @@ function showWelcomeBack() {
     // second dismissal harmless; this stops the work happening at all.
     if (timer) { clearTimeout(timer); timer = 0; }
     ov.classList.add("hide"); syncThemeColor();
-    setTimeout(() => { ov.remove(); syncThemeColor(); if (state.tab === "today" && !state.screen) { maybeAutoGuide(); maybeRoadPopup(); } }, 500);
+    setTimeout(() => { ov.remove(); syncThemeColor(); if (state.tab === "today" && !state.screen) { maybeAutoGuide(); maybeRoadPopup(); maybeShareOffer(); } }, 500);
   };
   // ⚠️ NO BUTTON, AND THE SCREEN IS STILL TAPPABLE. The owner removed the requirement to press anything,
   // not the ability to move on — so a tap anywhere skips the wait. Nobody is held for four seconds who
@@ -45837,7 +46217,7 @@ function coachPrimeWatchCueMap() {
 // the app is the one moment a reading is certain to be old, and iOS never tells a web view that
 // anything about it changed. liveStandbyGps re-checks its own guards, so a run started or
 // abandoned in the meantime restarts nothing.
-document.addEventListener("visibilitychange", () => { if (document.hidden) { slogFlush(); liveStandbyStop(); return; } refreshTodayNavDate(); syncTextScale(); stravaResume(); coachPrimeWatchCueMap(); coachReleaseStale(); if ($("lMapWrap")) liveStandbyGps(); });
+document.addEventListener("visibilitychange", () => { if (document.hidden) { slogFlush(); liveStandbyStop(); SHARE_OFFER_HOLD = {}; return; } refreshTodayNavDate(); syncTextScale(); stravaResume(); coachPrimeWatchCueMap(); coachReleaseStale(); if ($("lMapWrap")) liveStandbyGps(); maybeShareOffer(); });
 // A repaint that ARRIVES ON ITS OWN — a wrist run landing, a mirror going stale — rather than one the
 // runner asked for. It must never rebuild the plan-setup form: viewSetup() reads every value from the
 // saved profile, so redrawing it discards whatever is half-typed. The runner is mid-sentence; their
@@ -46041,7 +46421,7 @@ function render() {
   // screen the runner is not on — and a control in the top bar of every screen that only means something
   // on one of them is a control most taps on it get wrong.
   syncClubNew();
-  if (state.tab === "today") { fetchWeather(); v.innerHTML = viewToday(); maybeAutoGuide(); maybeRoadPopup(); }
+  if (state.tab === "today") { fetchWeather(); v.innerHTML = viewToday(); maybeAutoGuide(); maybeRoadPopup(); maybeShareOffer(); }
   else if (state.tab === "plan") v.innerHTML = viewPlan();
   else if (state.tab === "activities") v.innerHTML = viewActivities();
   else if (state.tab === "community") v.innerHTML = viewCommunity();

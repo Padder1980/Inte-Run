@@ -40,13 +40,22 @@ test("⚠️ a wrist run's cue survives the phone going in a pocket", () => {
   // was pocketed. Same root cause as the locked-phone bug, on a path the schedule-based fix cannot
   // reach: only the wrist knows when the next cue is due, so there is no schedule to push.
   const bridge = read("InteRun/WatchBridge.swift");
-  const fwd = bridge.slice(bridge.indexOf("private func forwardCue("));
-  assert.match(fwd.slice(0, 900), /applicationState == \.active/,
+  // ⚠️ THE FUNCTION'S OWN BODY, BRACE-MATCHED. This read a 900-character window, and a comment added above the
+  // native branch (the kilometre readout, 2026-11-24) pushed playWatchCue past its end — a window is not a function.
+  const at = bridge.indexOf("private func forwardCue(");
+  assert.ok(at > 0, "forwardCue is gone");
+  let depth = 0, end = -1;
+  for (let i = bridge.indexOf("{", at); i < bridge.length; i++) {
+    if (bridge[i] === "{") depth++;
+    else if (bridge[i] === "}" && --depth === 0) { end = i + 1; break; }
+  }
+  const fwd = bridge.slice(at, end);
+  assert.match(fwd, /applicationState == \.active/,
     "forwardCue hands every cue to the web view again, including when it cannot run");
-  assert.match(fwd.slice(0, 900), /CoachAudioService\.shared\.playWatchCue/,
-    "there is no native fallback, so a backgrounded phone drops the cue silently");
+  assert.match(fwd, /if !active \{[\s\S]*?CoachAudioService\.shared\.playWatchCue[\s\S]*?\}[\s\S]*?guard let webView/,
+    "there is no native fallback before the page, so a backgrounded phone drops the cue silently");
   // ⚠️ It must still try the page when native has nothing — silence is the failure being fixed.
-  assert.match(fwd.slice(0, 1200), /guard let webView/,
+  assert.match(fwd, /guard let webView/,
     "the page path was removed, so a cue with no native clip is lost instead of falling back");
 
   const svc = read("InteRun/CoachAudioService.swift");

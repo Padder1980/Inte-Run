@@ -64,6 +64,9 @@ struct WebHost: UIViewRepresentable {
                   // clip handed over, none played, no reply, and a coach that says nothing all run.
                   // Bump this when the contract changes; never widen it to a handler-exists check.
                   + "window.__interunCoachNativePlay = 1;"
+                  // The kilometre readout as one stitched sentence ("playSeq"), for a hidden page that may
+                  // be frozen between fragments. Same rule: the page asks only when it sees this.
+                  + "window.__interunCoachNativeSeq = 1;"
                   // Which link schemes this build can hand to iOS: the navigation delegate below opens a
                   // tapped link only when canOpenURL says yes, and that answers no for any scheme missing
                   // from LSApplicationQueriesSchemes. tel and mailto joined the list in the same build as

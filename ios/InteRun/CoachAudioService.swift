@@ -47,6 +47,11 @@ final class CoachAudioService: NSObject, WKScriptMessageHandler, AVAudioPlayerDe
     weak var webView: WKWebView?
     /// ⚠️ Strong, and it must be. An AVAudioPlayer with no owner is deallocated mid-sentence.
     private var player: AVAudioPlayer?
+    /// The rest of a stitched sentence Swift is playing by itself (the kilometre readout), in order, and
+    /// whether one is under way. See `playSequence`.
+    private var seqQueue: [String] = []
+    private var seqVolume: Float = 1
+    private var seqActive = false
     private var cues: [Cue] = []
     private var played = Set<Int>()
     private var timer: Timer?
@@ -228,10 +233,14 @@ final class CoachAudioService: NSObject, WKScriptMessageHandler, AVAudioPlayerDe
         // cue with a "handled" answer, and the wrist, believing the phone had it, would stay silent too.
         // A clip is a few seconds at most, so a player still "playing" well beyond that is stuck: ignore
         // it and let the new cue replace it (assigning `player` in playFile deallocates the stuck one).
-        if player?.isPlaying == true, Date().timeIntervalSince(playStartedAt) < 12 {
+        // ⚠️ EXCEPT A KILOMETRE READOUT, WHICH GIVES WAY. It is seven seconds of numbers; a step change
+        // arriving in the middle of it is the more important line, and suppressing that would leave the
+        // runner in a new section that nobody announced.
+        if player?.isPlaying == true, !seqActive, Date().timeIntervalSince(playStartedAt) < 12 {
             SelfCheck.logger.notice("coach wrist cue \(trigger, privacy: .public): suppressed, already playing")
             return true
         }
+        endSequence()
         // ⚠️ ADVANCE THE ROTATION AND ARM THE DEDUPE ONLY ON A CLIP THAT ACTUALLY SOUNDED. Setting them
         // before playFile meant a FAILED play still poisoned the 20s window: the next same-trigger cue
         // was deduped and answered "handled" (return true), so nothing played natively AND the wrist did
@@ -247,6 +256,75 @@ final class CoachAudioService: NSObject, WKScriptMessageHandler, AVAudioPlayerDe
             dWatchMiss += 1
         }
         return ok
+    }
+
+    // ---- the kilometre readout, with no page ------------------------------------------------------
+
+    /// The clips of the kilometre readout, in order: "Kilometre four. Last kilometre, five minutes
+    /// forty-three. Average pace, five minutes fifty." Nil when the split is outside the number bank.
+    ///
+    /// ⚠️ THE SAME RULE AS THE PAGE'S `coachSplitIds`, WRITTEN TWICE ON PURPOSE: on a watch run with the
+    /// phone in a pocket no page runs, so Swift has to build the sentence itself. test/km-readout.test.ts
+    /// holds the two to the same ids in the same order — change one and change the other.
+    static func splitClipIds(km: Int, split: Int, avg: Int) -> [String]? {
+        func ok(_ s: Int) -> Bool { s >= 150 && s < 1260 }
+        func pace(_ s: Int) -> [String] { s % 60 == 0 ? ["min_\(s / 60)"] : ["min_\(s / 60)", "num_\(s % 60)"] }
+        guard ok(split) else { return nil }
+        var ids: [String] = []
+        if km >= 1 && km <= 59 { ids += ["frag_kilometre", "num_\(km)"] }
+        ids.append("frag_last_km")
+        ids += pace(split)
+        if km > 1 && ok(avg) { ids.append("frag_average"); ids += pace(avg) }
+        return ids
+    }
+
+    /// Say the kilometre readout the WRIST asked for. Each clip comes from the cue map, where the page
+    /// files the number bank under "clip:" + id. False when any clip is missing — the caller then plays
+    /// the plain kilometre line instead, never half a sentence.
+    @discardableResult
+    func playWatchSplit(km: Int, split: Int, avg: Int) -> Bool {
+        guard let ids = Self.splitClipIds(km: km, split: split, avg: avg) else { return false }
+        var files: [String] = []
+        for id in ids {
+            guard let f = cueMap["clip:" + id]?.first else {
+                dWatchMiss += 1; note("no clip for readout part \(id)"); return false
+            }
+            files.append(f)
+        }
+        // ⚠️ IT WAITS FOR A LINE ALREADY SOUNDING rather than cutting it off: the sentence is queued
+        // behind it and `audioPlayerDidFinishPlaying` starts it the moment the line ends.
+        if player?.isPlaying == true, Date().timeIntervalSince(playStartedAt) < 12 {
+            seqQueue = files; seqVolume = 1; seqActive = true
+            note("readout queued behind a line")
+            return true
+        }
+        let ok = playSequence(files)
+        if ok { dWatchOK += 1 } else { dWatchMiss += 1 }
+        return ok
+    }
+
+    /// Play clips back to back, each the moment the last one ends, with the session held active between
+    /// them so the runner's music is ducked once for the sentence, not once per number.
+    @discardableResult
+    func playSequence(_ files: [String], volume: Float = 1) -> Bool {
+        guard let first = files.first else { return false }
+        pageRelease?.cancel(); pageRelease = nil
+        pageToken = 0
+        player?.delegate = nil
+        player?.stop()
+        player = nil
+        seqQueue = Array(files.dropFirst())
+        seqVolume = volume
+        seqActive = true
+        guard playFile(first, volume: volume) else { endSequence(); return false }
+        return true
+    }
+
+    /// Forget any sentence in flight. Every other way of starting a clip calls this first, so a new line
+    /// cannot be followed by the leftover numbers of an old one.
+    private func endSequence() {
+        seqQueue = []
+        seqActive = false
     }
 
     /// A cue this far past its moment is not worth playing — the runner has moved on, and hearing
@@ -325,6 +403,13 @@ final class CoachAudioService: NSObject, WKScriptMessageHandler, AVAudioPlayerDe
                 let vol = Float((body["volume"] as? Double) ?? 1)
                 pagePlay(file: file, volume: vol, token: token)
             }
+        case "playSeq":
+            // The page's kilometre readout with the page HIDDEN: the whole sentence at once, so a page
+            // frozen between fragments cannot stop it after "Last kilometre". The page only sends this
+            // when it can see `__interunCoachNativeSeq` (WebHost).
+            let files = ((body["files"] as? [Any]) ?? []).compactMap { $0 as? String }
+            let vol = Float((body["volume"] as? Double) ?? 1)
+            if !files.isEmpty { playSequence(files, volume: vol) }
         case "stopPage":
             stopPagePlayback()
         case "clearSchedule":
@@ -471,6 +556,7 @@ final class CoachAudioService: NSObject, WKScriptMessageHandler, AVAudioPlayerDe
         // into a single duck of the runner's music instead of five.
         pageRelease?.cancel(); pageRelease = nil
         pageToken = token
+        endSequence()
         player?.delegate = nil          // the outgoing clip must not report an end the page has moved past
         player?.stop()
         player = nil
@@ -481,6 +567,7 @@ final class CoachAudioService: NSObject, WKScriptMessageHandler, AVAudioPlayerDe
     /// finished, or a higher-priority cue has taken over.
     private func stopPagePlayback() {
         pageRelease?.cancel(); pageRelease = nil
+        endSequence()
         player?.delegate = nil
         player?.stop()
         player = nil
@@ -507,6 +594,17 @@ final class CoachAudioService: NSObject, WKScriptMessageHandler, AVAudioPlayerDe
     func audioPlayerDidFinishPlaying(_ p: AVAudioPlayer, successfully flag: Bool) {
         guard p === player else { return }
         player = nil
+        // The next clip of a stitched sentence, straight away and with the session still active.
+        if seqActive {
+            // A readout queued behind one of the page's own clips: the page still hears that its clip
+            // ended, or its sequencing waits out a fifteen-second watchdog for nothing.
+            if pageToken != 0 { pageDone(pageToken, flag); pageToken = 0 }
+            while !seqQueue.isEmpty {
+                let next = seqQueue.removeFirst()
+                if playFile(next, volume: seqVolume) { return }
+            }
+            endSequence()
+        }
         let token = pageToken
         if token != 0 {
             pageToken = 0
@@ -534,6 +632,7 @@ final class CoachAudioService: NSObject, WKScriptMessageHandler, AVAudioPlayerDe
     /// schedule must never wedge. What is conditional is `report()`: telling the page a line was
     /// spoken when it was not is how the runner ends up with silence AND no repeat on unlock.
     private func play(_ cue: Cue) {
+        endSequence()
         if playFile(cue.file) { report(cue.id) }
     }
 

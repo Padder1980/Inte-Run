@@ -688,3 +688,28 @@ Bluetooth connection attempt" (RemotePairingError 1035), although `devicectl lis
 (paired)". The watch app rides inside the phone app and iOS updates the installed watch app from it, usually within minutes
 with the watch near the phone and on its charger. Nothing on the wrist shows a build stamp, so the proof is the first watch
 run that hears the new lines (the kilometre readout, the thirty-second warning).
+
+## BUILD 628: ARCHIVED, NOT YET UPLOADED — TWO NEW STOPS (2026-11-29)
+
+Asked for after his silent-coach run (notes/voice-coach.md, end): his phone and watch were back on build 583, so the new
+build has to go on TestFlight, or TestFlight can put the old one back again.
+- ⚠️ **STOP 1: THE RELEASE XCODE (26.6) CAN NO LONGER ARCHIVE.** `-destination 'generic/platform=iOS'` → *"Any iOS Device …
+  iOS 26.5 is not installed"*. The iOS 26.5 SDK is there, but **Xcode 26 counts a platform as installed only with its
+  simulator runtime**, and `xcrun simctl runtime list` now shows only iOS 27.0 (7.5 GB). The 26.5 runtime was present on
+  18–20 Nov (583 archived with it; the iPhone 17 Pro iOS 26.5 simulator was used on 20 Nov) and has been deleted since. Cure:
+  `xcodebuild -downloadPlatform iOS` with the release Xcode selected (about 8 GB from Apple — ask him before downloading).
+- **Archived with Xcode-beta instead:** `DEVELOPER_DIR=/Applications/Xcode-beta.app/Contents/Developer`, same command —
+  ARCHIVE SUCCEEDED. Checked inside: build 628 on the phone app, watch app and widget; `DTXcode` 2700, SDK `iphoneos27.0`;
+  the six clips added since 583 in `web/voices/storyteller/`; a `pk.` Mapbox token; no `voices-personal`; `coachAppGap` in
+  the page; `playWatchSplit` / `splitClipIds` / `interunCoachNativeSeq` in the phone binary; "Thirty seconds left in this
+  section" and `prepSpokenStep` in the watch binary. Kept at `~/Library/Developer/Xcode/Archives/2026-11-29/InteRun
+  628.xcarchive`, so Xcode's Organizer shows it too.
+- ⚠️ **STOP 2: XCODE'S SIGN-IN TO HIS APPLE ID WAS REJECTED.** Both Xcodes' `-exportArchive` with `destination upload` →
+  *"Failed to Use Accounts … The login details for account '…' were rejected."* The archive's `-allowProvisioningUpdates`
+  still worked (cached profiles), so a succeeding archive is NOT proof the upload session is alive. Only he can fix it:
+  Xcode › Settings › Accounts, select his Apple ID, sign in again (password and code are his to type). Then re-run the
+  export with the release Xcode (the signed-in one): `xcodebuild -exportArchive -archivePath "<the archive above>"
+  -exportOptionsPlist <copy of ios/ExportOptions.plist with destination upload> -exportPath <dir> -allowProvisioningUpdates`.
+- ⚠️ **UNKNOWN: whether App Store Connect takes a build made with a BETA Xcode.** If it refuses it (an "invalid toolchain"
+  answer at upload or in an email after processing), the release Xcode needs the iOS 26.5 runtime (stop 1) and a re-archive —
+  and if 628 was consumed by the refused upload, the next build number comes from the next commit.

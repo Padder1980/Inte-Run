@@ -45,7 +45,7 @@ const constDecl = (name: string) => {
 // week is open (none), an altered week (none), the paused row (none), and which week is the current one.
 const APP: any = new Function("RC",
   ["ROAD_COLOUR", "ROAD_STAGE_LABEL", "ROAD_MIN_RACE_WEEKS", "PHASE_NAME", "B_RACE_NAME"].map(constDecl).join("\n") + "\n" +
-  ["weekList", "weekSummaryRow", "roadLegsNow", "roadOf", "effectiveRoad", "roadAthleteOf", "roadMondayAfter",
+  ["weekList", "weekSummaryRow", "roadLegsNow", "roadOf", "effectiveRoad", "roadTakeOrder", "roadRoomIn", "roadAthleteOf", "roadMondayAfter",
     "roadWeeksBetween", "roadMergeRace", "roadSplitRace", "roadWalkRun", "roadAnswerAt", "noRaceRoadNow", "roadLegName",
     "weekMondayOf", "experienceFor", "resolvedStatus", "planStartIso", "isoAdd", "todayIso", "esc"].map(fnBody).join("\n") + "\n" +
   "let PLAN = null, profile = null, TODAY_IN_PLAN = false, CUR = 1; const state = { planWeek: 0 };\n" +

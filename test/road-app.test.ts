@@ -45,7 +45,7 @@ function harness(today: string, road: unknown) {
     isoAdd: (iso: string, n: number) => { const d = new Date(iso + "T00:00:00Z"); d.setUTCDate(d.getUTCDate() + n); return d; },
     experienceFor: (p: any) => (p.status === "building" || p.status === "new" ? "beginner" : "recreational"),
   };
-  const fns = ["roadOf", "roadWeeksBetween", "roadMondayAfter", "roadAnswerAt", "effectiveRoad", "roadAthleteOf", "roadLegsNow",
+  const fns = ["roadOf", "roadWeeksBetween", "roadMondayAfter", "roadAnswerAt", "effectiveRoad", "roadTakeOrder", "roadRoomIn", "roadAthleteOf", "roadLegsNow",
     "roadCheckpoint", "roadAnswered", "roadRaceWeeks", "weekMondayOf", "roadWalkRun", "roadMergeRace", "roadSplitRace"];
   const src = [constDecl("ROAD_STAGE_LABEL"), constDecl("ROAD_MIN_RACE_WEEKS"), ...fns.map(fnBody)].join("\n");
   const names = Object.keys(env);

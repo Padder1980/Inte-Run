@@ -47,7 +47,7 @@ function harness(today: string, road: unknown, raceDate = RACE) {
     roadDayOffer: () => null,
   };
   const holder: { api: any } = { api: null };
-  const fns = ["roadOf", "roadWeeksBetween", "roadMondayAfter", "roadAnswerAt", "effectiveRoad", "roadAthleteOf", "roadLegsNow",
+  const fns = ["roadOf", "roadWeeksBetween", "roadMondayAfter", "roadAnswerAt", "effectiveRoad", "roadTakeOrder", "roadRoomIn", "roadAthleteOf", "roadLegsNow",
     "roadCheckpoint", "roadAnswered", "roadRaceWeeks", "weekMondayOf", "roadWalkRun", "roadTargetRun", "roadFacts", "roadClock",
     "roadLongestKm", "roadTestOffer", "roadTestIn", "resolvedStatus", "returnKind", "fmtTimeFull", "roadLegName", "roadWeeksLabel",
     "roadBookRaceWeeks", "roadCheckpointHtml", "roadParkrunCandidates", "roadMergeRace", "roadSplitRace", "roadStageJob", "experienceFor"];

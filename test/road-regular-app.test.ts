@@ -36,7 +36,7 @@ const isoAdd = (iso: string, n: number) => { const d = new Date(iso + "T00:00:00
 
 const FROM = "2026-11-23";
 const CONSTS = ["ROAD_STAGE_LABEL", "ROAD_STAGE_JOB", "ROAD_STAGE_JOB_MAIN", "ROAD_MIN_RACE_WEEKS"];
-const ROAD_FNS = ["roadOf", "roadWeeksBetween", "roadMondayAfter", "roadAnswerAt", "effectiveRoad", "roadAthleteOf", "roadLegsNow",
+const ROAD_FNS = ["roadOf", "roadWeeksBetween", "roadMondayAfter", "roadAnswerAt", "effectiveRoad", "roadTakeOrder", "roadRoomIn", "roadAthleteOf", "roadLegsNow",
   "roadCheckpoint", "roadAnswered", "roadRaceWeeks", "weekMondayOf", "roadWalkRun", "roadMergeRace", "roadSplitRace",
   "roadFromProposal", "roadStageJob", "roadOwnsTests", "roadLine", "roadWeeksLabel", "experienceFor", "resolvedStatus"];
 

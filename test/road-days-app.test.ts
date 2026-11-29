@@ -62,7 +62,7 @@ const OWNER = (o: Record<string, unknown> = {}) => ({ personalized: true, status
 
 const FNS = [
   // the road
-  "roadOf", "roadWeeksBetween", "roadMondayAfter", "roadAnswerAt", "effectiveRoad", "noRaceRoadNow", "roadAthleteOf", "roadLegsNow",
+  "roadOf", "roadWeeksBetween", "roadMondayAfter", "roadAnswerAt", "effectiveRoad", "roadTakeOrder", "roadRoomIn", "noRaceRoadNow", "roadAthleteOf", "roadLegsNow",
   "roadCheckpoint", "currentRoadCheckpoint", "roadAnswered", "roadRaceWeeks", "roadBookRaceWeeks", "weekMondayOf", "roadWalkRun",
   "roadMergeRace", "roadSplitRace", "roadLegName", "roadStageJob", "roadWeeksLabel", "roadDayLabel", "roadCheckpointHtml", "answerRoad",
   // the plan

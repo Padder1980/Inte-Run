@@ -46,7 +46,7 @@ const ATH = { daysPerWeek: 4, recent: { distanceMeters: 5000, timeSeconds: 2250 
   includeStrength: true, longRunDay: 6 } as any;
 
 // ---- 1. The road model: held, laid out a block ahead, answered ------------------------------------------------------
-const ROAD_FNS = ["roadOf", "roadWeeksBetween", "roadMondayAfter", "roadAnswerAt", "effectiveRoad", "noRaceRoadNow", "planStartIso",
+const ROAD_FNS = ["roadOf", "roadWeeksBetween", "roadMondayAfter", "roadAnswerAt", "effectiveRoad", "roadTakeOrder", "roadRoomIn", "noRaceRoadNow", "planStartIso",
   "noRaceShifted", "noRaceRoadFrom",
   "roadAthleteOf", "roadLegsNow", "roadCheckpoint", "roadAnswered", "roadRaceWeeks", "weekMondayOf", "roadWalkRun",
   "roadMergeRace", "roadSplitRace"];

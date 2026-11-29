@@ -10020,6 +10020,8 @@ function roadAnswerAt(r, dueIso) {
  * block (then the race block, never under ROAD_MIN_RACE_WEEKS) — never the weeks already run.
  * ⚠️⚠️ HELD, NOT PROMOTED: a foundation stage whose checkpoint Monday has come with no "up" recorded runs on through
  * this week, taking the week from what follows. Moving up happens only through the runner's answer (decision 2).
+ * ⚠️⚠️ BUT ONLY AS FAR AS THE ROOM BEFORE RACE DAY GOES (pc-road-hold-room, 2026-11-29): with no week left to take, the road
+ * carries on as laid and the card stays up — a week already run never changes (test/road-hold-room-app.test.ts).
  */
 function effectiveRoad(pf, ath, goal) {
   const r = roadOf(pf);
@@ -10073,24 +10075,37 @@ function effectiveRoad(pf, ath, goal) {
   }
   const thisMonday = weekMondayOf(todayIso());
   let at = r.fromIso;
+  // pc-road-hold-room: the checkpoint (its Monday as it now stands) a hold could not keep the runner at, for want of room.
+  let noRoomAt = "";
   for (let i = 0; i < stages.length - 1; i++) {
     at = roadMondayAfter(at, stages[i].weeks);
     if (at > thisMonday) break;
     const ans = roadAnswerAt(r, at);
     if (ans && ans.answer === "up") continue;
-    // Not answered, and its Monday has come: the runner stays in this stage through this week.
-    let held = roadWeeksBetween(at, thisMonday) + 1;
-    stages[i].weeks += held;
-    for (let j = i + 1; j < stages.length && held > 0; j++) {
-      const take = Math.min(held, Math.max(0, stages[j].weeks - (stages[j].kind === "race" ? ROAD_MIN_RACE_WEEKS : 0)));
-      stages[j].weeks -= take; held -= take;
+    // Not answered, and its Monday has come: the runner stays in this stage through this week — each week taken from what
+    // follows in the order "One more week" takes it (roadTakeOrder): never from a walk-run block, whose key run is its last
+    // week (an unanswered Walk-run 1 checkpoint used to eat Walk-run 2, its 30-minute run first).
+    // ⚠️⚠️ pc-road-hold-room (the owner, 2026-11-29: "Fix it first") — AND ONLY AS FAR AS THAT ROOM GOES. With nothing left to
+    // take (the race block at its shortest), a hold made the road longer than the weeks to race day, and the engine fitted it
+    // by dropping the road's FIRST weeks: week 1, already run, showed another session. Now the road carries on as laid from
+    // there (the runner moves on into the next stage: race day cannot move), the card stays up until they answer
+    // (roadCheckpoint, noRoom) and nothing is assumed for them. Every week already laid stays exactly as it was.
+    const want = roadWeeksBetween(at, thisMonday) + 1;
+    let got = 0;
+    for (const j of roadTakeOrder(stages, i + 1)) {
+      const t = Math.min(want - got, roadRoomIn(stages[j]));
+      stages[j].weeks -= t; got += t;
+      if (got >= want) break;
     }
+    stages[i].weeks += got;
+    if (got < want) noRoomAt = roadMondayAfter(at, got);
     break;
   }
   // ⚠️⚠️ NO HOLD INSIDE THE RACE BLOCK: the loop above stops at its first Monday (it is one stage here). A race-block checkpoint
   // left unanswered lets the plan carry on as laid — holding there would shorten the race block, which decision 4 says the
   // app never does by itself; there is no stage to move up to, only the same block going on.
   const out = { stages: roadSplitRace(stages.filter((s) => s.weeks > 0), pf.goalDist), rampWeeks: r.rampWeeks, destWeeks: r.destWeeks };
+  if (noRoomAt) out.noRoomAt = noRoomAt;
   // pc-days-raceblock: the days added in the race block, as recorded — the engine phases each one in from its Monday and
   // builds everything before it for the days the runner had (a chain that no longer ends at their answer is ignored there).
   if (Array.isArray(r.daysAdded) && r.daysAdded.length) out.daysAdded = r.daysAdded.map((a) => ({ fromIso: a.fromIso, from: a.from, to: a.to }));
@@ -10182,7 +10197,8 @@ function roadLegsNow(pf) {
   return eff.stages.map((s, i) => {
     const fromIso = at;
     at = roadMondayAfter(at, s.weeks);
-    return { i: i, kind: s.kind, weeks: s.weeks, fromIso: fromIso, endIso: at };
+    // pc-road-hold-room: the stage a hold could not keep the runner in (no week left to take before the race).
+    return { i: i, kind: s.kind, weeks: s.weeks, fromIso: fromIso, endIso: at, noRoom: !!eff.noRoomAt && eff.noRoomAt === at };
   });
 }
 /**
@@ -10196,15 +10212,19 @@ function roadCheckpoint() {
   const legs = roadLegsNow(profile);
   if (!r || !legs) return null;
   const thisMonday = weekMondayOf(todayIso());
+  if (r.noRace !== true && thisMonday >= legs[legs.length - 1].endIso) return null;
   for (const leg of legs) {
     // ⚠️ §10 PIECE 3: every leg ends in a checkpoint — the race block's blocks of four too — except the last, which ends on
     // race day (B9's after-race handover asks that question). §10 piece 4: with no race there is no race day, and every
     // block ends in one.
     if (leg.i === legs.length - 1 && r.noRace !== true) return null;
-    if (thisMonday >= leg.endIso) continue;
+    // ⚠️ pc-road-hold-room: a checkpoint the hold could not keep the runner at (no week left before the race) is NOT passed
+    // by: its card stays up past its end, unanswered, until the runner answers — nothing is assumed for them.
+    const noRoom = leg.noRoom && thisMonday >= leg.endIso && !roadAnswerAt(r, leg.endIso);
+    if (thisMonday >= leg.endIso && !noRoom) continue;
     if (thisMonday < roadMondayAfter(leg.endIso, -1)) return null;
     if (roadAnswerAt(r, leg.endIso)) return null;
-    return Object.assign({}, leg, { next: legs[leg.i + 1] || null, legs: legs });
+    return Object.assign({}, leg, { next: legs[leg.i + 1] || null, legs: legs, noRoom: noRoom });
   }
   return null;
 }
@@ -10450,6 +10470,19 @@ function roadLine(stages) {
  *   more  this stage one more week, the week taken from what follows (the next foundation stage, then the race block)
  *   ease  one Rebuild week next, eased (the "make a week easier" row), taken the same way; the checkpoint comes again
  */
+/**
+ * The stages a week is taken from, in order: Base, then the race block, then Rebuild — and NEVER a walk-run block, whose key
+ * run is in its last week. One rule for an answer (roadAnswered) and a hold (effectiveRoad), from stage index from on.
+ */
+function roadTakeOrder(stages, from) {
+  const order = [];
+  ["base", "race", "rebuild"].forEach((k) => { for (let j = from; j < stages.length; j++) if (stages[j].kind === k) order.push(j); });
+  return order;
+}
+/** The weeks a stage can give: all of a Base or Rebuild block, the race block down to its shortest. */
+function roadRoomIn(stage) {
+  return Math.max(0, stage.weeks - (stage.kind === "race" ? ROAD_MIN_RACE_WEEKS : 0));
+}
 function roadAnswered(cp, choice) {
   const r = roadOf(profile);
   if (!r || !cp) return null;
@@ -10475,13 +10508,9 @@ function roadAnswered(cp, choice) {
   // FROM A WALK-RUN BLOCK, whose key run is in its last week (a "more" in Walk-run 1 taking a week from Walk-run 2 would
   // have dropped its 30-minute run from the plan).
   const take = (from, n) => {
-    const order = [];
-    for (let j = from; j < stages.length; j++) if (stages[j].kind === "base") order.push(j);
-    for (let j = from; j < stages.length; j++) if (stages[j].kind === "race") order.push(j);
-    for (let j = from; j < stages.length; j++) if (stages[j].kind === "rebuild") order.push(j);
-    for (const j of order) {
+    for (const j of roadTakeOrder(stages, from)) {
       if (n <= 0) break;
-      const t = Math.min(n, Math.max(0, stages[j].weeks - (stages[j].kind === "race" ? ROAD_MIN_RACE_WEEKS : 0)));
+      const t = Math.min(n, roadRoomIn(stages[j]));
       stages[j].weeks -= t; n -= t;
     }
     return n === 0;
@@ -10536,8 +10565,8 @@ function roadCheckpointHtml() {
     { id: "up", t: next ? "Start " + nextName : "Carry on", s: "Your race block carries on as planned from Monday." },
     { id: "ease", t: "Ease back", s: "A lighter week next week, its hardest session swapped for easy running. Then your plan carries on." },
   ] : [
-    { id: "up", t: next ? (same ? "Start " + nextName : "Move up to " + nextName) : "Move up",
-      s: next ? roadStageJob(next.kind) + " It starts " + (held ? "next Monday" : "on Monday") + "." +
+    { id: "up", t: next ? (cp.noRoom ? "Carry on with " + nextName : same ? "Start " + nextName : "Move up to " + nextName) : "Move up",
+      s: next ? roadStageJob(next.kind) + (cp.noRoom ? " It began on " + roadDayLabel(cp.endIso) + "." : " It starts " + (held ? "next Monday" : "on Monday") + ".") +
         (dayOffer ? " Then you choose: " + dayOffer.from + " days a week, or " + dayOffer.to + "." : "") : "",
       days: !!dayOffer },
     { id: "more", t: "One more week of " + ROAD_STAGE_LABEL[cp.kind],
@@ -10627,7 +10656,11 @@ function roadCheckpointHtml() {
     (inRace
       // ⚠️ NO HOLD IN THE RACE BLOCK (effectiveRoad): unanswered, the plan carries on as laid — say so, not "you stay".
       ? '<p class="mp-note">You choose — nothing changes until you pick, and you can undo straight after. If you don’t choose, your plan carries on as it is.</p></div>'
-      : '<p class="mp-note">You choose — the app never moves you up on its own. Nothing changes until you pick, and you can undo straight after. ' +
+      // pc-road-hold-room: with no week left to wait before the race, the plan has already carried on — say so, not "you stay".
+      : cp.noRoom
+        ? '<p class="mp-note">There was no week left before your race to stay in ' + esc(ROAD_STAGE_LABEL[cp.kind]) + ', so your plan carried on as planned on ' +
+          esc(roadDayLabel(cp.endIso)) + '. Nothing else changes until you pick, and you can undo straight after.</p></div>'
+        : '<p class="mp-note">You choose — the app never moves you up on its own. Nothing changes until you pick, and you can undo straight after. ' +
         'Until you choose, you stay in ' + esc(ROAD_STAGE_LABEL[cp.kind]) + '.</p></div>');
 }
 /**
@@ -10940,7 +10973,8 @@ function roadDayAddMonday(road) {
  */
 function roadDayOffer(cp, v) {
   try {
-    if (!cp || !v || cp.kind === "race" || !cp.next || cp.next.kind !== "race") return null;
+    // pc-road-hold-room: not on a card whose road has already carried on — the day would start from a week already run.
+    if (!cp || !v || cp.noRoom || cp.kind === "race" || !cp.next || cp.next.kind !== "race") return null;
     const r = roadOf(profile);
     if (!r || r.noRace === true || experienceFor(profile) !== "beginner") return null;
     return RC.raceBlockDayOffer({

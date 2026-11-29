@@ -358,6 +358,19 @@ At 2 and 4 runs a week the road is also 23 weeks and the long run tops out at 60
   own code: on the new road after 2 unanswered weeks at the last Base checkpoint (on the 12-week block it took 9). A one-more-
   week ANSWER is already refused there ("There is no room left before your race"); the hold could follow the same rule, but
   that means moving a runner on without an answer — his call (decision 2).
+  **→ Owner, 2026-11-29: "Fix it first" (before the 5K road is pushed). FIXED the same day** (`effectiveRoad`, web/app.ts): a
+  hold now goes only as far as the room before race day; from there the road carries on as laid, and the checkpoint's card
+  stays up (`noRoom`), saying the plan carried on, until the runner answers — nothing is assumed or recorded for them. **The
+  trade-off, in one sentence:** if a checkpoint is left unanswered with no spare week before the race, the next block now
+  starts on its planned date without the runner's answer, instead of the app rewriting weeks they have already run. Also: a
+  hold takes its weeks in the order "One more week" does (Base, then the race block, then Rebuild — `roadTakeOrder`), so an
+  unanswered walk-run checkpoint no longer shortens the next walk-run block (it ate Walk-run 2 and its 30-minute run). Guard:
+  `test/road-hold-room-app.test.ts` — the old 30-week road and the new 23-week road, the last Base checkpoint unanswered for every
+  week from 1 to 9: no week already run changes (each compared with what it was in its own week); 3 of 3 re-breaks caught.
+- **Moving the race sooner while in the race block rewrites weeks already run** (found while fixing the above; Road Map
+  `pc-race-sooner-past`). `effectiveRoad` takes a sooner race's weeks from Base first — Base already run — so those weeks change
+  and an answered checkpoint no longer lines up with its stage's end. A runner's own date change, so not the unanswered-checkpoint
+  bug; its own fix.
 - **Every 5K block of six weeks or more gives a 45-minute 5K runner an 86-minute race-pace session.** This road no longer
   reaches it. A "Building the habit" runner's 5K road still has the 12-week block: a 77-minute race-pace session and a
   90-minute long run at the app's seeded 37:30 (measured the same day).

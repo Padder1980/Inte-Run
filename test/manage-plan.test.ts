@@ -948,7 +948,7 @@ test("BLOCKER: Start a new plan opens the wizard, and only a runner who has a na
   const youStep = (personalized: boolean): string => new Function("P",
     "let profile = { personalized: P, avatar: '', name: 'Adam', age: 40 }; let draft = {};" +
     "const esc = (x) => String(x); const wizFieldVal = () => ''; const avatarInner = () => ''; const ageOpts = () => '<option>';" +
-    "const wizAgeMeans = () => '';" + fn("wizBody") + "; return wizBody('you', profile, '');")(personalized) as string;
+    "const wizAgeMeans = () => '';" + fn("wzSec") + fn("wizBody") + "; return wizBody('you', profile, '');")(personalized) as string;
   assert.ok(!/id="s_name"/.test(youStep(true)) && !/id="avatarBtn"/.test(youStep(true)),
     "a runner who already has a name is asked for it again when starting a new plan");
   assert.match(youStep(false), /id="s_name"/, "a genuine first run no longer asks for a name at all");

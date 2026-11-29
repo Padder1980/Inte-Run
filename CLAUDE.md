@@ -128,6 +128,9 @@ node --test            # the suite (about 1,800 tests)
   dated "state of play" line. Some of its figures are derived and guarded by `test/release-gate-figures.test.ts`.
 - **Clinical wording and thresholds** (the injury and fuelling guides, the safety screens, the youth limits)
   are reviewed or awaiting review: a change of MEANING is flagged to the owner, never made silently.
+- **Premium design, always (2026-11-29):** every screen, every task, without being asked. One consistent spacing rhythm —
+  the same gap between sections, related items grouped close, no panel touching the card above it. Screenshot at 375×812
+  in light and dark and look at the gaps before calling a screen done.
 - **Design rounds:** `DESIGN.md` is the brief the owner gives ChatGPT. Check every selector and variable against
   the real markup in `web/app.ts` before applying anything, then build, test and screenshot light AND dark.
 - **Ship:** `npm run verify` green → commit → push `main` (Pages redeploys and the phone takes the new web layer

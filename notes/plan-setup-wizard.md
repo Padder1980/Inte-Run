@@ -77,3 +77,28 @@ habit; offered 5K/10K/faster only; limits 10K, 5 runs, 12 km a run.
 (`wizReturnMeans`) — neither changes what the app does (Road Map `pc-wizard-clinical`). **His decisions:** `pc-beginner-5k-road`
 (a complete beginner's full road to a 5K is ~30 weeks), `pc-comeback-longrun` (a comeback's first long run ignores the
 longest recent run), `pc-youth-gap`.
+
+## Later the same day: one spacing rhythm, and strength on/off (2026-11-29)
+
+**His words**, with five screenshots: "some of the new wizard screens have sections where there isn't a consistent design or
+gap in between sections. Remember this needs to be premium in design in all areas and this should be something that is always
+considered." And: "there needs to be a clear option to turn off the strength training sessions as part of the plan. This needs
+to be a clear toggle on and off at all times in the plan page and should be asked in the wizard." The premium rule is now a
+standing instruction in CLAUDE.md.
+
+**The rhythm.** Every step is `.wz-body` (a flex column, gap `--s4`) of `wzSec(...)` sections; a section after another gets a
+hairline and `--s4` padding; inside a section everything is `--s3` apart and NOTHING keeps a margin of its own
+(`.wz-sec:not(.wz-sec-raw) > * { margin: 0 }`) — that one rule is what stops a panel butting against the card above. A section's
+own question is `wzSub(title, why)` or a `.q` whose label is styled as a title inside the wizard. The safety screener keeps its own
+designed spacing (`wz-sec-raw`). The summary is its own stack (`--s5`). Measured on every step at 375×812: 16 between sections,
+12 inside. ⚠️ Build new steps from `wzSec`; an ad-hoc margin is the defect the owner photographed. Guard:
+`test/wizard-strength-and-rhythm.test.ts` (every step id, derived from `wizStepIds`, is built from sections).
+
+**Strength.** One answer, as before: `profile.strengthDays` (0 = none; `draft.strength` in a form). The wizard's new step
+`strength` (chapter "Your week", after "plan"): Yes/No (`strengthOn`, which only flips `draft.strength` in `bindSegButtons` and
+remembers the count in `draft.strLast`), then "How many a week?" capped by `maxStrengthSessions` under 18. The Plan page:
+`strengthToggleHtml()` in both kinds of plan header (only for a personalised profile — the example plan has none to change, and
+saving one would end the first run), an `rm-switch` with role="switch"; `setStrengthOn(on)` is doSaveProfile's commit step for
+step (applyProfile → undo snapshot → planMoment → adoptPlan → seedDone/restoreTicks/saveProfileStore → toastUndo). Off keeps the
+count in `profile.strengthDaysLast` (carried by `draftFromForm`), so On brings it back. ⚠️ Measured on 48 plans and guarded on the
+engine: strength off changes NO run — the strength day becomes a rest placeholder; mobility sessions stay. The toast says so.

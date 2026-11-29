@@ -61,7 +61,7 @@ test("every step belongs to a named chapter, and the bar draws one segment per c
 test("every question step says WHY it asks, and every answer card says who it is for", () => {
   const body = decomment(fnBody("wizBody"));
   const branch = (id: string, next: string) => body.slice(body.indexOf('if (id === "' + id + '")'), body.indexOf('if (id === "' + next + '")'));
-  const steps: Array<[string, string]> = [["safety", "you"], ["today", "lately"], ["lately", "level"], ["fitness", "dream"], ["dream", "goal"], ["goal", "plan"], ["plan", "schedule"]];
+  const steps: Array<[string, string]> = [["safety", "you"], ["today", "lately"], ["lately", "level"], ["fitness", "dream"], ["dream", "goal"], ["goal", "plan"], ["plan", "strength"], ["strength", "schedule"]];
   for (const [id, next] of steps) assert.match(branch(id, next), /wzWhy\(|class="wz-why"><b>Why we ask:/, "the " + id + " step does not say why it asks");
   // The running question's three cards and the level cards each carry a "Pick this if…" line.
   assert.equal((branch("today", "lately").match(/"Pick this if /g) || []).length, 3);
@@ -91,7 +91,7 @@ test("the level cards' 'What this means' are the engine's own rules: goals, time
 });
 
 test("BLOCKER: a 12–17 runner is never offered a big goal past their age's limit, nor a plan with no race", () => {
-  const fns = ["wizBody", "wzWhy", "wzOpts", "wzMeans", "seg", "goalsForAge", "currentAgeAnswer", "wizFieldVal"];
+  const fns = ["wizBody", "wzWhy", "wzOpts", "wzMeans", "wzSec", "wzSub", "seg", "goalsForAge", "currentAgeAnswer", "wizFieldVal"];
   for (const age of [12, 13, 14, 15, 16, 17, 30]) {
     const w = box(fns, ["WIZ_AMB", "WIZ_DIST_BTN"], { wizDreamMeans: () => "" });
     w.draft = { __f: { s_age: String(age) } };

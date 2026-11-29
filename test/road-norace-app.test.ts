@@ -196,7 +196,7 @@ const APP_FNS = ["applyProfile", "planStartIso", "blockStartIso", "holdBeforeSta
   "experienceFor", "resolvedStatus", "trainingYearsFor", "typeCeilingFor", "isNoRace", "noRaceGoalRoad", ...ROAD_FNS,
   "wizFieldVal", "draftFromForm", "roadDaysEdited", "formStartIso", "isBeginnerStatus", "goalsForAge", "currentAgeAnswer", "derivedGoalS",
   "goalNoRaceNow", "goalKindAsked", "wizStepError", "goalCardInner", "seg", "planHeadHtml", "targetChosen", "esc",
-  "roadProposalFor", "roadFromProposal", "noRaceShifted", "noRaceRoadFrom", "alfieRaceFacts", "planName", "wizAmbitionOf", "wizIntakeOf"];
+  "roadProposalFor", "roadFromProposal", "noRaceShifted", "noRaceRoadFrom", "alfieRaceFacts", "planName", "wizAmbitionOf", "wizIntakeOf", "strengthToggleHtml", "strengthDaysOf"];
 const APP_CONSTS = ["ROAD_STAGE_LABEL", "ROAD_MIN_RACE_WEEKS", "ADJ_QUALITY", "GOAL_BY_STATUS", "RACE_LABEL", "FINISH_LABEL", "DIST_M"];
 const TODAY = "2026-11-25";
 function app(pf: Record<string, any>, screen = "setup", draftIn: Record<string, any> = {}) {

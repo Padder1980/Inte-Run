@@ -158,7 +158,8 @@ test("BLOCKER: Save it for later keeps the answers in Your plans, and the plan y
   assert.equal(box.store["interun_journals_v1"], before.journal, "saving for later wrote the plan history");
   assert.equal(box.state.screen, "plans", "the runner is not shown where it went");
   // Offered only beside a plan already running, and wired.
-  assert.match(decomment(fnBody("wizBody")), /profile\.personalized && PLAN && PLAN\.weeks && PLAN\.weeks\.length\s*\?\s*'<button class="ctrl wz-later" id="wizSaveLater"/);
+  // (2026-11-29: the button now sits in a section of its own — the wizard's spacing rhythm — so a wzSec( may open it.)
+  assert.match(decomment(fnBody("wizBody")), /profile\.personalized && PLAN && PLAN\.weeks && PLAN\.weeks\.length\s*\?\s*(wzSec\()?'<button class="ctrl wz-later" id="wizSaveLater"/);
   assert.match(decomment(fnBody("wireWizard")), /const later = \$\("wizSaveLater"\); if \(later\) later\.onclick = wizardSaveLater;/);
   // A full queue says so rather than dropping the plan.
   for (let i = 0; i < 11; i++) box.api.queueAdd({ prof: { goalDist: "5k" }, weeks: 8 });

@@ -3093,7 +3093,6 @@ select:focus-visible, textarea:focus-visible { outline: 2px solid var(--accent);
 .wz-step { flex: 1 0 auto; padding: 0 4px 92px; }
 .wz-lead { font-size: var(--t-body); line-height: 1.5; color: var(--ink-soft); margin: 0 0 12px; }
 .wz-lead b { color: var(--ink); }
-.wz-fields { margin-top: 2px; }
 .wz-plans { display: flex; flex-direction: column; gap: 8px; }
 /* ⚠️ COMPACT LAYOUT: tag pinned top-right, runs/week + meta on one row. Old stacked version (tag →
    runs → meta → focus, four rows per card) overflowed by 187px on 375×812. Focus line dropped — it
@@ -3109,8 +3108,9 @@ select:focus-visible, textarea:focus-visible { outline: 2px solid var(--accent);
 .wz-plan.rec .wz-plan-tag { background: color-mix(in srgb, var(--accent) 16%, var(--surface)); color: color-mix(in srgb, var(--accent) 78%, var(--ink)); }
 .wz-plan-h { font-size: var(--t-card); font-weight: 800; letter-spacing: -.01em; color: var(--ink); padding-right: 110px; }
 .wz-plan-meta { font-size: var(--t-meta); color: var(--ink-soft); margin-top: 2px; }
-.wz-summary { text-align: center; padding: 4px 2px; }
-.wz-sum-goal { font-size: var(--t-hero); font-weight: 800; letter-spacing: -.02em; color: var(--ink); margin-bottom: 14px; }
+.wz-summary { display: flex; flex-direction: column; gap: var(--s5); text-align: center; padding: 4px 2px; }
+.wz-summary > * { margin: 0; }
+.wz-sum-goal { font-size: var(--t-hero); font-weight: 800; letter-spacing: -.02em; color: var(--ink); }
 .wz-sum-grid { display: flex; gap: 10px; }
 .wz-sum-tile { flex: 1; background: var(--surface-2); border-radius: var(--r-card); padding: 16px 8px; }
 .wz-sum-n { font-size: var(--t-display); font-weight: 800; letter-spacing: -.02em; color: var(--accent); font-variant-numeric: tabular-nums; }
@@ -3124,6 +3124,12 @@ select:focus-visible, textarea:focus-visible { outline: 2px solid var(--accent);
 .wz-back { flex: 0 0 auto; font: inherit; font-size: var(--t-body); font-weight: 700; color: var(--ink-soft); background: var(--surface-2); border: 1px solid var(--line); border-radius: var(--r-ctl); padding: 14px 20px; cursor: pointer; min-height: var(--tap); }
 .wz-back:active { transform: translateY(1px); }
 .wz-next { flex: 1 1 auto; margin: 0 !important; }
+/* The Plan page's strength switch (strengthToggleHtml): a quiet row under the action tiles, the switch at the end. */
+.str-tog { display: flex; align-items: center; gap: var(--s3); margin-top: var(--s3); padding: var(--s3) 14px; border-radius: var(--r-ctl);
+  background: var(--surface-2); border: 1px solid var(--line); text-align: left; }
+.str-tog-b { flex: 1 1 auto; min-width: 0; }
+.str-tog-t { font-size: var(--t-body); font-weight: 700; color: var(--ink); }
+.str-tog-s { font-size: var(--t-meta); color: var(--ink-soft); margin-top: 2px; }
 /* ===== Plan setup wizard, redesigned (2026-11-29): the chapter bar, "Why we ask", answer cards, "What this means" =====
    Every step: the question (hero), one line saying why it is asked, big answer cards that say who each is for, and once
    answered a panel saying what the answer does to the plan. ⚠️ The question, its answers and Next fit a 375×812 phone
@@ -3136,9 +3142,26 @@ select:focus-visible, textarea:focus-visible { outline: 2px solid var(--accent);
 .wz-chap-seg { flex: 1; height: 5px; border-radius: var(--r-pill); background: var(--line); transition: background .18s ease; }
 .wz-chap-seg.done { background: color-mix(in srgb, var(--accent) 55%, var(--line)); }
 .wz-chap-seg.on { background: var(--accent); }
-.wz-why { font-size: var(--t-meta); line-height: 1.5; color: var(--ink-soft); margin: 0 0 var(--s3); }
+/* ⚠️ ONE RHYTHM (the owner, 2026-11-29: "premium in design in all areas"): a step is a stack of sections var(--s4) apart with a
+   hairline between them; inside a section everything is var(--s3) apart. The sections own the spacing — nothing inside one
+   keeps a margin of its own — so a panel never butts against the card above it, on any step. (The safety screener keeps its
+   own designed spacing: .wz-sec-raw.) */
+.wz-body { display: flex; flex-direction: column; gap: var(--s4); }
+.wz-sec { display: flex; flex-direction: column; gap: var(--s3); }
+.wz-sec:empty { display: none; }
+.wz-sec:not(.wz-sec-raw) > * { margin: 0; }
+.wz-sec + .wz-sec { border-top: 1px solid var(--line); padding-top: var(--s4); }
+.wz-sec > .mini-btn { align-self: flex-start; }
+.wz-sub { display: flex; flex-direction: column; gap: var(--s1); }
+.wz-sub .wz-why { margin: 0; }
+.wz-sub-t, .wz-body .q > label { font-size: var(--t-body); font-weight: 700; color: var(--ink); }
+.wz-body .q > label { margin-bottom: var(--s2); }
+.wz-q-note { margin-top: var(--s2); }
+.wz-fields { display: flex; flex-direction: column; gap: var(--s4); }
+.wz-fields > .q { margin: 0; }
+.wz-why { font-size: var(--t-meta); line-height: 1.5; color: var(--ink-soft); margin: 0; }
 .wz-why b { color: var(--ink); font-weight: 700; }
-.wz-opts { display: flex; flex-direction: column; gap: var(--s2); margin-bottom: var(--s3); }
+.wz-opts { display: flex; flex-direction: column; gap: var(--s2); }
 .wz-opts-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
 .wz-opt { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left; width: 100%; min-height: var(--tap); font: inherit; color: inherit; cursor: pointer;
   background: var(--surface); border: 1.5px solid var(--line); border-radius: var(--r-ctl); padding: 10px 14px;
@@ -3148,28 +3171,30 @@ select:focus-visible, textarea:focus-visible { outline: 2px solid var(--accent);
 .wz-opt-t { font-size: var(--t-body); font-weight: 750; color: var(--ink); }
 .wz-opt.on .wz-opt-t { color: var(--accent); }
 .wz-opt-d { font-size: var(--t-meta); line-height: 1.4; color: var(--ink-soft); }
-.wz-means { margin: 0 0 var(--s3); padding: 10px 13px; border-radius: var(--r-ctl);
+.wz-means { margin: 0; padding: 12px 14px; border-radius: var(--r-ctl);
   background: color-mix(in srgb, var(--accent) 9%, var(--surface)); border: 1px solid color-mix(in srgb, var(--accent) 30%, var(--line)); }
 .wz-means[hidden] { display: none; }
 /* Small accent text on an accent tint is a shade toward ink, here and on .wz-sug-tag: it clears 4.5:1 in light mode
    (measured 4.24 with the plain accent) and lightens in dark. */
 .wz-means-h { font-size: var(--t-label); font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: color-mix(in srgb, var(--accent) 78%, var(--ink)); margin-bottom: 3px; }
 .wz-means-b { font-size: var(--t-meta); line-height: 1.5; color: var(--ink); }
-.wz-q2 { margin-top: var(--s4); }
 .wz-levels .statuscard { position: relative; }
 .wz-levels .statuscard.sug { border-color: color-mix(in srgb, var(--accent) 45%, var(--line)); }
 .wz-sug-tag { display: inline-block; font-size: var(--t-label); font-weight: 800; letter-spacing: .05em; text-transform: uppercase; color: color-mix(in srgb, var(--accent) 78%, var(--ink));
   background: color-mix(in srgb, var(--accent) 14%, var(--surface)); border-radius: var(--r-pill); padding: 3px 9px; margin-bottom: 6px; }
 .wz-sug-why { font-size: var(--t-meta); line-height: 1.45; color: var(--ink); margin-top: 6px; }
-.wz-real { margin: 0 0 var(--s3); }
+.wz-real { margin: 0; }
 .wz-real .feas-why { margin-top: 6px; }
-.wz-tune { margin-top: var(--s4); border-top: 1px solid var(--line); padding-top: var(--s3); }
+.wz-tune { margin: 0; }
+.wz-tune-b { display: flex; flex-direction: column; gap: var(--s4); padding-top: var(--s3); }
+.wz-tune-b > .q { margin: 0; }
 .wz-tune > summary { cursor: pointer; font-size: var(--t-body); font-weight: 700; color: var(--accent); min-height: var(--tap); display: flex; align-items: center; }
-.wz-sum-lvl { font-size: var(--t-meta); color: var(--ink-soft); margin: -8px 0 var(--s3); }
+.wz-sum-lvl { font-size: var(--t-meta); color: var(--ink-soft); }
 .wz-sum-lvl b { color: var(--ink); }
-.wz-amb { font-size: var(--t-meta); color: var(--ink-soft); text-align: left; margin: var(--s2) 2px 0; padding-left: var(--s3); border-left: 2px dashed color-mix(in srgb, var(--accent) 55%, var(--line)); }
+.wz-amb { font-size: var(--t-meta); color: var(--ink-soft); text-align: left; padding-left: var(--s3); border-left: 2px dashed color-mix(in srgb, var(--accent) 55%, var(--line)); }
 .wz-amb span { font-weight: 800; color: var(--accent); }
-.wz-sum-sec { text-align: left; margin-top: var(--s4); }
+.wz-sum-sec { text-align: left; }
+.wz-sum-head { display: flex; flex-direction: column; gap: var(--s1); }
 .wz-sum-h { font-size: var(--t-label); font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-faint); margin-bottom: 6px; }
 .wz-fw { list-style: none; margin: 0; padding: 0; border: 1px solid var(--line); border-radius: var(--r-ctl); background: var(--surface); }
 .wz-fw li { display: flex; gap: 10px; align-items: baseline; padding: 9px 12px; font-size: var(--t-meta); }
@@ -17550,6 +17575,53 @@ function feasibilityWhy() {
 // their mind, and a remembered answer would reopen at a length they had abandoned.
 let PAUSE_DAYS = 7;
 const PAUSE_CHOICES = [3, 7, 14, 21, 28, 42, 70];
+/**
+ * ⚠️⚠️ STRENGTH ON OR OFF, ALWAYS ON THE PLAN PAGE (the owner, 2026-11-29: "there needs to be a clear option to turn off the
+ * strength training sessions as part of the plan. This needs to be a clear toggle on and off at all times in the plan page").
+ * The same answer as the profile's "Strength sessions a week?" (profile.strengthDays, 0 = none): off keeps the count in
+ * profile.strengthDaysLast so on brings it back. Only for a runner's own plan — the example plan has no profile to change, and
+ * saving one would end the first run.
+ */
+function strengthToggleHtml() {
+  if (!profile || !profile.personalized) return "";
+  const n = strengthDaysOf(profile), on = n > 0;
+  return '<div class="str-tog"><div class="str-tog-b"><div class="str-tog-t">Strength training</div>' +
+    '<div class="str-tog-s">' + (on ? n + " session" + (n === 1 ? "" : "s") + " a week in your plan" : "Off — your plan is running only") + '</div></div>' +
+    '<button class="rm-switch' + (on ? " on" : "") + '" id="strToggle" type="button" role="switch" aria-checked="' + (on ? "true" : "false") +
+    '" aria-label="Strength training in your plan"><span class="rm-knob"></span></button></div>';
+}
+/**
+ * Turn strength on or off and rebuild the plan — the runner's own tap, so the rebuild is theirs ("always with the runner").
+ * ⚠️ THE PROFILE FORM'S OWN COMMIT AND UNDO (doSaveProfile), step for step: applyProfile is pure; adoptPlan commits; the undo
+ * snapshot is taken BEFORE the rebuild (seedDone prunes the runner's own moves) and today's ticks are restored either way.
+ */
+function setStrengthOn(on) {
+  const was = strengthDaysOf(profile);
+  if ((was > 0) === on) return;
+  const days = on ? Math.max(1, Math.min(RC.STRENGTH_MAX_PER_WEEK, Number(profile.strengthDaysLast) || 2)) : 0;
+  const pf = Object.assign({}, profile, { strength: days > 0, strengthDays: days, strengthDaysLast: was > 0 ? was : profile.strengthDaysLast });
+  let out;
+  try { out = applyProfile(pf); } catch (e) { toast("Strength could not be changed just now — try again."); return; }
+  const undoSnap = { profile: JSON.parse(JSON.stringify(profile || {})),
+                     dayOverride: JSON.parse(JSON.stringify(state.dayOverride || {})),
+                     ticks: todayTicks() };
+  const keptTicks = todayTicks();
+  planMoment(() => {
+    profile = pf; adoptPlan(out); computeToday(); state.planWeek = planDefaultWeek(); state.selWeek = CURRENT_WEEK; state.selDay = TODAY_DOW;
+    seedDone(); restoreTicks(keptTicks); saveProfileStore();
+  }, () => {
+    render();
+    toastUndo(on ? "Strength sessions on" : "Strength sessions off — your runs are unchanged", () => {
+      profile = undoSnap.profile;
+      state.dayOverride = undoSnap.dayOverride; saveDayOverride();
+      recompute(); computeToday();
+      state.planWeek = planDefaultWeek(); state.selWeek = CURRENT_WEEK; state.selDay = TODAY_DOW;
+      seedDone(); restoreTicks(undoSnap.ticks);
+      saveProfileStore();
+      render();
+    });
+  });
+}
 function planActionsHtml() {
   const tile = (id, icon, label) =>
     '<button class="pa-tile" data-pact="' + id + '"><span class="pa-ico" aria-hidden="true">' + icon +
@@ -19072,7 +19144,7 @@ function planHeadHtml(g, s) {
     const cw = PLAN.weeks[CURRENT_WEEK] || PLAN.weeks[firstShownWeek()] || {};
     return '<div class="card plan-head"><div class="eyebrow">Your plan</div><div class="goal">Keep getting fitter · ' + esc(RACE_LABEL[profile.goalDist] || g.race) + '</div>' +
       '<div class="when">No race · laid out a block at a time</div>' +
-      planActionsHtml() +
+      planActionsHtml() + strengthToggleHtml() +
       '<div class="statrow"><div class="stat"><div class="k">Week</div><div class="v num">' + (cw.index || 1) + '</div></div>' +
       '<div class="stat"><div class="k">This week</div><div class="v num">' + (Number(cw.distanceKm) || 0).toFixed(1) + ' km</div></div>' +
       '<div class="stat"><div class="k">Easy pace</div><div class="v num">' + esc(String(PLAN.paces.easy || "").replace("/km", "")) + '</div></div></div></div>';
@@ -19081,7 +19153,7 @@ function planHeadHtml(g, s) {
   return '<div class="card plan-head"><div class="eyebrow">Your plan</div><div class="goal">' +
     (chosen ? g.race + ' · ' + g.target : esc(FINISH_LABEL[profile.goalDist] || g.race)) + '</div><div class="when">' + g.raceDate + ' · ' + s.structuredWeeks + '-week plan</div>' +
     (chosen ? '<span class="pill" style="--pc:' + (PLAN.feasibility.verdict==="achievable"?"var(--accent)":"var(--peak)") + '">' + PLAN.feasibility.verdict + '</span>' +
-      feasibilityWhy() + planActionsHtml() : planActionsHtml()) +
+      feasibilityWhy() + planActionsHtml() + strengthToggleHtml() : planActionsHtml() + strengthToggleHtml()) +
     '<div class="statrow"><div class="stat"><div class="k">Weeks</div><div class="v num">' + s.structuredWeeks + '</div></div><div class="stat"><div class="k">Peak/wk</div><div class="v num">' + s.peakKm + ' km</div></div>' +
     (chosen ? '<div class="stat"><div class="k">Goal pace</div><div class="v num">' + PLAN.paces.goal.replace("/km","") + '</div></div>'
       : '<div class="stat"><div class="k">Easy pace</div><div class="v num">' + String(PLAN.paces.easy || "").replace("/km","") + '</div></div>') + '</div></div>';
@@ -30225,6 +30297,8 @@ function draftFromForm() {
     // must stay the same answer.
     strength: strengthDays > 0,
     strengthDays,
+    // The last count before strength was turned off (the Plan page's toggle brings it back), kept across an edit.
+    strengthDaysLast: strengthDays > 0 ? strengthDays : (profile.strengthDaysLast || undefined),
     // ⚠️ THE WIZARD NEVER SHOWS THESE FOUR, so wizFieldVal returns "" there and each falls back to
     // the stored profile and then to the default that reproduces today's session. A brand-new runner
     // therefore gets the session they would have got, with an honest length on it.
@@ -30913,7 +30987,7 @@ var WIZ_FIELD_OVERRIDE = null;
 var WIZ_TYPE_T = null;
 // Six named chapters, one bar segment each — a new runner sees where they are and how much is left, not ten dots.
 const WIZ_CHAPTERS = ["Health check", "About you", "Your running", "Your goals", "Your week", "Your plan"];
-const WIZ_STEP_CHAPTER = { safety: 0, you: 1, today: 2, lately: 2, level: 2, fitness: 2, dream: 3, goal: 3, plan: 4, schedule: 4, summary: 5 };
+const WIZ_STEP_CHAPTER = { safety: 0, you: 1, today: 2, lately: 2, level: 2, fitness: 2, dream: 3, goal: 3, plan: 4, strength: 4, schedule: 4, summary: 5 };
 const WIZ_DIST_BTN = { "5k": "5K", "10k": "10K", half: "Half", marathon: "Marathon" };
 const WIZ_DIST_NAME = { "5k": "5K", "10k": "10K", half: "half marathon", marathon: "marathon" };
 const WIZ_DIST_A = { "5k": "a 5K", "10k": "a 10K", half: "a half marathon", marathon: "a marathon" };
@@ -30946,7 +31020,7 @@ function wizStepIds() {
   if (cr === "20" || cr === "30") ids.push("lately");
   ids.push("level");
   if (st === "building" || (st && !beginner)) ids.push("fitness");
-  ids.push("dream", "goal", "plan", "schedule", "summary");
+  ids.push("dream", "goal", "plan", "strength", "schedule", "summary");
   return ids;
 }
 function wizMeta(id, st) {
@@ -30961,6 +31035,7 @@ function wizMeta(id, st) {
     dream: "What’s your big goal?",
     goal: "Your next goal",
     plan: "How many days a week can you run?",
+    strength: "Strength training in your plan?",
     schedule: "When will you run?",
     summary: "Here’s your plan",
   };
@@ -31316,10 +31391,23 @@ function wizSafetyGate() {
   return false;
 }
 
+/**
+ * ⚠️⚠️ ONE SPACING RHYTHM FOR EVERY STEP (the owner, 2026-11-29: "some of the new wizard screens have sections where there
+ * isn't a consistent design or gap in between sections… this needs to be premium in design in all areas"). A step is a
+ * stack of SECTIONS (wzSec): sections sit var(--s4) apart with a hairline between them, and everything inside a section —
+ * its question, its "Why we ask", its answers, its "What this means" — sits var(--s3) apart. The sections own the
+ * spacing: nothing inside one carries a margin of its own (.wz-sec > *), so a panel can never butt against the card above it.
+ */
+function wzSec(inner, cls) { return inner ? '<section class="wz-sec' + (cls ? " " + cls : "") + '">' + inner + '</section>' : ""; }
+/** A section's own question: its title, and the one line on why it is asked. */
+function wzSub(title, why) {
+  return '<div class="wz-sub"><div class="wz-sub-t">' + title + '</div>' + (why ? '<p class="wz-why"><b>Why we ask:</b> ' + why + '</p>' : "") + '</div>';
+}
 function wizBody(id, p, st) {
-  if (id === "safety") return (profile.personalized ? '<p class="wz-lead">A new plan. Your last answers are filled in — change anything that’s different.</p>' : "") +
-    '<p class="wz-why"><b>Why we ask:</b> a few symptoms need a doctor before any training plan. If none apply, tap None of these.</p>' +
-    wizSafetyHtml();
+  if (id === "safety") return wzSec((profile.personalized ? '<p class="wz-lead">A new plan. Your last answers are filled in — change anything that’s different.</p>' : "") +
+    '<p class="wz-why"><b>Why we ask:</b> a few symptoms need a doctor before any training plan. If none apply, tap None of these.</p>') +
+    // The screener keeps its own designed spacing (wz-sec-raw): it is the clinical step, unchanged.
+    '<section class="wz-sec wz-sec-raw">' + wizSafetyHtml() + '</section>';
   if (id === "you") {
     // ⚠️ Reuses the SAME field ids the edit form uses (s_avatar_file, s_name, avatarPic, avatarBtn) so the existing wire()
     // bindings pick them up unchanged. ⚠️ NAME AND PHOTO ON A FIRST RUN ONLY (the owner, 2026-08-28); the age and sex are
@@ -31327,18 +31415,18 @@ function wizBody(id, p, st) {
     const first = !profile.personalized;
     const sx = wizFieldVal("s_sex") || (first ? "" : (p.sex || ""));
     const named = first
-      ? '<div class="avatar-row"><div class="avatar-pic" id="avatarPic">' + avatarInner({ avatar: draft.avatar || p.avatar || "", name: wizFieldVal("s_name") || p.name || "" }) + '</div>' +
+      ? wzSec('<div class="avatar-row"><div class="avatar-pic" id="avatarPic">' + avatarInner({ avatar: draft.avatar || p.avatar || "", name: wizFieldVal("s_name") || p.name || "" }) + '</div>' +
         '<div><button class="avatar-cta" id="avatarBtn" type="button">' + ((draft.avatar || p.avatar) ? "Change photo" : "\\uD83D\\uDCF7 Add photo") + '</button><div class="avatar-hint">Optional. Shows in your top-bar icon.</div></div></div>' +
         '<input type="file" id="s_avatar_file" accept="image/*" aria-label="Choose a profile photo" style="display:none">' +
-        '<div class="q" style="margin-top:14px"><label>Your name <span class="q-hint">optional</span></label><input class="sel" id="s_name" value="' + esc(wizFieldVal("s_name") || p.name || "") + '" placeholder="What should we call you?" autocomplete="name"></div>'
+        '<div class="q"><label>Your name <span class="q-hint">optional</span></label><input class="sel" id="s_name" value="' + esc(wizFieldVal("s_name") || p.name || "") + '" placeholder="What should we call you?" autocomplete="name"></div>')
       : "";
     // WARNING: THE AGE IS ASKED HERE, ONCE, AND BEFORE THE GOAL — see wizStepIds. captureSetupFields sweeps every
     // [id^="s_"], so a second copy of this question anywhere would silently overwrite the first.
     return named +
-      '<div class="q"' + (first ? "" : ' style="margin-top:0"') + '><label>How old are you? <span class="q-hint">it sets your training zones, and under 18 it shapes the plan</span></label>' +
-      '<select class="sel" id="s_age" style="max-width:220px">' + ageOpts(Number(wizFieldVal("s_age")) || p.age) + '</select></div>' + wizAgeMeans() +
-      '<div class="q"><label>Sex <span class="q-hint">optional</span></label><select class="sel" id="s_sex" style="max-width:200px"><option value=""' + (!sx ? " selected" : "") + '>Prefer not to say</option><option value="female"' + (sx === "female" ? " selected" : "") + '>Female</option><option value="male"' + (sx === "male" ? " selected" : "") + '>Male</option></select>' +
-      '<div class="q-hint" style="margin-top:5px">Used for some of the advice you read. It doesn’t change your sessions.</div></div>';
+      wzSec('<div class="q"><label>How old are you? <span class="q-hint">it sets your training zones, and under 18 it shapes the plan</span></label>' +
+        '<select class="sel" id="s_age" style="max-width:220px">' + ageOpts(Number(wizFieldVal("s_age")) || p.age) + '</select></div>' + wizAgeMeans()) +
+      wzSec('<div class="q"><label>Sex <span class="q-hint">optional</span></label><select class="sel" id="s_sex" style="max-width:220px"><option value=""' + (!sx ? " selected" : "") + '>Prefer not to say</option><option value="female"' + (sx === "female" ? " selected" : "") + '>Female</option><option value="male"' + (sx === "male" ? " selected" : "") + '>Male</option></select>' +
+        '<div class="q-hint wz-q-note">Used for some of the advice you read. It doesn’t change your sessions.</div></div>');
   }
   if (id === "today") {
     const cr = draft.canrun || "", ret = draft.returning || "0";
@@ -31349,59 +31437,59 @@ function wizBody(id, p, st) {
           " weeks you build to 20, then 30 minutes non-stop.") + " Nothing fast until then."
       : cr === "20" ? "You’ll start with easy running to make it a habit — no walking breaks, and nothing hard at first."
       : cr === "30" ? "You’re ready for structured training. The next questions tell us how much." : "";
-    return wzWhy("this is the best single guide to where your plan should start. Answer for today, not for how fit you used to be.") +
-      wzOpts("canrun", [["no", "Not yet", "Pick this if you’re new to running, or you need walking breaks"],
-        ["20", "About 20 minutes", "Pick this if you can jog for about 20 minutes before you need to stop"],
-        ["30", "Yes, 30 minutes or more", "Pick this if you can run half an hour at a pace you could chat at"]], cr) +
-      wzMeans(crMeans) +
-      '<div class="q wz-q2"><label>Are you coming back after time off or an injury?</label>' +
-      seg("returning", [["0", "No"], ["break", "After time off"], ["injury", "After an injury"]], ret) + '</div>' +
-      '<p class="wz-why"><b>Why we ask:</b> coming back is different from starting fresh — fitness returns faster than your muscles, tendons and bones are ready for.</p>' +
-      (ret === "break" || ret === "injury" ? wzMeans(wizReturnMeans(ret, cr, youth)) : "");
+    return wzSec(wzWhy("this is the best single guide to where your plan should start. Answer for today, not for how fit you used to be.") +
+        wzOpts("canrun", [["no", "Not yet", "Pick this if you’re new to running, or you need walking breaks"],
+          ["20", "About 20 minutes", "Pick this if you can jog for about 20 minutes before you need to stop"],
+          ["30", "Yes, 30 minutes or more", "Pick this if you can run half an hour at a pace you could chat at"]], cr) +
+        wzMeans(crMeans)) +
+      wzSec(wzSub("Are you coming back after time off or an injury?",
+          "coming back is different from starting fresh — fitness returns faster than your muscles, tendons and bones are ready for.") +
+        seg("returning", [["0", "No"], ["break", "After time off"], ["injury", "After an injury"]], ret) +
+        (ret === "break" || ret === "injury" ? wzMeans(wizReturnMeans(ret, cr, youth)) : ""));
   }
   if (id === "lately") {
     const runs = draft.runswk || "";
-    let h = wzWhy("your plan starts close to what you already do. A sudden jump is the commonest way runners get injured.") +
-      '<div class="q" style="margin-top:0"><label>In the last two months, how many runs in a normal week?</label>' +
-      seg("runswk", [["0", "0"], ["1-2", "1–2"], ["3-4", "3–4"], ["5-6", "5–6"], ["7", "7+"]], runs) + '</div>';
+    let h = wzSec(wzWhy("your plan starts close to what you already do. A sudden jump is the commonest way runners get injured.") +
+      '<div class="q"><label>In the last two months, how many runs in a normal week?</label>' +
+      seg("runswk", [["0", "0"], ["1-2", "1–2"], ["3-4", "3–4"], ["5-6", "5–6"], ["7", "7+"]], runs) + '</div>' +
+      wzMeans(runs ? wizLatelyMeans(runs) : ""));
     if (draft.canrun === "30") {
-      h += '<div class="q"><label>How long have you been running regularly? <span class="q-hint">coming back? count the time before your break</span></label>' +
-        seg("years", [["lt1", "Under a year"], ["1-3", "1–3 years"], ["3plus", "3+ years"]], draft.years || "") + '</div>' +
-        '<div class="q"><label>Roughly how far do you run in a normal week? <span class="q-hint">km — optional</span></label>' +
-        '<input class="sel" id="s_volume" type="number" inputmode="numeric" min="0" max="250" step="5" style="max-width:160px" value="' + esc(wizFieldVal("s_volume")) + '" placeholder="e.g. 25"></div>' +
-        '<p class="wz-why">Not sure? Add up last week’s runs, or check your watch app. Your first weeks start near this.</p>';
+      h += wzSec('<div class="q"><label>How long have you been running regularly? <span class="q-hint">coming back? count the time before your break</span></label>' +
+          seg("years", [["lt1", "Under a year"], ["1-3", "1–3 years"], ["3plus", "3+ years"]], draft.years || "") + '</div>') +
+        wzSec('<div class="q"><label>Roughly how far do you run in a normal week? <span class="q-hint">km — optional</span></label>' +
+          '<input class="sel" id="s_volume" type="number" inputmode="numeric" min="0" max="250" step="5" style="max-width:160px" value="' + esc(wizFieldVal("s_volume")) + '" placeholder="e.g. 25">' +
+          '<div class="q-hint wz-q-note">Not sure? Add up last week’s runs, or check your watch app. Your first weeks start near this.</div></div>');
     }
-    return h + wzMeans(runs ? wizLatelyMeans(runs) : "");
+    return h;
   }
   if (id === "level") {
     const rec = wizRec();
     const sel = draft.status || "";
     const ids = STATUS_OPTS.map((o) => o[0]);
     const order = rec ? [rec.level].concat(ids.filter((x) => x !== rec.level)) : ids;
-    let h = rec ? '<p class="wz-lead">From your answers, we suggest:</p>' : '<p class="wz-lead">Choose the level that fits you best.</p>';
-    h += statusCards(sel, { wizard: true, suggest: rec ? rec.level : "", reasons: rec ? rec.reasons : [], order: order });
-    if (sel) h += wzMeans(wizLevelMeans(sel)) + wizLevelNote(sel, rec);
-    else h += '<p class="wz-why">Tap the one you want to start at. Nothing is decided for you.</p>';
-    return h;
+    return wzSec((rec ? '<p class="wz-lead">From your answers, we suggest:</p>' : '<p class="wz-lead">Choose the level that fits you best.</p>') +
+      statusCards(sel, { wizard: true, suggest: rec ? rec.level : "", reasons: rec ? rec.reasons : [], order: order }) +
+      (sel ? wzMeans(wizLevelMeans(sel)) + wizLevelNote(sel, rec) : '<p class="wz-why">Tap the one you want to start at. Nothing is decided for you.</p>'));
   }
   if (id === "fitness") {
     if (st === "building") {
-      return wzWhy("if you know a pace you can chat at, your sessions fit you from day one. Leave it blank and the app learns your pace from your first runs.") +
-        '<div class="q"><label>Your easy pace <span class="q-hint">minutes:seconds per km — optional</span></label><input class="sel num" id="s_easypace" value="' + esc(wizFieldVal("s_easypace")) + '" placeholder="e.g. 6:30" inputmode="numeric"></div>' +
-        wizTrialOfferHtml();
+      return wzSec(wzWhy("if you know a pace you can chat at, your sessions fit you from day one. Leave it blank and the app learns your pace from your first runs.") +
+          '<div class="q"><label>Your easy pace <span class="q-hint">minutes:seconds per km — optional</span></label><input class="sel num" id="s_easypace" value="' + esc(wizFieldVal("s_easypace")) + '" placeholder="e.g. 6:30" inputmode="numeric"></div>') +
+        wzSec(wizTrialOfferHtml());
     }
     const rd = DIST_M[draft.recdist] ? draft.recdist : "5k", fs = draft.fitsrc || "recent";
-    return wzWhy("every pace in your plan comes from this — easy runs, long runs and faster sessions.") +
-      '<div class="q" style="margin-top:0"><label>Your most recent race or parkrun</label>' + seg("recdist", [["5k", "5K"], ["10k", "10K"], ["half", "Half"], ["marathon", "Marathon"]], rd) + '</div>' +
-      '<div class="q" id="fitTimeWrap"><label id="fitTimeLbl"><span class="lblmain">Your ' + WIZ_DIST_NAME[rd] + ' time</span> <span class="q-hint">just type the numbers</span></label>' +
-      '<input class="sel num" id="s_rectime" value="' + esc(wizFieldVal("s_rectime")) + '" placeholder="e.g. ' + WIZ_REC_EG[rd] + '" inputmode="numeric"></div>' +
-      '<div class="q"><label>Is that a real time or a guess?</label>' + seg("fitsrc", [["recent", "A real time"], ["predicted", "A guess"]], fs) + '</div>' +
-      '<p class="wz-why">No race? Use a parkrun, or a 5 km you timed on your watch. A guess is fine — add the 2 km test below and your paces are corrected from it.</p>' +
+    return wzSec(wzWhy("every pace in your plan comes from this — easy runs, long runs and faster sessions.") +
+        '<div class="q"><label>Your most recent race or parkrun</label>' + seg("recdist", [["5k", "5K"], ["10k", "10K"], ["half", "Half"], ["marathon", "Marathon"]], rd) + '</div>' +
+        '<div class="q" id="fitTimeWrap"><label id="fitTimeLbl"><span class="lblmain">Your ' + WIZ_DIST_NAME[rd] + ' time</span> <span class="q-hint">just type the numbers</span></label>' +
+        '<input class="sel num" id="s_rectime" value="' + esc(wizFieldVal("s_rectime")) + '" placeholder="e.g. ' + WIZ_REC_EG[rd] + '" inputmode="numeric"></div>' +
+        '<div class="q"><label>Is that a real time or a guess?</label>' + seg("fitsrc", [["recent", "A real time"], ["predicted", "A guess"]], fs) +
+        '<div class="q-hint wz-q-note">No race? Use a parkrun, or a 5 km you timed on your watch. A guess is fine — add the 2 km test below and your paces are corrected from it.</div></div>' +
+        wzMeans(wizPaceMeans(), "wizPaceMeans")) +
       // The weekly distance was asked with "how often" — for a runner who said 30 minutes. Anyone else gives it here.
       (draft.canrun === "30" ? "" :
-        '<div class="q"><label>Roughly how far do you run in a normal week? <span class="q-hint">km — optional</span></label>' +
-        '<input class="sel" id="s_volume" type="number" inputmode="numeric" min="0" max="250" step="5" style="max-width:160px" value="' + esc(wizFieldVal("s_volume")) + '" placeholder="e.g. 25"></div>') +
-      wzMeans(wizPaceMeans(), "wizPaceMeans") + wizTrialOfferHtml();
+        wzSec('<div class="q"><label>Roughly how far do you run in a normal week? <span class="q-hint">km — optional</span></label>' +
+          '<input class="sel" id="s_volume" type="number" inputmode="numeric" min="0" max="250" step="5" style="max-width:160px" value="' + esc(wizFieldVal("s_volume")) + '" placeholder="e.g. 25"></div>')) +
+      wzSec(wizTrialOfferHtml());
   }
   if (id === "dream") {
     const youth = !!RC.youthLimitsFor(currentAgeAnswer());
@@ -31410,31 +31498,31 @@ function wizBody(id, p, st) {
     const opts = WIZ_AMB.filter((o) => allowed.indexOf(o[0]) >= 0 || o[0] === "faster" || o[0] === "unsure" || (o[0] === "fit" && !youth))
       .map((o) => [o[0], o[1]]);
     const k = draft.amb || "";
-    let h = wzWhy("big goals are reached in stages. Knowing where you’re heading lets us pick the right first step — and show you the road.") +
-      wzOpts("amb", opts, k, "wz-opts-grid");
-    if (k === "faster") {
-      h += '<div class="q"><label>Which distance?</label>' + seg("ambdist", allowed.map((d) => [d, WIZ_DIST_BTN[d]]), draft.ambdist || "") + '</div>' +
-        '<div class="q"><label>Your dream time <span class="q-hint">optional</span></label><input class="sel num" id="s_ambtime" value="' + esc(wizFieldVal("s_ambtime")) + '" placeholder="e.g. 24:59" inputmode="numeric" style="max-width:160px"></div>';
-    }
-    if (k && k !== "unsure" && k !== "fit") {
-      h += '<div class="q"><label>Roughly when? <span class="q-hint">optional</span></label>' +
-        seg("ambwhen", [["6m", "6 months"], ["1y", "A year"], ["later", "Longer"], ["norush", "No rush"]], draft.ambwhen || "") + '</div>';
-    }
-    return h + wzMeans(wizDreamMeans());
+    return wzSec(wzWhy("big goals are reached in stages. Knowing where you’re heading lets us pick the right first step — and show you the road.") +
+        wzOpts("amb", opts, k, "wz-opts-grid") + wzMeans(wizDreamMeans())) +
+      (k === "faster"
+        ? wzSec('<div class="q"><label>Which distance?</label>' + seg("ambdist", allowed.map((d) => [d, WIZ_DIST_BTN[d]]), draft.ambdist || "") + '</div>' +
+          '<div class="q"><label>Your dream time <span class="q-hint">optional</span></label><input class="sel num" id="s_ambtime" value="' + esc(wizFieldVal("s_ambtime")) + '" placeholder="e.g. 24:59" inputmode="numeric" style="max-width:160px"></div>')
+        : "") +
+      (k && k !== "unsure" && k !== "fit"
+        ? wzSec('<div class="q"><label>Roughly when? <span class="q-hint">optional</span></label>' +
+          seg("ambwhen", [["6m", "6 months"], ["1y", "A year"], ["later", "Longer"], ["norush", "No rush"]], draft.ambwhen || "") + '</div>')
+        : "");
   }
   if (id === "goal") {
     const sug = wizSuggestedGoal();
     const cur = { dist: wizFieldVal("s_dist") || p.goalDist, date: wizFieldVal("s_date") || p.raceDate || "", target: wizFieldVal("s_target") || "",
       noRace: goalNoRaceNow(), askKind: goalKindAsked(), suggest: sug ? sug.dist : "" };
     const amb = wizAmbitionOf();
-    return wzWhy("this is what this plan builds to." + (amb ? " Your big goal stays on your road for later." : "")) +
-      '<div id="goalBody" class="wz-fields">' + goalCardInner(st || "regular", cur) + '</div>' +
-      '<div id="wizGoalInfo">' + wizEarliestHtml() + wizRealismHtml() + '</div>';
+    // The goal's help (the earliest date, the realism line) is a section of its own, repainted in place as they type.
+    return wzSec(wzWhy("this is what this plan builds to." + (amb ? " Your big goal stays on your road for later." : "")) +
+        '<div id="goalBody" class="wz-fields">' + goalCardInner(st || "regular", cur) + '</div>') +
+      '<section class="wz-sec" id="wizGoalInfo">' + wizEarliestHtml() + wizRealismHtml() + '</section>';
   }
   if (id === "plan") {
     const vars = wizVariants();
-    if (!vars.length) return '<p class="wz-lead">We couldn’t build a plan from those answers — go back and check ' +
-      (goalNoRaceNow() ? "them" : "your goal date is far enough ahead") + '.</p>';
+    if (!vars.length) return wzSec('<p class="wz-lead">We couldn’t build a plan from those answers — go back and check ' +
+      (goalNoRaceNow() ? "them" : "your goal date is far enough ahead") + '.</p>');
     if (!draft.days) { const r = vars.find((v) => v.rec) || vars[Math.floor(vars.length / 2)]; if (r) draft.days = String(r.days); }
     const sel = Number(draft.days);
     const recV = vars.find((v) => v.rec);
@@ -31446,9 +31534,25 @@ function wizBody(id, p, st) {
         '<div class="wz-plan-meta">' + (v.nr ? noRaceMeta(v.nr) : v.weeks + ' weeks · biggest week ' + v.peak + ' km · ' + v.q + ' harder session' + (v.q === 1 ? "" : "s")) + '</div></button>';
     }).join("");
     const curV = vars.find((v) => v.days === sel);
-    return wzWhy("more runs build more fitness — if your body and your week can keep up. We suggest no more than one more run a week than you do now.") +
+    return wzSec(wzWhy("more runs build more fitness — if your body and your week can keep up. We suggest no more than one more run a week than you do now.") +
       '<p class="wz-lead">Each is a real plan we’ve built for you. You can change it later.</p><div class="wz-plans">' + cards + '</div>' +
-      wzMeans(curV ? curV.means : "");
+      wzMeans(curV ? curV.means : ""));
+  }
+  if (id === "strength") {
+    // ⚠️ THE OWNER'S ASK (2026-11-29): "a clear option to turn off the strength training sessions… asked in the wizard".
+    // The answer is the SAME draft.strength the profile form saves (sessions a week, "0" = none): strengthOn only flips it
+    // (bindSegButtons), and a count is offered when it is on. Never above a 12–17 runner's limit (maxStrengthSessions).
+    const on = wizStrengthOn();
+    const yl = RC.youthLimitsFor(currentAgeAnswer());
+    const max = Math.min(RC.STRENGTH_MAX_PER_WEEK, yl ? yl.maxStrengthSessions : RC.STRENGTH_MAX_PER_WEEK);
+    const n = Math.min(max, Number(draft.strength) || 0);
+    const counts = [];
+    for (let i = 1; i <= max; i++) counts.push([String(i), String(i)]);
+    return wzSec(wzWhy("strength work is the best-evidenced thing a runner can add to their running — but it’s your choice.") +
+        wzOpts("strengthOn", [["1", "Yes, include strength", "Pick this if you’re happy to add strength sessions to your week"],
+          ["0", "No, running only", "Pick this if you’d rather just run — you can turn it on later"]], on ? "1" : "0") +
+        wzMeans(wizStrengthMeans(on, n))) +
+      (on ? wzSec('<div class="q"><label>How many a week?</label>' + seg("strength", counts, String(n)) + '</div>') : "");
   }
   if (id === "schedule") {
     const ldRaw = wizFieldVal("s_longday");
@@ -31461,20 +31565,20 @@ function wizBody(id, p, st) {
     const showHard = !goalNoRaceNow() && !hardDialWhy(st, draft.days, wizFieldVal("s_age"));
     const showGrowth = !isBeginnerStatus(st) && vol > 0;
     const tune = showHard || showGrowth
-      ? '<details class="wz-tune"' + (draft.tuneOpen === "1" ? " open" : "") + '><summary>Fine-tune (optional)</summary>' +
+      ? '<details class="wz-tune"' + (draft.tuneOpen === "1" ? " open" : "") + '><summary>Fine-tune (optional)</summary><div class="wz-tune-b">' +
         (showHard ? '<div class="q"><label>How many hard days? <span class="q-hint">sessions faster than easy</span></label>' +
           seg("hard", HARD_OPTS, draft.hard || p.hardDays || "balanced") +
-          '<div class="q-hint" style="margin-top:5px">Comfortable keeps one a week until your peak. Challenging adds a second in your base weeks, where your plan can take it.</div></div>' : "") +
-        (showGrowth ? growthQHtml(Object.assign({}, p, { status: st, volKm: vol })) : "") + '</details>'
+          '<div class="q-hint wz-q-note">Comfortable keeps one a week until your peak. Challenging adds a second in your base weeks, where your plan can take it.</div></div>' : "") +
+        (showGrowth ? growthQHtml(Object.assign({}, p, { status: st, volKm: vol })) : "") + '</div></details>'
       : "";
     // ⚠️ Reminder time hidden when the toggle is Off (no point asking a time for a reminder that never fires).
-    return '<div class="q" style="margin-top:0"><label>Which day suits your long run?</label><select class="sel" id="s_longday" style="max-width:200px">' + dayOpts(ld) + '</select>' +
-      '<div class="q-hint" style="margin-top:5px">Your long run takes the longest — pick a day with time to spare. Most people choose the weekend.</div></div>' +
-      '<div class="q"><label>When do you want to start?</label><input class="sel" id="s_startdate" type="date" value="' + (wizFieldVal("s_startdate") || todayIso()) + '" min="' + todayIso() + '">' +
-      '<div class="q-hint" style="margin-top:5px">Week 1 is gentle. Starting today is fine.</div></div>' +
-      '<div class="q"><label>Training-day reminders</label>' + seg("wizRemind", [["1", "On"], ["0", "Off"]], rmOn) + '</div>' +
-      (rmOn === "1" ? '<div class="q"><label>Reminder time</label><input class="sel" id="s_remindtime" type="time" style="max-width:140px" value="' + (wizFieldVal("s_remindtime") || REMIND.time || "08:00") + '"></div>' : '') +
-      tune;
+    return wzSec('<div class="q"><label>Which day suits your long run?</label><select class="sel" id="s_longday" style="max-width:220px">' + dayOpts(ld) + '</select>' +
+        '<div class="q-hint wz-q-note">Your long run takes the longest — pick a day with time to spare. Most people choose the weekend.</div></div>') +
+      wzSec('<div class="q"><label>When do you want to start?</label><input class="sel" id="s_startdate" type="date" value="' + (wizFieldVal("s_startdate") || todayIso()) + '" min="' + todayIso() + '">' +
+        '<div class="q-hint wz-q-note">Week 1 is gentle. Starting today is fine.</div></div>') +
+      wzSec('<div class="q"><label>Training-day reminders</label>' + seg("wizRemind", [["1", "On"], ["0", "Off"]], rmOn) + '</div>' +
+        (rmOn === "1" ? '<div class="q"><label>Reminder time</label><input class="sel" id="s_remindtime" type="time" style="max-width:140px" value="' + (wizFieldVal("s_remindtime") || REMIND.time || "08:00") + '"></div>' : '')) +
+      wzSec(tune);
   }
   if (id === "summary") {
     captureSetupFields();
@@ -31502,11 +31606,12 @@ function wizBody(id, p, st) {
     const nrOut = goalNoRaceNow() ? (() => { try { return noRaceOutlook(draftFromForm()); } catch (e) { return null; } })() : null;
     const tile = (n, l) => '<div class="wz-sum-tile"><div class="wz-sum-n">' + n + '</div><div class="wz-sum-l">' + l + '</div></div>';
     const amb = wizAmbitionOf();
+    const strN = Number(draft.strength) || 0;
     // Checkpoints only where a road is saved: a 12–17 runner has none, and a short runway saves one only once ticked.
     const hasRoad = !!prop && (goalNoRaceNow() || !(prop.shortWeeks > 0) || draft.roadShort === "1");
     return '<div class="wz-summary">' +
-      '<div class="wz-sum-goal">' + esc(goalNoRaceNow() ? "Keep getting fitter · " + (RACE_LABEL[dist] || "") : (goalLbl || "Your plan")) + '</div>' +
-      '<div class="wz-sum-lvl">Your starting level: <b>' + esc(statusLabelOf(st) || "") + '</b></div>' +
+      '<div class="wz-sum-head"><div class="wz-sum-goal">' + esc(goalNoRaceNow() ? "Keep getting fitter · " + (RACE_LABEL[dist] || "") : (goalLbl || "Your plan")) + '</div>' +
+      '<div class="wz-sum-lvl">Your starting level: <b>' + esc(statusLabelOf(st) || "") + '</b> · Strength: <b>' + (strN > 0 ? strN + " a week" : "off") + '</b></div></div>' +
       '<div class="wz-sum-grid">' +
         (goalNoRaceNow()
           // Walk-run blocks are 5 and 4 weeks (RC.noRaceBlockWeeks); every other block is 4.
@@ -31525,11 +31630,26 @@ function wizBody(id, p, st) {
       // ⚠️ B9: SAVE IT FOR LATER, only beside a plan already running — a first plan has nothing to carry on with, and
       // "Start my plan" stays the one primary button. The answers go into Your plans and nothing else changes.
       (profile.personalized && PLAN && PLAN.weeks && PLAN.weeks.length
-        ? '<button class="ctrl wz-later" id="wizSaveLater" type="button">Save it for later</button>' +
-          '<p class="mp-note">It goes into Your plans, and the plan you are on carries on. Start it whenever you are ready.</p>'
+        ? wzSec('<button class="ctrl wz-later" id="wizSaveLater" type="button">Save it for later</button>' +
+          '<p class="mp-note">It goes into Your plans, and the plan you are on carries on. Start it whenever you are ready.</p>')
         : "");
   }
   return "";
+}
+/** Is strength in the plan the wizard is building? The draft's own count when it has one, else the stored plan's. */
+function wizStrengthOn() { return draft.strength != null ? Number(draft.strength) > 0 : strengthDaysOf(profile) > 0; }
+/**
+ * The strength step's "What this means", from the engine's own rules: a beginner track's session is a fixed twenty-minute
+ * bodyweight routine; otherwise the session length is the stored answer or the default, and no kit means bodyweight.
+ */
+function wizStrengthMeans(on, n) {
+  if (!on) return "Running only — no strength sessions in your plan. You can turn them on any time from the Plan page.";
+  const s = n === 1 ? "" : "s";
+  const beginner = isBeginnerStatus(draft.status || profile.status);
+  return (beginner
+    ? n + " short strength session" + s + " a week: a twenty-minute bodyweight routine."
+    : n + " strength session" + s + " a week, about " + strMinVal(profile) + " minutes each, with bodyweight unless you add kit in your profile.") +
+    " You can turn them off any time from the Plan page.";
 }
 /** §10 piece 4: a plan with no race on a wizard card — "About 12 km a week, building to 18" (noRaceOutlook). */
 function noRaceMeta(o) {
@@ -31845,7 +31965,7 @@ function viewWizard() {
     wizChapterBar(meta.chapter) +
     // ⚠️ The error and the step body share ONE scroller with bottom padding, so the sticky footer never
     // covers the last field. wz-step is flex:1, which pins the footer to the bottom on short steps too.
-    '<div class="wz-step">' + wizBody(id, p, st) + err + '</div>' +
+    '<div class="wz-step"><div class="wz-body">' + wizBody(id, p, st) + '</div>' + err + '</div>' +
     '<div class="wz-foot">' +
       '<button class="wz-back" id="wizBack" type="button">' + (i === 0 ? "Exit" : "Back") + '</button>' +
       '<button class="wz-next primary" id="wizNext" type="button">' + (id === "summary" ? "Start my plan" : "Next") + '</button>' +
@@ -47876,6 +47996,7 @@ function wire() {
   // fault that made data-wk mean two things and killed the session builder mid-use.
   const vw = $("view");
   if (vw) vw.querySelectorAll("[data-pact]").forEach((b) => { b.onclick = () => planAction(b.dataset.pact); });
+  { const st = $("strToggle"); if (st) st.onclick = () => setStrengthOn(!(strengthDaysOf(profile) > 0)); }
   if ($("pzResume")) $("pzResume").onclick = resumeFromPause;
   document.querySelectorAll("[data-mp]").forEach((b) => { b.onclick = () => manageAction(b.dataset.mp); });
   // The two ways out of a booked break. ⚠️ Bound HERE beside the menu's own rows rather than in a
@@ -48290,6 +48411,12 @@ function bindSegButtons(s) {
     // The sessions-a-week answer reveals or hides the four questions that only mean something once
     // there is a session to describe; the other two keep their own hint matched to what is lit up.
     if (s.dataset.set === "strength" || s.dataset.set === "strlevel" || s.dataset.set === "strgoal") syncStrength();
+    // The plan setup wizard's strength step: Yes/No flips the SAME sessions-a-week answer the profile form saves (draft.strength,
+    // "0" = none), remembering the count so Yes brings it back.
+    if (s.dataset.set === "strengthOn") {
+      if (b.dataset.v === "0") { if (Number(draft.strength) > 0) draft.strLast = draft.strength; draft.strength = "0"; }
+      else if (!(Number(draft.strength) > 0)) draft.strength = draft.strLast || String(strengthDaysOf(profile) || 2);
+    }
     if (s.dataset.set === "fitsrc") syncFitSrc();
     if (s.dataset.set === "coach_on") {
       COACH.cfg.enabled = b.dataset.v === "1"; saveCoachCfg();

@@ -104,7 +104,8 @@ test("BLOCKER: the step is actually rendered, and an unanswered one refuses to a
   const body = nocomment(fnOf("wizBody"));
   // (2026-11-29: the step now opens with its "Why we ask" line — and, on a second plan, a line saying the answers are filled
   // in — before the screener itself, so the return is a sum that ENDS in wizSafetyHtml().)
-  assert.match(body, /id === "safety"\)\s*return [^;]*wizSafetyHtml\(\);/,
+  // (2026-11-29, the spacing rhythm: the screener now sits in a section of its own, so the sum ends in its closing tag.)
+  assert.match(body, /id === "safety"\)\s*return [^;]*wizSafetyHtml\(\) \+ '<\/section>';/,
     "wizBody does not render the safety step — the step would be blank");
   const err = nocomment(fnOf("wizStepError"));
   assert.match(err, /id === "safety"\)\s*return wizSafetyAnswered\(\)/,

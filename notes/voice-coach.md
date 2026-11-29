@@ -692,3 +692,57 @@ new native build on his phone AND watch, then a real run. 5 of 5 re-breaks caugh
   page — `__interunCoachPlayed` marks the prompt's history, but the two `section-ending` wordings rotate, so unlocking
   inside the thirty seconds said the other one. It now sets `COACH.prepKey` for the section on the run's clock. 7 of 7
   re-breaks caught in all.
+
+## Three silent lines on a watch run — the phone was back on build 583 (owner, 2026-11-29)
+
+*"I still didn't hear any of the pace notifications at each KM (i thought we had fixed this). It didn't tell me i was close to
+finishing my session. There were no voice coaching for my motivation elements i wrote in the app."*
+
+**Read off his phone, not guessed** (USB, phone unlocked; it stays on this Mac, nothing sent anywhere):
+- `xcrun devicectl device info apps --device 9AC09027-… --bundle-id com.interun.app` → **bundle version 583**.
+- `devicectl device copy from --domain-type appDataContainer --domain-identifier com.interun.app` works (`containerAccessible`):
+  `Library/WebKit/WebsiteData/Default/<salt>/<salt>/LocalStorage/localstorage.sqlite3` (+ `-wal`, UTF-16LE values) holds the
+  runs, the coach settings and the why answers; **`Library/Preferences/com.interun.app.plist` holds the native coach log**
+  (`interun_coach_audio_status`), **the cue map Swift plays from** (`interun_coach_cuemap_v1`) and the last watch payload.
+  ⚠️ This is the fastest way to settle any "the coach didn't say X" report: it beats asking him four questions.
+- The run: `watch-09207844…`, "32′ long run", one Steady step, 5.77 km in 32:00, five splits, started 18:41 UTC — **recorded on
+  the watch**. Coach Storyteller, "chatty". Status: `sched 0 . played 22 … wrist 16/16 … map 94` — the phone app was in the
+  background (wrist cues take the native path only then), every wrist cue it got played, none was unmapped.
+- **The cue map held 15 triggers and 79 number clips, and none of the six clips added since 583** (`frag_kilometre`,
+  `frag_last_km`, `frag_average`, `section_end_1`, `section_end_2`, `session_end_1`). The page posting it was new (it carried
+  `clip:min_*`, which only `coachWatchClipIds` since 7200fb6 posts) — so the PAGE was current and the BUNDLE was old.
+- **When:** `Library/Caches/com.apple.dyld/InteRun.dyld4` is dated 26 Nov 19:45 (a new binary) and a new WatchConnectivity
+  folder `BF4D53CC…` appeared at 19:46 (the watch app re-paired). The 24 Nov Mac install (`/tmp/interun-dev`, built at 11:14)
+  had worked; something put build 583 back two days later. No session on this Mac installed anything on 26 Nov, and 583 is
+  the newest build on TestFlight, so **TestFlight is the likely source** — unproven. Either way, the cure is the same: put the
+  new build ON TestFlight, so whatever TestFlight installs is new.
+
+**The three, each with its cause:**
+1. **No pace at each kilometre.** Build 583 (phone and watch) predates the readout: no `frag_*` clips in the bundle, no
+   `playWatchSplit`, and the 583 wrist sends a plain `milestone-distance`. He would have heard the plain kilometre line
+   ("milestone_*"), which says no pace. Already built (7200fb6); needs the new build installed again.
+2. **Not told he was close to finishing.** Two lines could have said it, and both were impossible on that night:
+   (a) the 30-second `session-ending` — the 583 wrist has no `prepTick` and the bundle has no clip (16/16 with zero misses
+   means the wrist never sent it: an unmapped trigger counts as a miss); (b) the wrist's own `keepGoing` ("Nearly there…",
+   from 80%, every 240 s: 25:36 and 29:36 on this run) — **spoken by the watch's synthesiser from the watch speaker**.
+3. **No motivation lines.** The wrist's `WorkoutVoice.whyMoment` says his answer in the watch's own computer voice at 66%
+   (a long run counts as hard there: 21:07 on this run); the payload carried all four answers and the name. It never goes
+   through the phone: `why-*` is not in `WATCH_CUE_TRIGGERS` and the wrist never calls `speakOnPhone` for it.
+- ⚠️ **THE PATTERN: everything the wrist says ITSELF goes unheard; everything it hands the phone is heard.** The 2026-11-18 report
+  listed only phone-routed lines too. Likely his headphones are on the phone, so the watch speaker is lost under music and wind;
+  it is unproven whether the watch synthesiser speaks at all in a pocket-phone run, and it does not matter — the cure is the same.
+  **Open, needs his yes + a watch build:** the wrist hands `why-*` and `keep-going` to the phone (recorded clips in the coach's
+  voice exist for all four `why-*` triggers and `keep-going`, and his personal pack can say the name); the synthesiser stays
+  the fallback. His own written words can only ever be said by a synthesiser, which is the design question to put to him.
+
+**What shipped (web, over the air): the page says when the iPhone app is too old for its coach.** `coachAppGap()` checks every
+`RC.ALL_PROMPTS` line against `COACH.byKey` for the chosen coach (the bundle's `voices/manifest.json` in the app) plus the
+`__interunCoachNativeSeq` capability, and names what is missing in his words ("your pace every kilometre", "the 30-second
+warnings", "N other coach lines"). Shown as a notice at the top of Profile › Voice coaching (`#coachGap`, filled in place by
+`coachGapPaint` once the manifest loads — never a render, it is the profile form) and as a line in Support › Your data
+(`#coachGapDiag`; `wireDataView` loads the manifest only while unknown and changes the line's text). Never asked in a browser:
+the web version's voices come from the same deploy as the page. A current `docs/voices/manifest.json` has all 153 lines for
+all nine coaches (measured), so a current build shows nothing. `test/coach-app-gap.test.ts` (7): build 583's pack (today's
+minus the six) names both features and exactly six ids; today's pack is silent for every coach; the web never asks; old Swift
+alone names the readout; an unnamed missing line is counted; nothing claimed before the manifest loads; reachability (the
+settings, Support, no re-render). **2 of 2 re-breaks caught** (files copied aside, restored byte-identical).

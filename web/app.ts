@@ -634,6 +634,9 @@ h2.sec:first-child { margin-top: 4px; }
 .vol::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 22px; height: 22px; border-radius: 50%; background: var(--accent); border: 2px solid var(--surface); box-shadow: 0 2px 6px -1px color-mix(in srgb, var(--accent) 60%, transparent); cursor: pointer; }
 .vol::-moz-range-thumb { width: 20px; height: 20px; border-radius: 50%; background: var(--accent); border: 2px solid var(--surface); cursor: pointer; }
 .coach-note { font-size: 11.5px; color: var(--ink-faint); line-height: 1.5; margin-top: 4px; background: var(--surface-2); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; }
+/* The iPhone app is too old for some coach lines (coachAppGap): the one note here that asks something of the runner. */
+.coach-gap { margin-top: 12px; color: var(--ink-soft); border-left: 3px solid var(--ease); }
+.coach-gap b { color: var(--ink); font-weight: 650; }
 /* Avatar */
 .iconbtn img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
 .avatar-row { display: flex; align-items: center; gap: 15px; margin-top: 4px; }
@@ -28428,7 +28431,9 @@ function dataView() {
     viewportDiagLines().map((l) =>
       '<div class="bk-lab num" style="margin-top:3px;font-size:11px;line-height:1.35">' + esc(l) + '</div>'
     ).join("") +
-    (webUpdateLine() ? '<div class="bk-lab num" style="margin-top:3px;font-size:11px;line-height:1.35">' + esc(webUpdateLine()) + '</div>' : "") + '</div>' +
+    (webUpdateLine() ? '<div class="bk-lab num" style="margin-top:3px;font-size:11px;line-height:1.35">' + esc(webUpdateLine()) + '</div>' : "") +
+    // Whether the app's own voice pack can play every coach line this page has (coachAppGap, 2026-11-29).
+    '<div class="bk-lab num" id="coachGapDiag" style="margin-top:3px;font-size:11px;line-height:1.35">' + esc(coachGapLine()) + '</div></div>' +
     '<div class="bk-md" style="margin-top:8px">' + (inNativeApp()
       ? "The app now keeps itself up to date: on launch it checks for a newer web version and, if there is one, switches to it from the next launch — so screen, layout and wording changes arrive without a rebuild. Changes to the app\u2019s native parts (GPS, notifications, the watch) still need one. The web-layer line above shows which copy is running."
       : "Added to your Home Screen? It caches a copy. If an update seems missing, close it fully (swipe it away from the app switcher) and reopen — twice if needed.") + '</div></div>' +
@@ -28443,6 +28448,11 @@ function dataView() {
 function wireDataView() {
   wireShoeRack();
   wireMapToken();
+  // ⚠️ ASKS ONLY WHILE THE MANIFEST IS UNKNOWN AND CHANGES ONE LINE'S TEXT, never render(): wire() runs after
+  // every render, and a request here whose answer re-rendered would loop.
+  if ($("coachGapDiag") && !COACH.manifest && inNativeApp()) coachLoadManifest().then(() => {
+    const el = $("coachGapDiag"); if (el) el.textContent = coachGapLine();
+  });
   const ex = $("bkExport"); if (ex) ex.onclick = exportBackup;
   const pa = $("pvAlfie"); if (pa) pa.onclick = alfieToggleOnline;
   const pp = $("pvPlace"); if (pp) pp.onclick = () => { placeNamesSet(!placeNamesOn()); render(); };
@@ -29844,6 +29854,8 @@ function coachSettingsHtml() {
   return '<div class="q" style="margin-top:0"><label>Spoken coaching <span class="q-hint">a voice coaches you through live sessions</span></label>' +
       seg("coach_on", [["1", "On"], ["0", "Off"]], on ? "1" : "0") + '</div>' +
     '<div id="coachOpts"' + (on ? "" : ' style="display:none"') + '>' +
+      // Says which coach lines the iPhone app is too old to play (coachAppGap); empty when it can play them all.
+      '<div id="coachGap">' + coachGapHtml() + '</div>' +
       '<div class="q"><label>Your coach</label>' +
         // ⚠️ COLLAPSED BY DEFAULT. Four coaches is already most of a screen, and the point of this
         // control is that the list grows — every voice added would otherwise push the settings
@@ -32589,6 +32601,65 @@ function coachPersonalPrompts(trigger) {
   return RC.personalPrompts(name).filter((p) => p.trigger === trigger &&
     COACH.personal.byKey[COACH.cfg.coach + "/" + p.id]);
 }
+// ---- THE iPHONE APP'S VOICE PACK CAN BE OLDER THAN THIS PAGE (owner, 2026-11-29) -------------------
+//
+// ⚠️⚠️ "I STILL DIDN'T HEAR ANY OF THE PACE NOTIFICATIONS AT EACH KM (I THOUGHT WE HAD FIXED THIS)". It WAS
+// fixed, on 24 Nov, and installed on his phone. On 26 Nov at 19:45 the phone app was replaced by the
+// older build 583 (18 Nov) and the watch app followed a minute later (read off the phone itself: the
+// installed bundle version, the dyld cache date and a new WatchConnectivity folder). This page kept
+// arriving over the air, so it carried the new coach; the recordings it needs, and the Swift that plays
+// them from a pocket, did not. The phone's cue map that night held 15 triggers and not one of the six
+// new clips, and nothing on any screen said so.
+// So every line in this page's catalogue is checked against the voice pack the app actually carries
+// (voices/manifest.json, which the coach plays from), and what is missing is said in the runner's own
+// words: in Support (for diagnosis) and on the coach's settings (where a runner looks). The web
+// version's voices come from the same deploy as the page and cannot fall behind it, so it is never
+// asked there. The kilometre readout from a pocket also needs Swift (playSeq, playWatchSplit), which
+// arrived in the same build as window.__interunCoachNativeSeq.
+function coachAppGap() {
+  if (!inNativeApp() || !COACH.manifest || !COACH.manifest.clips) return null;
+  const coach = (COACH.cfg && COACH.cfg.coach) || RC.DEFAULT_COACH;
+  const km = ["frag_kilometre", "frag_last_km", "frag_average"];
+  const warn = (p) => p.trigger === "section-ending" || p.trigger === "session-ending";
+  const missing = RC.ALL_PROMPTS.filter((p) => !COACH.byKey[coach + "/" + p.id]);
+  let seqOld = false;
+  try { seqOld = !!window.__interunCoachNativePlay && !window.__interunCoachNativeSeq; } catch (e) {}
+  if (!missing.length && !seqOld) return null;
+  const said = [];
+  if (seqOld || missing.some((p) => km.indexOf(p.id) >= 0)) said.push("your pace every kilometre");
+  if (missing.some(warn)) said.push("the 30-second warnings");
+  const other = missing.filter((p) => km.indexOf(p.id) < 0 && !warn(p)).length;
+  if (other) said.push(other === 1 ? "one other coach line" : other + " other coach lines");
+  return { missing: missing.map((p) => p.id), seqOld: seqOld, said: said };
+}
+/** "a", "a or b", "a, b or c" — the gap's features as one phrase. */
+function coachGapPhrase(said) {
+  return said.length < 2 ? (said[0] || "") : said.slice(0, -1).join(", ") + " or " + said[said.length - 1];
+}
+/** The coach settings' notice, or nothing when the app's voice pack is complete (or not loaded yet). */
+function coachGapHtml() {
+  const g = coachAppGap();
+  if (!g) return "";
+  return '<div class="coach-note coach-gap"><b>Some coach lines need the latest iPhone app.</b> Until Inte-Run is updated, you won\\u2019t hear ' +
+    esc(coachGapPhrase(g.said)) + '.</div>';
+}
+/** Fill the notice in place once the manifest is known — never a render (this is the profile form). */
+function coachGapPaint() {
+  const el = $("coachGap");
+  if (el) el.innerHTML = coachGapHtml();
+}
+/** One line for Support › Your data. */
+function coachGapLine() {
+  try {
+    if (!inNativeApp()) return "coach voices: from this web version";
+    if (!COACH.manifest) return "coach voices: not loaded yet";
+    const g = coachAppGap(), n = RC.ALL_PROMPTS.length;
+    if (!g) return "coach voices: complete \\u00b7 " + n + " of " + n + " lines";
+    return "coach voices: APP OLDER THAN THIS PAGE \\u00b7 " + g.missing.length + " of " + n + " missing" +
+      (g.missing.length ? " (" + g.missing.slice(0, 6).join(" ") + (g.missing.length > 6 ? " \\u2026" : "") + ")" : "") +
+      (g.seqOld ? " \\u00b7 no pocket readout player" : "") + " \\u00b7 needs a new iPhone build";
+  } catch (e) { return "coach voices: unknown"; }
+}
 // Unlock audio inside a user gesture (iOS blocks playback until then).
 function coachUnlock() {
   if (COACH.unlocked) return;
@@ -33547,7 +33618,7 @@ function coachFold(open) {
   if (open) revealDrawer(btn, dr);
 }
 function wireCoachSettings() {
-  coachLoadManifest();
+  coachLoadManifest().then(coachGapPaint);
   document.querySelectorAll("[data-coach]").forEach((el) => {
     const pick = () => {
       COACH.cfg.coach = el.dataset.coach; saveCoachCfg();
@@ -33561,7 +33632,7 @@ function wireCoachSettings() {
       if (co && nm) nm.textContent = co.name;
       if (co && tg) tg.textContent = co.tagline;
       coachFold(false);
-      coachUnlock(); coachLoadManifest().then(coachPreload);
+      coachUnlock(); coachLoadManifest().then(() => { coachPreload(); coachGapPaint(); });
     };
     el.onclick = (e) => { if (e.target.closest("[data-preview]")) return; pick(); };
     el.onkeydown = (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); pick(); } };

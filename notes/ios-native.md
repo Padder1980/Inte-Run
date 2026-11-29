@@ -718,3 +718,13 @@ build has to go on TestFlight, or TestFlight can put the old one back again.
   version … you need to use the latest Release Candidates (RC) for SDKs and Xcode"* (Xcode 27 beta, `DTXcode` 2700). So a
   TestFlight build needs the RELEASE Xcode, which needs the iOS 26.5 runtime back (stop 1). Refused at upload ("Progress 0%: Upload failed"), so
   628 is probably not taken on Apple's side; if a re-upload says the number is used, commit once and re-archive. ⚠️ Re-adding the account was what fixed stop 2: opening Accounts alone did not.
+- ✅ **BUILD 628 UPLOADED, 2026-11-29 21:16** ("Upload succeeded … Uploaded package is processing"), archived with the RELEASE
+  Xcode (26.6, `DTXcode` 2660, SDK `iphoneos26.5`) after two downloads he approved: `xcodebuild -downloadPlatform iOS` (the
+  iOS 26.5 runtime) and then `-downloadPlatform watchOS` — ⚠️ **the archive needs the watchOS runtime too** (*"This scheme builds
+  an embedded Apple Watch app. watchOS 26.5 must be installed in order to archive the scheme"*), which the first download did
+  not bring. Same checks inside as the beta archive (628 on all three bundles, six new clips, `pk.` token, no personal pack,
+  the new page, the phone and watch symbols). The archive in `~/Library/Developer/Xcode/Archives/2026-11-29/` is now this one.
+  Apple's warning on upload: *"Starting April 2027, iOS and iPadOS apps must be built with the iOS 27 SDK or later"* — a
+  release Xcode 27 will be needed by then. Not yet with him: it reaches him through "Internal Testers" (automatic
+  distribution) once processed — an upload is not a distribution. Proof on the phone: Support › Your data → "coach voices:
+  complete"; on a run, the kilometre pace and the 30-second warning.

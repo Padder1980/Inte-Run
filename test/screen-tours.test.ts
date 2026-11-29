@@ -92,7 +92,12 @@ test("one pop-up at a time: the others wait for a tour, and each one closing ask
   // ...and asks with the whole wait from now (tourKick), so the tour comes after whatever else that moment opens.
   for (const f of ["closeSheet", "closeGuide", "closeExtras", "closeCalTip", "tourReplayAll"])
     assert.match(decomment(fnBody(f)), /tourKick\(\)/, f + " does not ask for the tour that waited for it");
-  assert.match(decomment(APP!), /maybeShareOffer\(\); \} tourKick\(\); \}, 500\);/, "the welcome-back leaving does not ask for the tour");
+  // The launch overlays leaving ask too — whichever of the two goes LAST (pc-welcome-quick-tap; see the test at the end).
+  const gone = decomment(fnBody("launchOverlaysGone"));
+  assert.match(gone, /^function launchOverlaysGone\(\) \{\s*if \(\$\("splash"\) \|\| \$\("welcomeback"\)\) return;/, "it asks while a launch overlay is still up");
+  assert.match(gone, /maybeAutoGuide\(\); maybeRoadPopup\(\); maybeShareOffer\(\);[\s\S]*tourKick\(\);/, "it does not ask Today's pop-ups and the tour");
+  assert.match(decomment(APP!), /sp\.remove\(\); syncThemeColor\(\); launchOverlaysGone\(\);/, "the splash leaving does not ask");
+  assert.match(decomment(APP!), /ov\.remove\(\); syncThemeColor\(\); launchOverlaysGone\(\);/, "the welcome-back leaving does not ask");
   assert.match(decomment(fnBody("tourKick")), /clearTimeout\(TOUR_TIMER\)/, "a kick does not restart the wait");
   assert.match(decomment(fnBody("closeTour")), /maybeAutoGuide\(\); maybeRoadPopup\(\); maybeShareOffer\(\);/,
     "a tour on Today closing does not hand Today back to its own pop-ups");
@@ -400,4 +405,84 @@ test("16px text and 44px buttons; with Reduce Motion on, nothing animates", asyn
   assert.ok(glide.split(",").every((d) => parseFloat(d) <= 0.01), "the spotlight still glides: " + glide);
   await s.cdp("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "no-preference" }] });
   await ev("closeTour(); 1");
+});
+
+/* ---- three things found while building the tours (fixed the same day, his "Fix the three small things") ---------- */
+
+/** Every title the top bar can show: the tabs' headings and every string render() writes into #topTitle. Derived. */
+const TITLE_STRINGS = (() => {
+  const titles = new Function(APP!.slice(APP!.indexOf("const TITLES = {"), APP!.indexOf("}", APP!.indexOf("const TITLES = {")) + 1) + "\nreturn TITLES;")() as Record<string, string>;
+  const r = decomment(fnBody("render"));
+  const set = [...r.matchAll(/\$\("topTitle"\)\.textContent = ([^;]+);/g)].flatMap((m) => [...m[1]!.matchAll(/"([^"]+)"/g)].map((x) => x[1]!));
+  return { tabs: titles, all: [...new Set([...Object.values(titles), ...set.filter((x) => !/^(community|progress)$/.test(x))])] };
+})();
+
+test("the top bar: the title is one line, and the create button is only on the Club's own grid", () => {
+  assert.match(CSS, /\n\.topbar \.title \{[^}]*min-width: 0;[^}]*white-space: nowrap;[^}]*overflow: hidden;[^}]*text-overflow: ellipsis;/,
+    "the title can fold onto a second line again");
+  assert.match(CSS, /\n\.tb-left, \.tb-right \{[^}]*flex: none;/, "the buttons can be squeezed instead of the title");
+  const r = decomment(fnBody("render"));
+  assert.ok(r.indexOf("syncClubNew();") > 0 && r.indexOf("syncClubNew();") < r.indexOf('if (state.screen === "wizard")'),
+    "the create button is synced below a branch that returns, so the Club's sub-pages keep it");
+  assert.ok(TITLE_STRINGS.all.length >= 15, "too few titles found: " + TITLE_STRINGS.all.join(", "));
+});
+
+test("every title fits its room on one line at 375 wide — the Club with its create button, and its own sub-pages without", async () => {
+  await ev(RESET);
+  await ev(onlyUnseen());
+  const fits = (where: string) => ev(`(() => { const t = document.getElementById("topTitle"), cs = getComputedStyle(t);
+    return { where: ${JSON.stringify(where)}, text: t.textContent, cut: t.scrollWidth - t.clientWidth,
+      lines: Math.round(t.getBoundingClientRect().height / parseFloat(cs.lineHeight)),
+      plus: document.getElementById("clubNewBtn").getBoundingClientRect().width > 0 }; })()`);
+  const check = (m: any) => {
+    assert.equal(m.lines, 1, m.where + ": \"" + m.text + "\" is on " + m.lines + " lines");
+    assert.ok(m.cut <= 0, m.where + ": \"" + m.text + "\" is cut short by " + m.cut + "px");
+  };
+  // Each tab, opened with its button.
+  for (const tab of Object.keys(TITLE_STRINGS.tabs)) {
+    await ev(tapNav(tab) + "; 1"); await sleep(250);
+    const m = await fits("the " + tab + " tab");
+    assert.equal(m.plus, tab === "community", "the create button is " + (m.plus ? "on " : "missing from ") + "the " + tab + " tab");
+    check(m);
+  }
+  // The Club's own pages, reached from the grid (they kept its button before the fix).
+  await ev(tapNav("community") + "; 1"); await sleep(250);
+  await ev("[...document.querySelectorAll('#view .cm-act')].find((x) => /Edit profile/.test(x.textContent)).click(); 1"); await sleep(250);
+  const edit = await fits("the Club's Edit profile");
+  assert.equal(edit.plus, false, "the create button followed the runner onto Edit profile");
+  check(edit);
+  // Every other title the app can set, in the room every screen but the Club's grid has.
+  await ev(RESET);
+  await ev(tapNav("plan") + "; 1"); await sleep(250);
+  for (const text of TITLE_STRINGS.all) {
+    await ev("document.getElementById('topTitle').textContent = " + JSON.stringify(text) + "; 1");
+    check(await fits("the title \"" + text + "\""));
+  }
+  await ev(RESET);
+});
+
+test("Ask Alfie's \"What Alfie can and cannot do\" gets a line of its own instead of a word a line", async () => {
+  await ev(RESET);
+  await ev(onlyUnseen());
+  await ev("document.getElementById('alfieBtn').click(); 1"); await sleep(300);
+  const m = await ev(`(() => { const q = document.querySelector(".alf-limq"), cs = getComputedStyle(q), r = q.getBoundingClientRect();
+    return { w: r.width, lines: Math.round(r.height / parseFloat(cs.lineHeight)), summary: q.parentElement.getBoundingClientRect().width }; })()`);
+  assert.equal(m.lines, 1, "the question wraps onto " + m.lines + " lines");
+  assert.ok(m.w >= m.summary * 0.6, "the question has " + Math.round(m.w) + "px of a " + Math.round(m.summary) + "px row");
+  assert.match(CSS, /\n\.alf-limq \{ flex: 1 1 [0-9.]+em;/, "the question shrinks beside the label again instead of wrapping under it");
+  await ev(RESET);
+});
+
+test("a tap on the welcome-back while the splash is still fading keeps that launch's share offer", async () => {
+  // A run from the last two days that has not been offered, and no tour to come first.
+  await ev(onlyUnseen());
+  await ev("localStorage.removeItem('interun_shareoffer_v1'); 1");
+  await s.ev("location.href = " + JSON.stringify(ORIGIN + "/?v=quick"));
+  await waitFor("location.search === '?v=quick' && document.readyState === 'complete' && typeof tourDefs === 'function'", 15000, "the page to load");
+  // The instant the welcome-back appears — the splash is still in its fade-out above it.
+  const tapped = await s.ev(`new Promise((res) => { const iv = setInterval(() => { const w = document.getElementById("welcomeback");
+    if (!w) return; clearInterval(iv); const splash = !!document.getElementById("splash"); w.click(); res(splash); }, 15); })`, true);
+  assert.equal(tapped, true, "the splash had already gone, so this did not test the quick tap");
+  await waitFor("document.getElementById('soLater')", 4000, "the share offer after a quick tap");
+  await ev("document.getElementById('soLater').click(); 1");
 });

@@ -116,3 +116,27 @@ London time, 375×812:
 - Replay clears the store and starts Support's tour;
 - 16px text, 44px buttons, z-index 84, and with Reduce Motion the card does not animate and the window does not glide.
 About 45 s per time zone. Re-broken once per guard: see the commit and the Road Map batch for the count.
+
+## The three things found on the way — fixed the same day (his "Fix the three small things found on the way")
+
+- **Top-bar titles (`pc-title-wrap`).** Measured at 375 wide: the bar is two 36px buttons on the left (80px) and three on
+  the right (124px), or four on the Club's grid (168px, the create button), with 16px padding — so the title had **115px**,
+  and **71px** on the Club. "Support & guidance" (158px), "Profile & settings" (137px) and "Training calendar" (138px)
+  folded onto two lines and "Inte-Club" (75px) broke at its hyphen. Now: the headings are **Support**, **Profile** and
+  **Calendar** (the buttons' own words; the buttons' accessible names are unchanged), the bar's gap is 8px not 12px (the
+  Club's title gets 79px), and `.topbar .title` is `white-space: nowrap; overflow: hidden; text-overflow: ellipsis` with
+  `.tb-left, .tb-right { flex: none }` — a name that ever outgrows its room is cut, never folded under the buttons.
+  ⚠️ Found with it: `syncClubNew()` sat below render()'s screen branches, every one of which returns, so the Club's own
+  Posts and Edit profile pages kept the grid's create button (a fourth button; "Edit profile" squeezed to 79px). It is now
+  called above every branch, beside `tourOnRender()`.
+- **Ask Alfie's limits line (`pc-alfie-limits-squeeze`).** `.alf-limq` was `flex: 1; min-width: 0` beside the 224px
+  "AI coach · not medical advice" pill, so it SHRANK to a 50px column instead of wrapping. It is `flex: 1 1 12em` now: with
+  no room it goes to its own line under the pill (8px row gap), chevron with it.
+- **A quick tap on the welcome-back (`pc-welcome-quick-tap`).** Only the welcome-back's removal asked Today's pop-ups, half
+  a second after the tap; a tap in the splash's 0.6 s fade-out asked while the splash was still in the page, so the share
+  offer and the guide stood down for that launch. Now both removals call `launchOverlaysGone()`, which acts only when
+  neither overlay is left (the last one out asks).
+- Tests: four more in `test/screen-tours.test.ts` — every title string render() can set (derived from the source, plus
+  `TITLES`) fits one line uncut, each tab opened by its button, the create button only on the Club's grid and not on its
+  Edit profile; the Alfie line is one line over 60% of its row; and a tap the instant the welcome-back appears (asserting
+  the splash is still there) still brings "Share your run?". 6 of 6 re-breaks caught.

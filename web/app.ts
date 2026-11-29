@@ -209,11 +209,16 @@ body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--s
    shell now (html.kbup + --kbh add scroll room instead). The var stays in the rule so an emergency
    can re-enable the shrink behaviour from the console without a deploy. */
 .app { max-width: 440px; height: var(--vvh, 100%); margin: 0 auto; background: var(--bg); display: flex; flex-direction: column; position: relative; box-shadow: 0 0 60px rgba(0,0,0,.06); }
-.topbar { position: sticky; top: 0; z-index: 20; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: calc(14px + env(safe-area-inset-top)) 16px 14px; background: color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter: blur(10px); border-bottom: 1px solid var(--line); }
-.topbar .title { font-size: 17px; font-weight: 700; letter-spacing: -.01em; }
+.topbar { position: sticky; top: 0; z-index: 20; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: calc(14px + env(safe-area-inset-top)) 16px 14px; background: color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter: blur(10px); border-bottom: 1px solid var(--line); }
+/* ⚠️ ONE LINE, ALWAYS (pc-title-wrap, 2026-11-29). Between two buttons on the left and three on the right the title has 115px
+   at 375 wide, and 79px on Inte-Club, where the create button makes four: "Profile & settings" (137px), "Training calendar"
+   and "Support & guidance" broke onto two lines and "Inte-Club" broke at its hyphen. The names were shortened to fit and
+   the gap narrowed from 12px; this is the net under them — a name that ever outgrows its room is cut with an ellipsis,
+   never folded into a second line under the buttons. test/screen-tours.test.ts measures every screen's title. */
+.topbar .title { font-size: 17px; font-weight: 700; letter-spacing: -.01em; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .iconbtn { position: relative; overflow: hidden; width: 36px; height: 36px; border-radius: 50%; border: 1px solid var(--line); background: var(--surface); color: var(--ink-soft); display: flex; align-items: center; justify-content: center; cursor: pointer; }
 .iconbtn svg { width: 18px; height: 18px; }
-.tb-left, .tb-right { display: flex; gap: 8px; }
+.tb-left, .tb-right { display: flex; gap: 8px; flex: none; }
 /* Splash / launch screen — shared launch geometry.
    The splash and the welcome use the SAME top-anchored layout and the SAME 96px
    brand mark, so the logo occupies an identical screen rectangle in both. As the
@@ -2523,7 +2528,10 @@ select:focus-visible, textarea:focus-visible { outline: 2px solid var(--accent);
 .pv-st { flex: 0 0 auto; font-size: var(--t-meta); font-weight: 700; color: var(--ink-soft); padding-top: 2px; }
 .pv-ico { text-align: center; text-decoration: none; }
 .alf-lim[open] .sd-chev { transform: rotate(90deg); }
-.alf-limq { flex: 1; min-width: 0; font-size: var(--t-meta); color: var(--ink-soft); }
+/* ⚠️ A BASIS, NOT flex: 1 (pc-alfie-limits-squeeze, 2026-11-29). With flex: 1 and min-width: 0 the question SHRANK beside the
+   long "AI coach · not medical advice" label instead of wrapping, to one or two words a line in a 50px column at 375 wide.
+   With a 12em basis it goes to its own line under the label when there is not room, and keeps the chevron with it. */
+.alf-limq { flex: 1 1 12em; min-width: 0; font-size: var(--t-meta); color: var(--ink-soft); }
 .alf-limb { padding: 0 var(--s4) var(--s4); font-size: var(--t-body); line-height: 1.55; color: var(--ink-soft); }
 .alf-limb p { margin: 0 0 var(--s3); }
 .alf-limb b { color: var(--ink); }
@@ -46906,6 +46914,18 @@ function welcomeBackName() { const n = firstName(); return n ? "Welcome back, " 
  */
 const WELCOME_BACK_MS = 4000;
 // A brief personalised welcome shown on each return to the app, with a rotating motivational quote.
+/**
+ * The launch overlays have gone: ask Today's own pop-ups, in their order, and the screen's first-visit tour.
+ * ⚠️ CALLED BY BOTH THE SPLASH AND THE WELCOME-BACK AS EACH LEAVES, AND ACTS ONLY FOR THE LAST ONE OUT (pc-welcome-quick-tap,
+ * 2026-11-29). Only the welcome-back used to ask, half a second after a tap; a tap in the splash's own 0.6 s fade-out asked
+ * while the splash was still in the page, every pop-up stood down (each refuses while the splash is there), and that
+ * launch's "Share your run?" and sessions guide never came — while the tour, asked a moment later, did.
+ */
+function launchOverlaysGone() {
+  if ($("splash") || $("welcomeback")) return;
+  try { if (state.tab === "today" && !state.screen) { maybeAutoGuide(); maybeRoadPopup(); maybeShareOffer(); } } catch (e) {}
+  tourKick();
+}
 function showWelcomeBack() {
   const q = randomQuote();
   const ov = el('<div class="welcome wb" id="welcomeback"><div class="welcome-inner">' +
@@ -46928,7 +46948,7 @@ function showWelcomeBack() {
     // second dismissal harmless; this stops the work happening at all.
     if (timer) { clearTimeout(timer); timer = 0; }
     ov.classList.add("hide"); syncThemeColor();
-    setTimeout(() => { ov.remove(); syncThemeColor(); if (state.tab === "today" && !state.screen) { maybeAutoGuide(); maybeRoadPopup(); maybeShareOffer(); } tourKick(); }, 500);
+    setTimeout(() => { ov.remove(); syncThemeColor(); launchOverlaysGone(); }, 500);
   };
   // ⚠️ NO BUTTON, AND THE SCREEN IS STILL TAPPABLE. The owner removed the requirement to press anything,
   // not the ability to move on — so a tap anywhere skips the wait. Nobody is held for four seconds who
@@ -47470,7 +47490,9 @@ function closeTour() {
 // ⚠️ TWO STRINGS, NOT ONE. TITLES feeds the screen heading AND the bottom-nav label, so
 // renaming Support to "Support & guidance" for the header truncated the tab to "Support & gui...".
 // A tab label has about eight characters; a heading has a screen.
-const TITLES = { today: "Today", plan: "Your Plan", activities: "Logbook", community: "Inte-Club", support: "Support & guidance" };
+// ⚠️ AND A HEADING HAS ABOUT 115px (pc-title-wrap, 2026-11-29): "Support & guidance" broke onto two lines in the top bar, so the
+// heading is "Support" again. The two maps stay separate: a heading may still differ from its tab.
+const TITLES = { today: "Today", plan: "Your Plan", activities: "Logbook", community: "Inte-Club", support: "Support" };
 const NAV_LABEL = { today: "Today", plan: "Plan", activities: "Logbook", community: "Inte-Club", support: "Support" };
 // The Today tab shows a live calendar glyph with today's date (drawn in CSS; number injected here).
 function todayNavIcon() {
@@ -47588,6 +47610,13 @@ function render() {
   // re-renders with no tap), and a screen arrived on asks for its own first-visit tour. Above the first branch, because
   // every branch returns.
   tourOnRender();
+  // ⚠️ THE CREATE BUTTON IS ONLY ON THE CLUB. Elsewhere it would open a sheet offering to post to a
+  // screen the runner is not on — and a control in the top bar of every screen that only means something
+  // on one of them is a control most taps on it get wrong.
+  // ⚠️ AND IT IS SYNCED UP HERE, ABOVE EVERY BRANCH (pc-title-wrap, 2026-11-29). It sat below the screen branches, every one of
+  // which returns, so the Club's own Posts and Edit profile pages kept the button from the grid they were opened from — a
+  // fourth button in the top bar, and "Edit profile" squeezed into 79px.
+  syncClubNew();
   if (state.screen === "wizard") {
     // Full-screen, focused onboarding — no bottom nav to tap away into. The draft is sticky
     // (draft.__live), so backgrounding and returning keeps every answer.
@@ -47666,7 +47695,7 @@ function render() {
     return;
   }
   if (state.screen === "calendar") {
-    $("topTitle").textContent = "Training calendar";
+    $("topTitle").textContent = "Calendar";
     v.innerHTML = viewCalendar(); v.scrollTop = keepScroll;
     document.querySelectorAll(".navbtn").forEach((b) => b.classList.remove("on"));
     wire();
@@ -47717,7 +47746,7 @@ function render() {
     return;
   }
   if (state.screen === "profile") {
-    $("topTitle").textContent = "Profile & settings";
+    $("topTitle").textContent = "Profile";
     v.innerHTML = viewProfile();
     v.scrollTop = keepScroll;
     document.querySelectorAll(".navbtn").forEach((b) => b.classList.remove("on"));
@@ -47725,11 +47754,7 @@ function render() {
     viewEnter(v, !sameScreen);
     return;
   }
-  $("topTitle").textContent = state.support ? "Support & guidance" : TITLES[state.tab];
-  // ⚠️ THE CREATE BUTTON IS ONLY ON THE CLUB. Elsewhere it would open a sheet offering to post to a
-  // screen the runner is not on — and a control in the top bar of every screen that only means something
-  // on one of them is a control most taps on it get wrong.
-  syncClubNew();
+  $("topTitle").textContent = state.support ? "Support" : TITLES[state.tab];
   if (state.tab === "today") { fetchWeather(); v.innerHTML = viewToday(); maybeAutoGuide(); maybeRoadPopup(); maybeShareOffer(); }
   else if (state.tab === "plan") v.innerHTML = viewPlan();
   else if (state.tab === "activities") v.innerHTML = viewActivities();
@@ -49294,7 +49319,7 @@ try { if (NATIVE_WATCH) window.webkit.messageHandlers.interunWatch.postMessage({
   // ⚠️ Re-sync the status-bar strip at EVERY step of the handoff. iOS paints those 62pt itself and
   // cannot be told to stop (WebKit bug 301994), so the only thing that hides it is matching whatever
   // is on screen — and the launch sequence changes that twice in three seconds.
-  const removeSplash = () => { sp.classList.add("hide"); syncThemeColor(); setTimeout(() => { sp.remove(); syncThemeColor(); }, 600); };
+  const removeSplash = () => { sp.classList.add("hide"); syncThemeColor(); setTimeout(() => { sp.remove(); syncThemeColor(); launchOverlaysGone(); }, 600); };
   // ⚠️ THE WEB VERSION LANDS IN THE APP, NOT IN SETUP. A browser or the Pages PWA has its OWN
   // localStorage, separate from the native app, so a fresh web session simply has no saved profile — and
   // the first-run flow was dumping it into the setup form every single time. Only a genuine NATIVE first

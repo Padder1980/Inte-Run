@@ -25,23 +25,25 @@ const runs = (w: PlannedWeek): Session[] => w.sessions.filter((s) => (s.steps ??
 /** The longest stretch of running without a walk in a session, in minutes. */
 const longestBlock = (s: Session) => Math.max(0, ...(s.steps ?? []).filter((st) => st.kind === "rep").map((st) => (st.durationSeconds ?? 0) / 60));
 const runMin = (s: Session) => (s.steps ?? []).filter((st) => st.kind === "rep").reduce((m, st) => m + (st.durationSeconds ?? 0) / 60, 0);
-function plan(a: Athlete, g: Goal, stages: RoadStage[], rampWeeks?: number) {
-  return generatePlan(a, g, { startDateIso: START, road: { stages, ...(rampWeeks ? { rampWeeks } : {}) } });
+function plan(a: Athlete, g: Goal, stages: RoadStage[], rampWeeks?: number, destWeeks?: number) {
+  return generatePlan(a, g, { startDateIso: START, road: { stages, ...(rampWeeks ? { rampWeeks } : {}), ...(destWeeks ? { destWeeks } : {}) } });
 }
 /** Two weeks are the same walk-run week when their RUNS match (ids carry the date; the strength session rotates by week,
  *  as on every track, and is not the level). */
 const shape = (w: PlannedWeek) => JSON.stringify(runs(w).map(({ id: _i, ...s }) => s)) + w.focus;
 
-test("BLOCKER: a runner just getting started starts at Walk-run 1, with two walk-run blocks before Rebuild", () => {
+// ⚠️ pc-beginner-5k-road (2026-11-29): a 5K has its own road now — walk-run, then Base, no Rebuild (test/road-5k.test.ts).
+// This guard keeps decision 2's "walk-run → Rebuild" where it still holds: every other race, the 10K here.
+test("BLOCKER: a runner just getting started starts at Walk-run 1, with two walk-run blocks before Rebuild (a 10K)", () => {
   assert.equal(roadStartFor(newbie()), "walkrun1");
   assert.equal(roadStartFor(newbie({ age: 15 })), null, "a 12-17 runner is still not placed (their own review)");
   assert.deepEqual(WALKRUN_WEEKS, { walkrun1: 5, walkrun2: 4 }, "§10: about 5 weeks to 20 minutes, then about 4 to 30");
-  const prop = roadFor(newbie(), goal("5k", 40), START)!;
+  const prop = roadFor(newbie(), goal("10k", 40), START)!;
   assert.deepEqual(prop.stages.slice(0, 3).map((s) => s.kind + s.weeks), ["walkrun15", "walkrun24", "rebuild4"]);
   assert.equal(prop.stages[prop.stages.length - 1]!.kind, "race");
   assert.equal(prop.startStage, "walkrun1");
   assert.equal(prop.shortWeeks, 0);
-  const p = plan(newbie(), goal("5k", 40), prop.stages, prop.rampWeeks);
+  const p = plan(newbie(), goal("10k", 40), prop.stages, prop.rampWeeks);
   assert.equal(p.weeks.length, 40, "every week to race day is planned");
   assert.deepEqual(p.weeks.slice(0, 10).map((w) => w.stage), [...Array(5).fill("walkrun1"), ...Array(4).fill("walkrun2"), "rebuild"]);
   assert.deepEqual(p.weeks.map((w) => w.index), p.weeks.map((_, i) => i + 1), "weeks are numbered in road order");
@@ -72,7 +74,7 @@ test("BLOCKER: each walk-run block ends in its key run — 20 minutes without st
 
 test("BLOCKER: walk-run is easy running and walking only — and it builds week on week", () => {
   const prop = roadFor(newbie(), goal("5k", 40), START)!;
-  const p = plan(newbie(), goal("5k", 40), prop.stages, prop.rampWeeks);
+  const p = plan(newbie(), goal("5k", 40), prop.stages, prop.rampWeeks, prop.destWeeks);
   const wr = p.weeks.filter((w) => w.stage === "walkrun1" || w.stage === "walkrun2");
   let prev = 0;
   for (const w of wr) {
@@ -99,7 +101,7 @@ test("BLOCKER: a week already run never changes when a walk-run checkpoint is an
     c.find((s) => s.kind === "base")!.weeks -= 1;
     return c;
   };
-  const asLaid = plan(a, g, prop.stages, prop.rampWeeks);
+  const asLaid = plan(a, g, prop.stages, prop.rampWeeks, prop.destWeeks);
   const variants: Array<{ why: string; stages: RoadStage[]; same: number }> = [
     { why: "one more week of Walk-run 1", same: 5, stages: [{ kind: "walkrun1", weeks: 6 }, { kind: "walkrun2", weeks: 4 }, ...rest()] },
     { why: "easing back at the end of Walk-run 1", same: 5,
@@ -107,7 +109,7 @@ test("BLOCKER: a week already run never changes when a walk-run checkpoint is an
     { why: "one more week of Walk-run 2", same: 9, stages: [{ kind: "walkrun1", weeks: 5 }, { kind: "walkrun2", weeks: 5 }, ...rest()] },
   ];
   for (const v of variants) {
-    const p = plan(a, g, v.stages, prop.rampWeeks);
+    const p = plan(a, g, v.stages, prop.rampWeeks, prop.destWeeks);
     assert.equal(p.weeks.length, asLaid.weeks.length);
     for (let i = 0; i < v.same; i++) assert.deepEqual(p.weeks[i], asLaid.weeks[i], `${v.why}: week ${i + 1}, already run, changed`);
     // The extra week repeats the block's last level, key run and all ("repeating a week is totally okay").
@@ -133,12 +135,14 @@ test("the walk-run blocks are never cut: too short for both and a race block, th
   assert.ok(s.needFoundationWeeks >= 9 + 8);
 });
 
-test("BLOCKER: Walk-run 2's 30 minutes carries into Rebuild without a jump", () => {
+// pc-beginner-5k-road: on a 5K road the stage after walk-run is Base (no Rebuild) — the same 30 minutes, the same rule.
+test("BLOCKER: Walk-run 2's 30 minutes carries into the next stage (Rebuild, or Base on a 5K road) without a jump", () => {
   for (const dist of ["5k", "10k", "half"] as const) for (const days of [2, 3]) {
     const a = newbie({ daysPerWeek: days });
     const prop = roadFor(a, goal(dist, 44), START)!;
-    const p = plan(a, goal(dist, 44), prop.stages, prop.rampWeeks);
-    const i = p.weeks.findIndex((w) => w.stage === "rebuild");
+    const p = plan(a, goal(dist, 44), prop.stages, prop.rampWeeks, prop.destWeeks);
+    const i = p.weeks.findIndex((w) => w.stage !== "walkrun1" && w.stage !== "walkrun2");
+    assert.equal(p.weeks[i]!.stage, dist === "5k" ? "base" : "rebuild", `${dist} ${days}d`);
     const before = Math.max(...runs(p.weeks[i - 1]!).map(runMin));
     const longR = p.weeks[i]!.sessions.find((s) => s.type === "long");
     const after = longR ? Math.round(longR.estimatedDurationSeconds / 60) : 0;

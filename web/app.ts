@@ -10500,7 +10500,14 @@ function roadRaceWeeks(stages) {
   const s = m[m.length - 1];
   return s && s.kind === "race" ? s.weeks : 0;
 }
-function roadBookRaceWeeks() { return ({ "1mile": 10, "5k": 12, "10k": 14, half: 16, marathon: 20 })[profile.goalDist] || 16; }
+function roadBookRaceWeeks() {
+  // pc-beginner-5k-road (2026-11-29): a run-walk runner's road to a 5K lays its own shorter block (RC.WALKRUN_5K_RACE_WEEKS),
+  // so "it usually takes" means that one there, not the book's twelve. It is the one road that starts with walk-run AND
+  // stores the block it is aimed at (destWeeks); one made before keeps the book's, as it was laid with.
+  const r = roadOf(profile);
+  if (r && r.noRace !== true && Number(r.destWeeks) > 0 && r.stages[0].kind === "walkrun1" && profile.goalDist === "5k") return RC.WALKRUN_5K_RACE_WEEKS;
+  return ({ "1mile": 10, "5k": 12, "10k": 14, half: 16, marathon: 20 })[profile.goalDist] || 16;
+}
 /**
  * B14 — THE CHECKPOINT, AS A POP-UP (STAGES.md §5): what the app saw, Ready / Nearly / Not yet with the reasons, and three
  * answers with the one the judgement puts first marked. Nothing changes until the runner chooses.

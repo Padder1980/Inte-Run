@@ -87,7 +87,10 @@ export type RoadProposal = {
   rampWeeks: number;
   /** Where this runner starts on the ladder. */
   startStage: StageKind;
-  /** The race block of the book's length for this race (RACE_BLOCK_WEEKS). */
+  /**
+   * The race block of the book's length for this race (RACE_BLOCK_WEEKS) — or, on a run-walk runner's road to a 5K, that
+   * road's own block (WALKRUN_5K_RACE_WEEKS, pc-beginner-5k-road).
+   */
   fullRaceWeeks: number;
   /** The foundation this runner needs before that race block (roadFoundationNeed — Rebuild + Base at least). */
   needFoundationWeeks: number;
@@ -101,8 +104,9 @@ export type RoadProposal = {
   /** The earliest race Monday the whole road would fit before, for the "a later race" choice. */
   fullFitsRaceMondayIso: string;
   /**
-   * §10 piece 3 — a main-track road only: the race block's length as laid, which its foundation is aimed at (stored on
-   * the road as `destWeeks`, as rampWeeks is, so no later answer moves it). Absent on a beginner's road (the book's).
+   * §10 piece 3 — a main-track road, and (pc-beginner-5k-road) a run-walk runner's road to a 5K: the race block's length
+   * as laid, which its foundation is aimed at (stored on the road as `destWeeks`, as rampWeeks is, so no later answer
+   * moves it). Absent on every other beginner's road (the book's).
    */
   destWeeks?: number;
 };
@@ -203,6 +207,73 @@ function mainRoadFor(athlete: Athlete, startStage: StageKind, goal: Goal, startM
 }
 
 /**
+ * pc-beginner-5k-road — the race block of a run-walk runner's road to a 5K: five weeks, the 5K's own block (below).
+ * ⚠️ CHOSEN ON THE ENGINE'S NUMBERS (2026-11-29, a 45:00 runner on 2, 3 and 4 days): a 5K race block opens with the same
+ * 50-minute long run at every length from 4 to 12 weeks, so a longer block never shortens the Base before it — it only adds
+ * weeks, and from six weeks on its peak brings an 86-minute race-pace session (the 12-week block's longest run is 90
+ * minutes). Four and five weeks both grow the long run 50 → 55 → 60 minutes (about 5 km) and end with the race; five adds
+ * a lighter week before race week and keeps one week of room above the shortest block (MIN_RACE_WEEKS), so "one more
+ * week" at the last Base checkpoint still has a week to take.
+ */
+export const WALKRUN_5K_RACE_WEEKS = 5;
+
+/**
+ * ⚠️⚠️ pc-beginner-5k-road (the owner, 2026-11-29: "Build the beginner 5K road fix") — A RUN-WALK RUNNER'S ROAD TO A 5K.
+ *
+ * WHY IT IS ITS OWN ROAD. The beginner road (roadFor, below) lays the race block at the book's length — twelve weeks for a
+ * 5K — after Rebuild and Base: thirty weeks for somebody just getting started, whose 5K block then grew their long run to
+ * 90 minutes, for a goal of running 5 km without stopping. Laying a shorter block straight after the walk-run blocks is
+ * not safe either: measured, the longest run jumped 38 → 50 minutes (1.32x) into it, and Bases of 2–5 weeks joined a 6- to
+ * 8-week block at 1.3–1.5x. The 5K block opens with a 50-minute long run at EVERY length (a beginner states no mileage, so
+ * it opens at the race's own long-run floor), and the climb from Walk-run 2's 30 minutes to it takes nine weeks of Base.
+ *
+ * THE ROAD: Walk-run 1 → Walk-run 2 (never cut, as on every road) → Base, exactly as long as the step rule needs to climb
+ * from Walk-run 2's 30 minutes to the long run the 5K block opens with (roadFoundationNeed against THAT block, so every
+ * step stays inside LONG_LIFT_STEP_MAX) → the 5K block (WALKRUN_5K_RACE_WEEKS), which grows the run to about 5 km and ends
+ * with the race. The foundation is aimed at the block as laid (`destWeeks`, stored), as on a main-track road.
+ *   * NO REBUILD: they arrive running 30 minutes without stopping, and Rebuild's job ("make running normal again") is what
+ *     the two walk-run blocks have just done. ⚠️ THIS OVERTURNS STAGES.md §10 DECISION 2's "walk-run → Rebuild/Base" FOR
+ *     THE 5K ONLY — flagged to the owner, and Base's first harder sessions now coming the week after walk-run go to the
+ *     clinical reviewer.
+ *   * NO BASE FLOOR: only the weeks the step rule needs (the other beginner roads keep at least Rebuild + one Base block).
+ *   * MORE TIME THAN THAT: spare weeks join Base, up to FOUNDATION_MAX_WEEKS, as on the beginner road; only past that
+ *     does the race block grow, towards the book's length — so the longest road is the beginner road's own, and a 5K far
+ *     away is never left with empty weeks before it that the beginner road would have filled.
+ *   * LESS: the race block gives up its spare week (down to MIN_RACE_WEEKS), then the foundation is cut, and the proposal
+ *     says by how much (decision 4: one choice among the others, never picked by the app) — as on the beginner road.
+ * A 10K, a "Building the habit" runner and every regular or competitive runner keep the roads they had, byte for byte.
+ *
+ * ⚠️⚠️ NOT FOR A RUN-WALK RUNNER COMING BACK (injury or a break): they keep the beginner road below, unchanged — the owner's
+ * to decide. Measured on this road (2026-11-29), their race block (thinned at first for a returner, raceTrackAthlete) opens
+ * so much lower that the step rule needed only three weeks of foundation: all Rebuild, so a 45-minute threshold session
+ * came the week after "no fast running", with no Base between; and its long run topped out at 45 minutes (about 3.7 km),
+ * short of the 5K the block is meant to grow them to.
+ */
+function walkRun5kRoadFor(athlete: Athlete, goal: Goal, startMonday: string, total: number, options: GenerateOptions): RoadProposal | null {
+  const wr = WALKRUN_WEEKS.walkrun1 + WALKRUN_WEEKS.walkrun2;
+  if (total - wr < MIN_RACE_WEEKS) return null;
+  const avail = total - wr;
+  const own = WALKRUN_5K_RACE_WEEKS;
+  const need = roadFoundationNeed(athlete, goal, options, own).weeks;
+  const foundation = Math.min(FOUNDATION_MAX_WEEKS, Math.max(need, avail - own));
+  const raceWeeks = Math.max(MIN_RACE_WEEKS, Math.min(RACE_BLOCK_WEEKS[goal.distance], avail - foundation));
+  const fWeeks = Math.max(0, Math.min(foundation, avail - raceWeeks));
+  const stages: RoadStage[] = [{ kind: "walkrun1", weeks: WALKRUN_WEEKS.walkrun1 }, { kind: "walkrun2", weeks: WALKRUN_WEEKS.walkrun2 }];
+  for (const w of blockSplit(fWeeks)) stages.push({ kind: "base", weeks: w });
+  for (const w of raceBlockSplit(raceWeeks, goal.distance)) stages.push({ kind: "race", weeks: w });
+  return {
+    stages,
+    rampWeeks: fWeeks,
+    startStage: "walkrun1",
+    fullRaceWeeks: own,
+    needFoundationWeeks: wr + need,
+    shortWeeks: Math.max(0, wr + need + own - total),
+    fullFitsRaceMondayIso: addDays(startMonday, (wr + need + own - 1) * 7),
+    destWeeks: raceWeeks,
+  };
+}
+
+/**
  * The road for this runner and race, budgeted backwards from race day (STAGES.md §4): the race block takes the
  * book's length first, the foundation fills the weeks before it — Rebuild first, then Base — and where the runway
  * is short the race block is the part shortened (decision 4's third choice), never the foundation the runner needs,
@@ -216,6 +287,11 @@ export function roadFor(athlete: Athlete, goal: Goal, startIso: string, options:
   const total = Math.max(0, weeksBetween(startMonday, raceMonday) + 1);
   // §10 piece 3: a regular or competitive runner's road is budgeted on its own terms (mainRoadFor).
   if (athlete.experience !== "beginner" && !athlete.runWalk) return mainRoadFor(athlete, startStage, goal, startMonday, total, options);
+  // pc-beginner-5k-road: a run-walk runner whose goal is a 5K — walk-run, only the Base the step rule needs, the 5K's block.
+  // Not one coming back (walkRun5kRoadFor says why): they keep the road below.
+  if (startStage === "walkrun1" && goal.distance === "5k" && !athlete.returningFromInjury && !athlete.returningFromBreak) {
+    return walkRun5kRoadFor(athlete, goal, startMonday, total, options);
+  }
   const fullRaceWeeks = RACE_BLOCK_WEEKS[goal.distance];
   // §10 decision 2: the walk-run blocks come first and are never the part cut (WALKRUN_WEEKS).
   const wr = startStage === "walkrun1" ? WALKRUN_WEEKS.walkrun1 + WALKRUN_WEEKS.walkrun2 : 0;

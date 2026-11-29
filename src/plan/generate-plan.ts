@@ -1052,11 +1052,18 @@ function foundationSchedule(athlete: Athlete, goal: Goal, weeks: number, offset 
  * fewest weeks whose long run arrives within one step (LONG_LIFT_STEP_MAX) of the long run the race block opens
  * with, so the step into it is no bigger than any step inside it. Null when the race block opens no longer than
  * the foundation does. The road builder (src/plan/road.ts) budgets the time with it, and says so when it is short.
+ *
+ * `raceWeeks` (pc-beginner-5k-road, 2026-11-29): the race block the foundation will join, when the road lays it at
+ * another length than the book's (Road.destWeeks) — as mainFoundationNeed takes it, so the need is always measured
+ * against the block the road actually lays. (Measured for a run-walk 5K, 2026-11-29: the 5K block opens with the same
+ * 50-minute long run at every length from 4 to 12 weeks and every seeded pace tried, so there the need is 9 weeks
+ * whatever the length; the roads that jumped 1.3–1.5x into a 4- to 8-week block had less Base than that.) Absent: the
+ * book's length, as before.
  */
-export function roadFoundationNeed(athlete: Athlete, goal: Goal, options: GenerateOptions = {}): { weeks: number; openMin: number; destMin: number } {
+export function roadFoundationNeed(athlete: Athlete, goal: Goal, options: GenerateOptions = {}, raceWeeks?: number): { weeks: number; openMin: number; destMin: number } {
   const { road: _road, ...rest } = options;
   const raceMonday = addDays(goal.raceDateIso, -dayOfWeekMondayZero(goal.raceDateIso));
-  const refWeeks = RACE_BLOCK_WEEKS[goal.distance];
+  const refWeeks = raceWeeks === undefined ? RACE_BLOCK_WEEKS[goal.distance] : Math.max(MIN_RACE_BLOCK_WEEKS, Math.round(raceWeeks));
   const ref = generatePlan(raceTrackAthlete(athlete), goal, { ...rest, secondaryRace: undefined, startDateIso: addDays(raceMonday, -(refWeeks - 1) * 7) });
   const { open, dest } = foundationEnds(athlete, goal, ref.paces, ref);
   for (let F = 1; F <= 52; F++) {

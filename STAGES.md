@@ -227,6 +227,8 @@ from a 2 km trial, and already offers one every 28 days — `RETEST_DUE_DAYS`). 
    **→ Owner, 2026-11-18: "yes to all five, build it".**
 2. "Just getting started" gets two walk-run blocks (~5 + ~4 weeks) before Rebuild. *Recommended: yes.*
    **→ Owner, 2026-11-18: "yes to all five, build it".**
+   ⚠️ *Changed for a 5K on 2026-11-29 (§11): walk-run is followed by Base, with no Rebuild, and a five-week 5K block. Every
+   other race, and anyone coming back from an injury or a break, keeps walk-run → Rebuild → Base.*
 3. Regular and competitive runners get roads too (Base blocks from their stated mileage), and race blocks get a
    checkpoint every 4 weeks. *Recommended: yes.*
    **→ Owner, 2026-11-18: "yes to all five, build it".**
@@ -261,3 +263,101 @@ none (decision 3 above, 2026-11-19) — there the checkpoint offers carrying on 
 laid out a block at a time (the block in hand plus the next), each block ending in a checkpoint with the level's test and the
 tests shown side by side in place of a target; it climbs to a race block's first week for that distance, then holds. Every
 reader of the race copes with none. **All four pieces are built.** Build history: `notes/plan-profile.md`.
+
+## 11. A beginner's road to a 5K — BUILT 2026-11-29 (Road Map `pc-beginner-5k-road`)
+
+**His ask, word for word:** *"Build the beginner 5K road fix"* (29 November 2026), after the new plan setup showed that a
+"Just getting started" runner's road to "Run a 5K non-stop" was about 30 weeks.
+
+### What was wrong (measured on the real engine)
+
+The owner's example: "Just getting started" (run-walk), a 5K to finish (no target time), 3 runs a week, age 41, starting
+Monday 30 November 2026, with the race on the earliest date the whole road fits (the date plan setup suggests). The road was
+Walk-run 1 (5 weeks) → Walk-run 2 (4; running 30 minutes non-stop by week 9) → Rebuild 4 → Base 5 → a 12-week race block.
+At the app's seeded 45:00 5K that block grew the long run to 83 and then 90 minutes, beside an 86-minute race-pace session.
+
+**Why the obvious fix was unsafe:** laying the race block straight after Walk-run 2 makes the longest run jump 38 → 50
+minutes (1.32x). Bases of 2–5 weeks before a 6–8-week block also joined it at 1.3–1.5x. ⚠️ Measured on the way, and it
+corrects the brief: the 5K race block opens with **the same 50-minute long run at every length from 4 to 12 weeks**, at every
+seeded pace tried (10K and half likewise: 61 and 80 minutes) — a beginner states no mileage, so the block opens at the
+race's own long-run floor. The jumps came from too little Base, not from a shorter block opening higher.
+
+### What was built
+
+- **Who:** a run-walk runner ("Just getting started"), 18 or over, whose race is a 5K, and who is **not** coming back from an
+  injury or a break. Everyone else keeps the road they had, byte for byte.
+- **The road** (`walkRun5kRoadFor`, src/plan/road.ts): Walk-run 1 → Walk-run 2 (never cut, as before) → **Base, only as long as
+  the step rule needs** (`roadFoundationNeed` against the block it joins: 9 weeks, measured, from Walk-run 2's 30 minutes to
+  the block's 50 minutes at 10% a step, with a lighter week every fourth week) → **the 5K's own block, five weeks**
+  (`WALKRUN_5K_RACE_WEEKS`): long runs of 50, 55 and 60 minutes (about 5 km), a lighter week, then race week. **No Rebuild.**
+- **Why five weeks:** a longer block never shortens the Base before it (it opens at 50 minutes whatever its length), it only adds
+  weeks, and from six weeks on its peak brings the 86-minute race-pace session. Four and five weeks both reach 60 minutes;
+  five adds the lighter week before race week and keeps one week of room above the shortest block (4), so "one more week" or
+  "ease back" at the last Base checkpoint still has a week to take.
+- **More time than that:** spare weeks join Base (up to 20 weeks of it, as on every beginner road), and only then does the race
+  block grow, towards the book's 12 — so the longest road is the beginner road's own (41 weeks) and a 5K far away is never
+  left with empty weeks the old road would have filled. **Less:** the race block gives up its spare week, then Base is cut,
+  and the wizard says so with the same choices as before (decision 4).
+- **The block it is aimed at is stored** on the road (`destWeeks`, as a regular runner's road already stores it), so no
+  checkpoint answer moves a week already run. The app already stored it from any proposal that has one (`roadFromProposal`).
+- **One app change (web/app.ts, `roadBookRaceWeeks`):** the checkpoint's "Your race block would then be 4 weeks (it usually
+  takes …)" now says 5 on this road, not the book's 12. A road made before keeps 12. Plus `RC.WALKRUN_5K_RACE_WEEKS`.
+- `roadFoundationNeed` takes the race block's length (`raceWeeks`), as `mainFoundationNeed` does. ⚠️ It changes nothing today
+  (every length opens at the same long run, above), so its re-break fails no test — it keeps the need and the stored
+  destination on one block in case a block's opening ever moves.
+
+### Before → after, the owner's example (3 runs a week)
+
+| | Before | After |
+|---|---|---|
+| Road | Walk-run 5 → 4 → Rebuild 4 → Base 5 → race block 12 | Walk-run 5 → 4 → Base 9 (blocks of 4 + 5) → 5K block 5 |
+| Total weeks | 30 | **23** |
+| Earliest race week | Mon 21 June 2027 | **Mon 3 May 2027** |
+| Longest long run | 90 min (7.6 km), and an 86-min race-pace session | **60 min (5.1 km)** |
+| Biggest week | 19.0 km | **12.2 km** |
+| Worst long-run step after walk-run (against the last full week) | 1.10 | 1.10 (the limit is 1.10; walk-run's own levels unchanged) |
+| Worst weekly-distance step after the first Rebuild/Base week | 1.44 (into the race block) | 1.35 (inside Base, after its lighter week) |
+
+At 2 and 4 runs a week the road is also 23 weeks and the long run tops out at 60 minutes (4.9 km); the biggest week falls
+18.5 → 14.4 km (2 days) and 26.3 → 18.8 km (4 days). ⚠️ The weekly-distance step into the race block gets worse at 2 days
+(1.56 → 1.69: the race block adds a third run for a two-day runner) — the same jump every beginner road already has (below).
+
+### Proof
+
+- **Byte for byte, a sweep against the engine before this change** (49,680 cases: run-walk, habit-builder, regular and competitive
+  runners × no comeback / injury / break × 2–5 days × ages 41, 15 and 68 × no / 15 / 45 km stated × every distance × 12 runways
+  × 2 start days): 49,428 roads identical; the 252 that changed are every one a run-walk adult's 5K, not coming back. Also
+  identical: 10,740 of the unchanged roads' delivered plans, and 7,097 plain plans and no-race roads.
+- **The new road** across 504 cases (2/3/4 days × 45:00 and 40:00 × 4 start days × 7 runways): every long-run step from Walk-run
+  2's 30 minutes to race week within 1.10, measured against the last full week (never against a lighter week).
+- **Tests:** `test/road-5k.test.ts` (7) and `test/road-5k-app.test.ts` (3); two tests in `test/road-walkrun.test.ts` restated
+  (the "walk-run before Rebuild" guard now uses a 10K; the "no jump out of walk-run" guard now accepts Base after walk-run on a
+  5K). Re-breaks: 11 of 12 caught (the twelfth is the `raceWeeks` parameter above, which changes nothing today).
+
+### For the owner — changes of meaning, flagged, not made silently
+
+1. **This overturns §10 decision 2 for the 5K:** no Rebuild after walk-run. The 10K keeps Rebuild.
+2. **For the clinical reviewer:** Base's gentle harder sessions (a short fartlek, hill sprints) now start the week after the
+   walk-run blocks, not after four weeks of Rebuild; and the step sizes — the long run up 10% a week from 30 to 60 minutes over
+   13 weeks, with two lighter weeks in Base.
+3. **A "Just getting started" runner coming back from an injury or a break keeps the old 30-week road.** Measured on the short
+   road, their gentler race block (thinned at first for a returner) meant only 3 weeks of foundation — all Rebuild — then a
+   45-minute threshold session the very next week, with no Base between; and their long run topped out at 45 minutes (about
+   3.7 km), short of the 5 km the block is meant to reach. A shorter road for them needs its own design.
+4. **The road is 23 weeks, not the 14–18 hoped for.** Climbing from 30 to 50 minutes at the engine's 10% a step, with a
+   lighter week every fourth week, takes 9 weeks of Base. Shorter would mean bigger steps or fewer lighter weeks — his call.
+
+### Found on the way (on the Road Map, not built)
+
+- **The weekly distance jumps into the race block on every beginner road** (1.4–1.9x measured; 1.69 on the new road at two runs a
+  week). The step rule measures the long run only; the race block's first week adds a threshold session (and a third run for
+  a two-day runner).
+- **An unanswered checkpoint with no room left rewrites weeks already run.** A checkpoint not answered "holds" the runner by
+  taking weeks from what follows (`effectiveRoad`); when nothing can give — the race block already at 4 weeks — the road
+  outgrows the time to race day and the plan drops its earliest week, so week 1 shows a different session. Seen in the app's
+  own code: on the new road after 2 unanswered weeks at the last Base checkpoint (on the 12-week block it took 9). A one-more-
+  week ANSWER is already refused there ("There is no room left before your race"); the hold could follow the same rule, but
+  that means moving a runner on without an answer — his call (decision 2).
+- **Every 5K block of six weeks or more gives a 45-minute 5K runner an 86-minute race-pace session.** This road no longer
+  reaches it. A "Building the habit" runner's 5K road still has the 12-week block: a 77-minute race-pace session and a
+  90-minute long run at the app's seeded 37:30 (measured the same day).

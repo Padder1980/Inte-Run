@@ -72,6 +72,13 @@ const PLAIN: Record<number, { label: string; description: string; meaning: strin
   },
 };
 
+/**
+ * The note on the top tier the app can assign, word for word — exported so the plan setup wizard can say it beside
+ * "Competitive" without calling the classifier (whose every app call must derive its own training years).
+ */
+export const TOP_TIER_NOTE =
+  "The very top tiers (elite, world-class) are defined by international competitive standard, so we cap self-assessment here — the training principles are what matter.";
+
 /** Fast-ish 5k thresholds (seconds) used only to refine the tier upward. */
 function performanceTier(seconds: number, female: boolean): RunnerTier | 0 {
   if (seconds < (female ? 1140 : 990)) return 4; // ~sub-19:00 (f) / sub-16:30 (m)
@@ -98,10 +105,7 @@ export function classifyRunner(input: ClassificationInput): Classification {
   if (input.maxTier != null && tier > input.maxTier) tier = input.maxTier;
 
   const plain = PLAIN[tier] ?? PLAIN[2]!;
-  const note =
-    tier >= 4
-      ? "The very top tiers (elite, world-class) are defined by international competitive standard, so we cap self-assessment here — the training principles are what matter."
-      : undefined;
+  const note = tier >= 4 ? TOP_TIER_NOTE : undefined;
 
   return {
     tier,

@@ -102,7 +102,9 @@ test("BLOCKER: the step is actually rendered, and an unanswered one refuses to a
   // whole step could be built perfectly and reach nobody: wizBody is what puts it on screen, and
   // wizStepError is what stops a runner tapping straight past it without answering either way.
   const body = nocomment(fnOf("wizBody"));
-  assert.match(body, /id === "safety"\)\s*return wizSafetyHtml\(\)/,
+  // (2026-11-29: the step now opens with its "Why we ask" line — and, on a second plan, a line saying the answers are filled
+  // in — before the screener itself, so the return is a sum that ENDS in wizSafetyHtml().)
+  assert.match(body, /id === "safety"\)\s*return [^;]*wizSafetyHtml\(\);/,
     "wizBody does not render the safety step — the step would be blank");
   const err = nocomment(fnOf("wizStepError"));
   assert.match(err, /id === "safety"\)\s*return wizSafetyAnswered\(\)/,

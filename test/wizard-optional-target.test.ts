@@ -41,8 +41,8 @@ function constDecl(name: string): string {
 
 const FNS = ["wizStepError", "draftFromForm", "wizFieldVal", "isBeginnerStatus", "goalsForAge", "currentAgeAnswer",
   "derivedGoalS", "formStartIso", "strMinVal", "strLevelVal", "strGoalVal", "kitFromField", "kitToField", "strengthKitOf",
-  "goalNoRaceNow", "isNoRace"];
-const CONSTS = ["GOAL_BY_STATUS", "STR_DEFAULT_MIN", "STR_DEFAULT_LEVEL", "STR_DEFAULT_GOAL"];
+  "goalNoRaceNow", "isNoRace", "wizAmbitionOf", "wizIntakeOf"];
+const CONSTS = ["GOAL_BY_STATUS", "DIST_M", "RACE_LABEL", "STR_DEFAULT_MIN", "STR_DEFAULT_LEVEL", "STR_DEFAULT_GOAL"];
 const TODAY = "2026-11-19";
 
 /** The wizard on a first run: the starter profile, the answers so far in the draft, no field of an earlier step on screen. */

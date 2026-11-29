@@ -84,8 +84,11 @@ export { buildProgrammeSession, programmeWeek, programmeWeeks, programmeWeekFor,
 export type { ProgrammeWeek, ProgrammeBlockName, ProgrammePrefs } from "../src/strength/programme.ts";
 export type { WorkoutOption } from "../src/plan/session-templates.ts";
 export type { FuellingPlan } from "../src/science/fuelling.ts";
-export { classifyRunner } from "../src/athlete/classification.ts";
+export { classifyRunner, TOP_TIER_NOTE } from "../src/athlete/classification.ts";
 export { assessMasters } from "../src/athlete/masters.ts";
+// The plan-setup wizard's "where we suggest you start" (a suggestion only: the runner taps the level they want).
+export { recommendLevel, suggestedRunDays, suggestNextGoal, RUNS_BANDS, YEARS_BANDS, DIST_ORDER } from "../src/athlete/level-recommendation.ts";
+export type { LevelAnswers, LevelRecommendation, AmbitionKind } from "../src/athlete/level-recommendation.ts";
 export { applicability } from "../src/athlete/evidence-tag.ts";
 
 // The 2 km time trial — validation, confidence and the derived velocity. ⚠️ Exported so the page can

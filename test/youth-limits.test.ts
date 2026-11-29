@@ -193,21 +193,29 @@ test("BLOCKER: the goal picker asks the engine for the ceiling rather than keepi
 test("BLOCKER: age is asked before the goal, and asked exactly once", () => {
   // ⚠️ IT USED TO BE ASKED ON "details", THREE STEPS AFTER THE GOAL -- so the goal picker could not
   // filter on it and a 13-year-old chose a marathon before anyone asked how old they were.
-  const ids = nocomment(fn("wizStepIds"));
-  for (const m of ids.matchAll(/\[([^\]]*"goal"[^\]]*)\]/g)) {
-    const arr = m[1]!;
-    assert.ok(arr.indexOf('"level"') >= 0 && arr.indexOf('"level"') < arr.indexOf('"goal"'),
-      "a wizard path puts the goal step before the level step: " + arr);
+  // ⚠️ RESTATED, NOT RELAXED (the plan setup redesign, 2026-11-29). The age moved from the level step to "you", which is
+  // now in BOTH paths (a second plan drops only the name and photo) and comes before the level, the big goal and the goal.
+  // Driven on the REAL wizStepIds for every level and every answer to "can you run 30 minutes", rather than read off
+  // array literals the function no longer has.
+  const mk = (st: string, cr: string, personalized: boolean): string[] => new Function("S", "C", "P",
+    "let profile = { personalized: P }; let draft = { status: S, canrun: C };" +
+    "function isBeginnerStatus(x) { return x === 'new' || x === 'building'; }" + fn("wizStepIds") + "; return wizStepIds();")(st, cr, personalized);
+  for (const st of ["", "new", "building", "regular", "competitive"]) for (const cr of ["", "no", "20", "30"]) for (const p of [true, false]) {
+    const ids = mk(st, cr, p);
+    const you = ids.indexOf("you");
+    for (const later of ["level", "dream", "goal"]) {
+      assert.ok(you >= 0 && ids.indexOf(later) > you, "a wizard path puts " + later + " before the age (" + ids.join(", ") + ")");
+    }
   }
-  // Exactly one wizard step renders the age select, and it is the one before the goal.
+  // Exactly one wizard step renders the age select, and it is the you step.
   const body = nocomment(fn("wizBody"));
   const occurrences = (body.match(/id="s_age"/g) || []).length;
   assert.equal(occurrences, 1, "the wizard asks for age " + occurrences + " times, not once");
-  const level = body.indexOf('if (id === "level")');
-  const goal = body.indexOf('if (id === "goal")');
+  const youAt = body.indexOf('if (id === "you")');
+  const next = body.indexOf('if (id === "today")');
   const age = body.indexOf('id="s_age"');
-  assert.ok(level >= 0 && goal > level, "the level branch is missing or no longer precedes the goal branch");
-  assert.ok(age > level && age < goal, "the age question is no longer inside the level step");
+  assert.ok(youAt >= 0 && next > youAt, "the you branch is missing or no longer precedes the running questions");
+  assert.ok(age > youAt && age < next, "the age question is no longer inside the you step");
 });
 
 test("BLOCKER: the saved goal is filtered too, so the picker is not the only gate", () => {

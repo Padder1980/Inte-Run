@@ -1,0 +1,79 @@
+# The plan setup wizard (first run and every new plan)
+
+Started 2026-11-29 (PLAN.md B15). How a goal and the runner's answers become a profile is in `notes/plan-profile.md`;
+this file is the wizard itself: its steps, the suggestion, the big goal, and what it shows from the engine.
+
+## Plan setup redesigned: a wizard that explains itself (B15, 2026-11-29)
+
+**Why.** The owner's first TestFlight friends said a new runner "might find it difficult to know what they're doing as it's not
+totally clear what they need to do". Walking the old wizard as a newcomer found five causes: "Where are you at?" asked people to
+label themselves with the card descriptions cut (to fit 375×812); nothing said why a question was asked or what an answer did;
+a wrong label cost a lot silently (measured: a comeback runner as "Building the habit" got no harder session in the whole plan,
+as "Regular runner" about 20 after Rebuild — his own November case); the engine knew things the wizard never showed (the
+feasibility verdict, the earliest race date a full road needs); and it ended without saying what to do next. The plan, with
+wording for every step and four worked runners, was approved by him on 2026-11-29 (five decisions, all "yes").
+
+**The steps now** (`wizStepIds`): safety → you → today → lately (skipped for "Not yet") → level → fitness (by the level CHOSEN,
+as before) → dream → goal → plan → schedule → summary, in six chapters (`WIZ_CHAPTERS`, `WIZ_STEP_CHAPTER`, the bar
+`wizChapterBar`). Every step: the question in the hero, `wzWhy` ("Why we ask:"), answer cards with "Pick this if…" (`wzOpts`,
+a `[data-set]` group), and `wzMeans` ("What this means for your plan"), filled from the engine.
+- ⚠️ **"you" is in BOTH paths now** — it holds the age, which must be asked on every plan, before the level and the goal (the
+  youth cap). Only the name and photo are first-run only. `test/manage-plan.test.ts` and `test/youth-limits.test.ts` were
+  RESTATED for this, not relaxed: the steps are identical for a second plan; s_name appears only on a first run; s_age once.
+- The comeback question moved from "Details" to "today" (it shapes where the plan starts); sex moved to "you"; hard days and
+  mileage growth moved to "schedule" under a folded "Fine-tune", hard days now gated by `hardDialWhy` itself (one definition,
+  as the profile form), after the days are chosen. The "details" and "volume" steps are gone; the weekly distance is asked in
+  "lately" (30-minute runners) or on a regular/competitive fitness step otherwise.
+
+**The suggestion** (`recommendLevel`, pure, `test/level-recommendation.test.ts`): the level cards' own words turned into
+questions — can't run 20 min → new; ~20 → building; 30+ and coming back after ≥1 year of running → regular (decision 5);
+30+ and the engine's own `classifyRunner` tier 4 (6+ runs, 3+ years, 64+ km) → competitive; 30+ and 3+ runs → regular; else
+building. ⚠️ It is a SUGGESTION: on a first run no card is pre-selected, the runner taps one (no silent promotion, the 2026-08-25
+ruling). `suggestedRunDays`: one more than they run now, inside the level's choices and a young runner's `maxRunDays`.
+
+**The big goal** (`profile.ambition = { kind, dist, timeS, when, setIso }`, `wizAmbitionOf`) and the running answers
+(`profile.intake`, `wizIntakeOf`) are kept by `draftFromForm` (whole-object rule) and seeded back for a second plan
+(`seedSetupDraft`, wizard only). ⚠️ NEVER ENGINE INPUTS: `test/plan-wizard-redesign.test.ts` holds that `applyProfile` never
+reads them and that every reader of `.ambition` is a wizard or display function (derived, not listed). `suggestNextGoal`: the
+big goal itself when this level and age allow it, else the furthest allowed below; "Just getting started" always starts at 5K;
+"fit" → no race (never 12–17). Applied when leaving the dream step only if the big goal or level CHANGED
+(`wizApplyDreamSuggestion`, `draft.__sugKey`), so a runner's own later choice survives Back/Next.
+
+**Engine facts shown, never estimated.** The earliest date = the engine's `fullFitsRaceMondayIso` from a road laid for a race a
+year away (`wizEarliestRaceIso`; no road → nothing said, e.g. 12–17). The realism line = `out.plan.feasibility` of the plan the
+wizard would build (road included), in the Plan screen's own pill and words; "Use X instead" only when unrealistic. Paces on
+the fitness step = the plan's `paces.easy` / `paces.threshold`. A race at 10K/half/marathon reaches the engine as its 5 km
+equivalent by `RC.riegelPredict` and is recorded `fitSrc: "predicted"` (`draftFromForm`, wizard only). The day cards are built
+WITH the road `wizardFinish` would save (`pf.road = wizRoadFor(pf)`), which closed the recorded "cards ignore the road" bug.
+Previews go through `wizPreviewPf(over)`: `WIZ_FIELD_OVERRIDE` answers fields not reached yet (read first by `wizFieldVal`,
+typeof-guarded because tests lift it alone), and the suggested days stand in; both are restored in `finally`.
+Results are memoised per exact answers (`wizMemo`, cleared by `startWizard`): each engine build is 10–30 ms on a Mac.
+
+**Traps found on screen (each guarded).**
+- ⚠️ Before `adoptPlan` snaps weeks to Mondays, the FIRST week's `startIso` is the start day itself while `dayOfWeek` counts
+  from Monday: a Sunday start put Sunday's long run on the next Saturday in "Your first week". Count from
+  `weekMondayOf(w.startIso)`.
+- ⚠️ A 12–17 runner far from race day (no road) gets a block laid back from race day and EMPTY weeks before it, so the first
+  seven days can hold nothing: the summary says when the first sessions are, with the engine's own note (Road Map
+  `pc-youth-gap`). The week counts use `structuredWeeks` (with a road it equals the road's weeks).
+- ⚠️ A regex in a runtime string lost its backslashes (single `\(` in app.ts): the guard caught "2027-02-15" leaking into a
+  sentence. Double every backslash.
+- ⚠️ A sandboxed guard (`test/profile-inputs.test.ts`) requires every `classifyRunner` call in the app to derive its training
+  years: the elite sentence beside "Competitive" is `RC.TOP_TIER_NOTE`, exported from classification.ts, not a call.
+- In the wizard every `[data-set]` tap now redraws the step (`bindSegButtons`), so its panel follows the answer; typed fields
+  repaint only their help (`wizGoalInfoPaint`, `wizPaceMeansPaint`, `addEventListener` beside `bindTimeInput`).
+- Light-mode contrast measured from computed colours: "Suggested for you" 4.24:1 and the old plan-card "Suggested" tag
+  4.13:1 → both now `color-mix(accent 78%, ink)`. (A contrast script must read `color(srgb …)` values as 0–1.)
+
+**Measured on the real builder, start Sun 29 Nov 2026** (the wizard's own numbers): Jo (41, can't run 20 min, big goal a half)
+→ Just getting started, next goal 5K, earliest 20 Jun 2027, 3 runs a week, 30 weeks, biggest week 17 km, 17 harder sessions
+from week 14; road Walk-run 1 5 → Walk-run 2 4 → Rebuild 4 → Base 5 → race block 12. Sam (38, 30+ min, calf injury, 1–2 runs,
+3+ years, 15 km, ~25:00 5K guess, big goal sub-1:50 half) → Regular runner, 3 runs, half 16 May 1:52:00 "achievable", 25 weeks,
+32 km, 21 harder sessions from week 5; Rebuild 4 → Base 5 → race block 16. Priya (27, 7+ runs, 110 km, 15:55) → Competitive,
+marathon 25 Apr: 2:26 "ambitious", 2:29 "achievable"; 7 runs, 22 weeks, 135 km, 30 harder. Ella (15, ~20 min) → Building the
+habit; offered 5K/10K/faster only; limits 10K, 5 runs, 12 km a run.
+
+**For the clinical reviewer:** the "Why we ask" line on the health question, and the comeback "What this means"
+(`wizReturnMeans`) — neither changes what the app does (Road Map `pc-wizard-clinical`). **His decisions:** `pc-beginner-5k-road`
+(a complete beginner's full road to a 5K is ~30 weeks), `pc-comeback-longrun` (a comeback's first long run ignores the
+longest recent run), `pc-youth-gap`.

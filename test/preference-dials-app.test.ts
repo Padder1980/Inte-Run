@@ -63,10 +63,10 @@ const FNS = ["isoAdd", "dmon", "runDateLabelIso", "esc", "applyProfile", "planSt
   "legacySid", "sidKeys",
   // B8
   "longMaxRange", "longMaxQHtml", "syncLongMaxQ", "hardDialWhy", "formAgeNow", "hardQHtml", "syncHardQ", "growthQHtml",
-  "syncGrowthQ", "seg", "wizFieldVal", "draftFromForm", "formStartIso", "isBeginnerStatus", "goalsForAge",
+  "syncGrowthQ", "seg", "wizFieldVal", "draftFromForm", "wizAmbitionOf", "wizIntakeOf", "formStartIso", "isBeginnerStatus", "goalsForAge",
   "currentAgeAnswer", "derivedGoalS", "longMaxKept", "experienceFor", "resolvedStatus", "trainingYearsFor", "typeCeilingFor"];
 const CONSTS = ["MONTHS", "MON_SHORT", "ADJ_QUALITY", "PRIMARY_TYPES", "B_RACE_NAME", "B_RACE_IN_A_SENTENCE", "ADJUST_KEY",
-  "SKIP_KEEP_DAYS", "GROWTH_OPTS", "HARD_OPTS", "LONG_RANGE_MEMO", "GOAL_BY_STATUS", "SETUP_TOPICS", "PLAN_PROF_FIELDS"];
+  "SKIP_KEEP_DAYS", "GROWTH_OPTS", "HARD_OPTS", "LONG_RANGE_MEMO", "GOAL_BY_STATUS", "SETUP_TOPICS", "PLAN_PROF_FIELDS", "DIST_M", "RACE_LABEL"];
 
 type Pf = Record<string, any>;
 // A 10K on six days at 40 km a week, nineteen weeks out: the engine offers 82 and 90 minutes (and 82, 90 and 105 on four
@@ -282,7 +282,10 @@ test("BLOCKER: hard days hide exactly where the engine ignores them, and say why
   assert.equal(b.els.hardQ.style.display, "none", "a 15-year-old is asked about hard days");
   assert.match(b.els.hardWhy.textContent, /^Under 18/);
   // The wizard asks it after age, so the same rule there.
-  assert.match(decomment(SRC), /draft\.status === "new" \|\| draft\.status === "building" \|\| RC\.youthLimitsFor\(RC\.ageAnswer\(wizFieldVal\("s_age"\)\)\) \? "" :/,
+  // ⚠️ RESTATED, NOT RELAXED (the plan setup redesign, 2026-11-29): the wizard's hard-days question moved to "When will you
+  // run?", after the days are chosen, and is gated by hardDialWhy itself — the one definition tested above for every
+  // status, age and day count — plus no race. A second copy of the rule in the wizard is exactly what this replaced.
+  assert.match(decomment(SRC), /const showHard = !goalNoRaceNow\(\) && !hardDialWhy\(st, draft\.days, wizFieldVal\("s_age"\)\);/,
     "the wizard asks a young runner about hard days");
 });
 

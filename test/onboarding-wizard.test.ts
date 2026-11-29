@@ -54,7 +54,10 @@ test("the variant picker builds REAL plans, not mock cards", () => {
   const vars = fn("wizVariants");
   assert.ok(vars.length > 100, "wizVariants is missing");
   // Each card is applyProfile run at a different day count — the existing generator, different input.
-  assert.match(vars, /applyProfile\(draftFromForm\(\)\)/, "the variants are not generated from the real engine");
+  // ⚠️ RESTATED, NOT RELAXED (2026-11-29): each card is now built WITH THE ROAD wizardFinish would save, so the profile is
+  // built first and given its road, then the engine runs — the same three calls, in the order wizardFinish makes them.
+  assert.match(vars, /pf = draftFromForm\(\); pf\.road = wizRoadFor\(pf\); out = applyProfile\(pf\);/,
+    "the variants are not generated from the real engine, with the road the plan would be saved with");
   assert.match(vars, /draft\.days = String\(/, "the variants do not vary days-per-week");
   assert.match(vars, /draft\.days = savedDays/, "the variant loop does not restore the runner's own day choice");
 });
@@ -108,10 +111,12 @@ test("every wizard step fits on a 375-wide phone", () => {
   // fail if the specific bloaters come back — they are not a substitute for measuring, they are a
   // low-cost cage around the shape that measured clean.
   //
-  // The status cards on the WIZARD's level step must be compact (no two-line description). The compact
-  // flag is passed by viewWizard's level branch; statusCards renders the description only otherwise.
-  assert.match(html, /statusCards\(draft\.status[^)]*, \{ compact: true \}\)/,
-    "the wizard's level step no longer uses compact status cards — descriptions will overflow the step");
+  // ⚠️ RESTATED (the plan setup redesign, 2026-11-29 — the owner's decision 4): the level cards carry their descriptions
+  // again, because a new runner could not tell the levels apart without them (the TestFlight testers' complaint). The rule
+  // is now that the QUESTION, ITS ANSWERS AND NEXT fit a 375×812 screen, and the "What this means" panel may sit below —
+  // which holds only because the footer is sticky, so Next never scrolls away. Guarded here; measured in the browser.
+  assert.match(html, /statusCards\(sel, \{ wizard: true,/, "the wizard's level step no longer uses its own cards");
+  assert.match(html, /\.wz-foot \{ position: sticky; bottom: 0;/, "the wizard's footer is no longer sticky — Next would scroll away");
   // The plan card had a duplicative "focus" sub-line; removed to save a row per card.
   assert.doesNotMatch(html, /"wz-plan-focus"/,
     "the plan cards' focus sub-line is back — three of them will overflow the plan step");
@@ -234,5 +239,13 @@ test("beginners are not asked for a 5 km time or weekly mileage", () => {
   assert.ok(ids.length > 50, "wizStepIds is missing");
   // fitness only for building/runners; volume only for runners (never a beginner).
   assert.match(ids, /if \(st === "building" \|\| \(st && !beginner\)\) ids\.push\("fitness"\)/, "the fitness step gate changed");
-  assert.match(ids, /if \(st && !beginner\) ids\.push\("volume"\)/, "the weekly-distance step gate changed");
+  // ⚠️ RESTATED (2026-11-29): the weekly distance is no longer a step of its own. It is asked with "how often" — only of a
+  // runner who said they can run 30 minutes ("lately" is skipped for "Not yet") — or on a regular or competitive runner's
+  // fitness step. The invariant that matters is unchanged and asserted at its source: a beginner track's weekly figure
+  // never reaches the plan (draftFromForm drops it).
+  assert.match(ids, /if \(cr === "20" \|\| cr === "30"\) ids\.push\("lately"\)/, "a walk-run runner is asked how often they run");
+  const b0 = html.indexOf("function wizBody(");
+  const lately = html.slice(html.indexOf('if (id === "lately")', b0), html.indexOf('if (id === "level")', b0));
+  assert.match(lately, /if \(draft\.canrun === "30"\) \{[\s\S]*id="s_volume"/, "the weekly distance is asked of a runner who cannot run 30 minutes");
+  assert.match(html, /volKm: \(!beginner && volRaw !== ""\)/, "a beginner's weekly figure reaches the plan");
 });

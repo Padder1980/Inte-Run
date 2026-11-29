@@ -936,20 +936,23 @@ test("BLOCKER: Start a new plan opens the wizard, and only a runner who has a na
       + fn("wizStepIds") + "; return wizStepIds();";
     return new Function("P", "S", src)(personalized, status) as string[];
   };
-  assert.ok(!mkIds(true, "regular").includes("you"),
+  // ⚠️ RESTATED, NOT RELAXED (the plan setup redesign, 2026-11-29, owner-approved). "you" now holds the AGE as well as the
+  // name and photo, and the age must be asked on every plan (a year on, the youth limits may no longer — or may now —
+  // apply), so the step stays in both lists and only the NAME AND PHOTO go. The two claims are kept, stated on what the
+  // runner actually sees: a second plan changes nothing about the steps (no step dropped, none invented), and the you
+  // step asks for a name only on a genuine first run.
+  for (const st of ["", "new", "building", "regular", "competitive"]) {
+    assert.deepEqual(mkIds(true, st), mkIds(false, st), "a second plan's steps differ from a first run's (" + (st || "no level") + ")");
+  }
+  assert.ok(mkIds(true, "regular").includes("you") && mkIds(false, "regular").includes("you"), "the age is no longer asked on every plan");
+  const youStep = (personalized: boolean): string => new Function("P",
+    "let profile = { personalized: P, avatar: '', name: 'Adam', age: 40 }; let draft = {};" +
+    "const esc = (x) => String(x); const wizFieldVal = () => ''; const avatarInner = () => ''; const ageOpts = () => '<option>';" +
+    "const wizAgeMeans = () => '';" + fn("wizBody") + "; return wizBody('you', profile, '');")(personalized) as string;
+  assert.ok(!/id="s_name"/.test(youStep(true)) && !/id="avatarBtn"/.test(youStep(true)),
     "a runner who already has a name is asked for it again when starting a new plan");
-  assert.ok(mkIds(false, "regular").includes("you"),
-    "a genuine first run no longer asks for a name at all");
-  // ⚠️ RESTATED, NOT DELETED. This asserted `[0] === "level"` — a proxy for "the name step is skipped"
-  // that only held while level HAPPENED to be first, so D3a putting the safety question in front of it
-  // failed a guard whose invariant was untouched. Scoped to a HOW rather than a WHAT, for the
-  // sixteenth time in this project. The claim is stronger stated properly: the personalised list is
-  // the first-run list MINUS EXACTLY the name step, which pins the removal and that nothing else moved.
-  assert.deepEqual(mkIds(true, "regular"), mkIds(false, "regular").filter((x) => x !== "you"),
-    "skipping the name step changed the wizard by more than removing it");
-  // Every step a personalised runner sees is a step a first-run runner sees: skipping must only REMOVE.
-  const extra = mkIds(true, "regular").filter((x) => !mkIds(false, "regular").includes(x));
-  assert.deepEqual(extra, [], "skipping the name step invented steps: " + extra.join(", "));
+  assert.match(youStep(false), /id="s_name"/, "a genuine first run no longer asks for a name at all");
+  for (const p of [true, false]) assert.equal((youStep(p).match(/id="s_age"/g) || []).length, 1, "the age is not asked exactly once on the you step");
 });
 
 test("BLOCKER: every plan shield is a different colour, keyed on the plan and not on its position", () => {

@@ -772,3 +772,5 @@ settings, Support, no re-render). **2 of 2 re-breaks caught** (files copied asid
   (wrist speaks first, keep-going in a cool-down, the triggers left out of the map, the named line ignored); files copied
   aside and restored byte-identical. Compiled for device with the release Xcode: no errors, no new warnings.
 - ⚠️ UNPROVEN ON HARDWARE until a build after 628 is on his watch and a run of 15 minutes or more passes 70%.
+- **Shipped in build 633** (uploaded to TestFlight 2026-11-29 21:47, release Xcode; ios-native.md has the checks). Pushed to
+  main as bf6b5f1 after `verify OK … tests 2325/0 ×3 tz`.

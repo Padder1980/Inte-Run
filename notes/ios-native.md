@@ -728,3 +728,8 @@ build has to go on TestFlight, or TestFlight can put the old one back again.
   release Xcode 27 will be needed by then. Not yet with him: it reaches him through "Internal Testers" (automatic
   distribution) once processed — an upload is not a distribution. Proof on the phone: Support › Your data → "coach voices:
   complete"; on a run, the kilometre pace and the 30-second warning.
+- ✅ **BUILD 633 UPLOADED, 2026-11-29 21:47** — the same evening, after his "Push it and upload to TestFlight": 628's contents
+  plus the wrist handing the runner's reasons and keep-going to the phone (notes/voice-coach.md, end). Release Xcode (`DTXcode`
+  2660, `iphoneos26.5`), 633 on all three bundles, the new clips and the `why_*` / `keep_going_*` clips present, `pk.` token,
+  no personal pack, and `keepSlotSpoken` (a property only that change adds) in the watch binary. Archive kept beside 628 in
+  `~/Library/Developer/Xcode/Archives/2026-11-29/`. TestFlight will offer 633 over 628; install the newest one it shows.

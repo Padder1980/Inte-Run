@@ -62,6 +62,10 @@ final class WorkoutManager: NSObject, ObservableObject {
     private var techniqueSlotSpoken = -1
     /// The step whose thirty-second warning has been sent (see `prepTick`); -1 = none yet this run.
     private var prepSpokenStep = -1
+    /// The runner's own reason has been handed over this run (see `whyTick`) — once per run.
+    private var whySpoken = false
+    /// The last keep-going slot handed to the phone this run (see `keepSlot`); -1 = none yet.
+    private var keepSlotSpoken = -1
     /// When the wrist last handed the phone a line, so a reminder never lands on top of another one.
     /// The phone plays one clip at a time and answers a second as "already playing" — it is dropped.
     private var lastPhoneCueAt = Date.distantPast
@@ -300,15 +304,40 @@ final class WorkoutManager: NSObject, ObservableObject {
         return 0
     }
 
-    /// Sessions where the closing stretch is genuinely a grind, so encouragement is earned rather
-    /// than automatic. Mirrors the phone's list.
-    var isHardSession: Bool {
-        ["threshold", "vo2max", "vo2", "intervals", "long", "tempo", "race"].contains(plan?.type ?? "")
-    }
     /// Relaxed running, where the runner has attention to spare for their form — the phone's
     /// `coachTechType` list, and the sessions where running slower than the band is fine.
     var isRelaxedSession: Bool {
         ["easy", "long", "recovery"].contains(plan?.type ?? "")
+    }
+    /// ⚠️⚠️ THE RUNNER'S OWN REASONS AND "NEARLY THERE" WERE SPOKEN BY THE WATCH'S SYNTHESISER, AND HE NEVER
+    /// HEARD THEM (owner, 2026-11-29): "There were no voice coaching for my motivation elements i wrote in the
+    /// app" and "It didn't tell me i was close to finishing my session". Read off his phone: every line the
+    /// wrist handed the phone was heard (16 of 16 played); the three the wrist said ITSELF, from its speaker,
+    /// were not — on 18 Nov or on 29 Nov. So both now go to the phone like every other cue, in the coach's
+    /// recorded voice (and with the runner's person named where the build carries their pack), on the
+    /// phone's own rules, held equal to web/app.ts by test/wrist-why-keepgoing.test.ts:
+    /// the why at 70% through (66% on the page's hard list) of a session of fifteen minutes or more, once;
+    /// keep-going on the page's grid (`COACH_KEEP_FROM` / `COACH_KEEP_EVERY_S`) for `coachKeepType`.
+    /// Which recorded line answers each of the four answers. A literal map, so the test can check every
+    /// trigger the wrist can send against the page's cue map.
+    static let whyTriggers: [String: String] = [
+        "inspire": "why-inspire", "reason": "why-reason", "goal": "why-goal", "anchor": "why-anchor",
+    ]
+    /// The page's `coachWhyTick` hard list: these reach the why a little earlier.
+    var isWhyHardSession: Bool {
+        ["threshold", "vo2", "race-specific"].contains(plan?.type ?? "")
+    }
+    /// The page's `coachKeepType`: the closing stretch of these is the grind keep-going is for.
+    var isKeepSession: Bool {
+        ["threshold", "vo2", "long"].contains(plan?.type ?? "")
+    }
+    static let keepFrom: Double = 0.8
+    static let keepEvery: TimeInterval = 300
+    /// The keep-going slot a second of the run falls in; nil before 80% (the page's `coachKeepSlot`).
+    static func keepSlot(elapsed: TimeInterval, target: TimeInterval) -> Int? {
+        guard target > 0 else { return nil }
+        let from = target * keepFrom
+        return elapsed >= from ? Int((elapsed - from) / keepEvery) : nil
     }
     /// Form reminders: the first two minutes in, then every four — the phone's own grid
     /// (`COACH_TECH_FIRST_S` / `COACH_TECH_EVERY_S` in web/app.ts, held equal by a test), so a run
@@ -510,6 +539,8 @@ final class WorkoutManager: NSObject, ObservableObject {
         // were its own and stay quiet until it had run past them.
         techniqueSlotSpoken = -1
         prepSpokenStep = -1
+        whySpoken = false
+        keepSlotSpoken = -1
         lastPhoneCueAt = .distantPast
         // ⚠️ A completion flag left set makes run two of an app session start already finished —
         // the documented reason this whole function exists.
@@ -692,7 +723,8 @@ final class WorkoutManager: NSObject, ObservableObject {
             // Step announcements carry no numbers: the step's KIND picks a catalogue trigger and
             // the phone plays the real clip when in range (see announceStep). What DOES stay on the
             // wrist by necessity is anything recordings can't say — pace corrections with the
-            // runner's numbers (paceCue), and their own words/name (whyMoment, keepGoing).
+            // runner's numbers (paceCue). Their own reasons and keep-going now go to the phone too (whyTick,
+            // keepGoingTick, 2026-11-29); the wrist says the reason itself only if the phone cannot.
             if let first = currentStep {
                 voice?.announceStep(kind: first.kind, via: self)
             } else {
@@ -784,8 +816,8 @@ final class WorkoutManager: NSObject, ObservableObject {
                     }
                     self.prepTick()
                     let target = self.targetSeconds
-                    self.voice?.whyMoment(elapsed: self.elapsed, target: target, hard: self.isHardSession)
-                    self.voice?.keepGoing(elapsed: self.elapsed, target: target, hard: self.isHardSession)
+                    self.whyTick(target: target)
+                    self.keepGoingTick(target: target)
                     self.sendLiveTick()
                     self.autoPauseTick()
                 }
@@ -983,6 +1015,38 @@ final class WorkoutManager: NSObject, ObservableObject {
         prepSpokenStep = stepIndex
         guard sec.left >= 8 else { return }
         _ = speakOnPhone(stepIndex + 1 >= steps.count ? "session-ending" : "section-ending")
+    }
+
+    /// The runner's own reason, once per run, handed to the phone (see `whyTriggers`). It waits for a quiet
+    /// phone — a line arriving while another plays is dropped there as "already playing", and this one is
+    /// spoken once. The words go with it: if the phone cannot play it, the wrist says them itself
+    /// (`WorkoutVoice.fallback` speaks a cue's text first), because the runner's own reason is worth a robot.
+    private func whyTick(target: TimeInterval) {
+        guard phase == .running, !whySpoken, target >= 900 else { return }
+        guard elapsed / target >= (isWhyHardSession ? 0.66 : 0.70) else { return }
+        guard Date().timeIntervalSince(lastPhoneCueAt) > 20 else { return }
+        let answered = why.filter { !$0.value.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
+        guard let (key, answer) = answered.randomElement(), let trigger = Self.whyTriggers[key] else {
+            whySpoken = true   // nothing answered: never ask again this run
+            return
+        }
+        whySpoken = true
+        let words = voice?.whyWords(key: key, answer: answer)
+        if !speakOnPhone(trigger, text: words), let w = words { voice?.say(w) }
+    }
+
+    /// Keep-going in the closing fifth, on the page's grid. A slot is spent once its second has passed,
+    /// as on the page, and ⚠️ never said in a cool-down or a recovery jog ("this is the part that counts"
+    /// is the wrong thing to hear while easing off) nor in the last minute, where the thirty-second warning
+    /// speaks. No words go with it: encouragement is not worth a robot, so out of range it is silence.
+    private func keepGoingTick(target: TimeInterval) {
+        guard phase == .running, isKeepSession,
+              let slot = Self.keepSlot(elapsed: elapsed, target: target), slot > keepSlotSpoken,
+              Date().timeIntervalSince(lastPhoneCueAt) > 20 else { return }
+        keepSlotSpoken = slot
+        if let kind = currentStep?.kind, kind == "cooldown" || kind == "recovery" { return }
+        guard target - elapsed > 60 else { return }
+        _ = speakOnPhone("keep-going")
     }
 
     /// The finished run, in the shape the phone's plan already understands.

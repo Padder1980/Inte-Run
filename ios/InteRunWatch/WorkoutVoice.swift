@@ -1,8 +1,8 @@
 import AVFoundation
 import Foundation
 
-/// Spoken cues on the wrist: the session's own steps, pace verdicts, and — deep into a hard run —
-/// the runner's own reasons for being out there.
+/// Spoken cues on the wrist: pace verdicts, and the fallback for any line the phone could not play —
+/// including the runner's own reasons (handed to the phone first since 2026-11-29; see whyTick).
 ///
 /// It speaks as the coach chosen on the phone. Not the recorded clips (see CoachVoice for why that
 /// cannot work out here) but the coach's identity: a matched voice, their pace of speech, and their
@@ -28,8 +28,6 @@ final class WorkoutVoice {
     /// wrist synthesises rather than playing the recorded clips.
     private var coach: String?
     private var lines: [String: String] = [:]
-    private var whySpoken = false
-    private var lastKeepGoing = Date.distantPast
 
     init() {
         let session = AVAudioSession.sharedInstance()
@@ -182,19 +180,10 @@ final class WorkoutVoice {
         return "\(m) \(unit) \(s)"
     }
 
-    /// The why moment: once per run, late on, in a session long enough for it to mean something.
-    ///
-    /// Rarity is the whole point. A reminder of why you run, delivered every session, becomes
-    /// wallpaper; delivered once at the point it actually hurts, it lands. Mirrors the phone's
-    /// `coachWhyTick` — same 70% threshold, same 15-minute floor, same once-per-run rule.
-    func whyMoment(elapsed: TimeInterval, target: TimeInterval, hard: Bool) {
-        guard !whySpoken, !why.isEmpty, target >= 900 else { return }
-        let through = target > 0 ? elapsed / target : 0
-        guard through >= (hard ? 0.66 : 0.70) else { return }
-        guard let (key, answer) = why.randomElement() else { return }
-        whySpoken = true
-        say(frame(key: key, answer: answer))
-    }
+    /// The runner's own reason in a sentence, for when the phone cannot play the coach's recorded line.
+    /// ⚠️ The WRIST no longer decides when (WorkoutManager.whyTick hands it to the phone, 2026-11-29): this
+    /// is only the words the reply handler's fallback says when the phone did not play it.
+    func whyWords(key: String, answer: String) -> String { frame(key: key, answer: answer) }
 
     /// Wrap the runner's own words in the coach's. Their sentence is the payload; ours is the
     /// setting — and where they named someone, the name goes in, because a live voice can say it.
@@ -206,18 +195,6 @@ final class WorkoutVoice {
         case "reason":   return "This is why you run. You said: \(words).\(named)"
         case "goal":     return "Your goal has a reason behind it. You said: \(words).\(named)"
         default:         return "It's tough now. This is what keeps you going: \(words).\(named)"
-        }
-    }
-
-    /// Encouragement in the closing stretch of hard or long work, at most once every few minutes.
-    func keepGoing(elapsed: TimeInterval, target: TimeInterval, hard: Bool) {
-        guard hard, target > 0, elapsed / target >= 0.80 else { return }
-        guard Date().timeIntervalSince(lastKeepGoing) > 240 else { return }
-        lastKeepGoing = Date()
-        if let p = person, Bool.random() {
-            say("Nearly there. Finish this one for \(p).")
-        } else {
-            say(line("keepGoing", "Stay with it. This is the part that counts."))
         }
     }
 }

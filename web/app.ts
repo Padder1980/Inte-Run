@@ -33083,11 +33083,13 @@ function coachNativeAvailable() {
  * the list is taken from the speakOnPhone call sites in WorkoutManager/WorkoutVoice.
  * ⚠️ "milestone-distance" and "technique" are sent from the wrist since 2026-11-18 (a kilometre
  * line and a form reminder every four minutes on relaxed running — the regular cues a watch-recorded
- * long run never had; see COACH_TECH_FIRST_S). "keep-going" is still AHEAD of the wrist: its keepGoing
- * synthesises directly, and wiring it through the phone is an open decision with the owner, because
- * its personalised variant speaks a NAME and no shared clip can. Listed so the day it is wired the
- * audio already works; do not read its presence as proof of a sender.
- * ⚠️ AN OLDER WATCH NEVER SENDS THE NEW TWO, and this page reaches the phone over the air before the
+ * long run never had; see COACH_TECH_FIRST_S).
+ * ⚠️ "keep-going" and the four "why-*" lines are sent from the wrist since 2026-11-29 (the owner's yes: "route
+ * them through the phone"). Until then the wrist SPOKE them with its own synthesiser, from its speaker, and
+ * on 18 and 29 Nov he heard none of them while hearing every line it handed the phone. The phone now plays
+ * the coach's recording; a personal pack's named line wins where the build carries one (coachScheduledPrompt,
+ * as coachTrigger does) — archives leave packs out, so a TestFlight build plays the name-free line.
+ * ⚠️ AN OLDER WATCH NEVER SENDS THE NEWER LINES, and this page reaches the phone over the air before the
  * watch is rebuilt — so carrying them here is harmless until it does, and ready the moment it does.
  */
 /**
@@ -33119,7 +33121,9 @@ const WATCH_CUE_TRIGGERS = ["session-start", "session-complete", "paused", "resu
   "warmup-start", "interval-start", "recovery-start", "cooldown-start", "easy-settle",
   "tempo-start", "long-run-settle", "milestone-distance", "keep-going", "halfway", "technique",
   // The thirty-second warnings (owner, 2026-11-24), sent by the wrist's prepTick.
-  "section-ending", "session-ending"]
+  "section-ending", "session-ending",
+  // The runner's own reasons (WorkoutManager.whyTriggers, 2026-11-29), sent by the wrist's whyTick.
+  "why-inspire", "why-reason", "why-goal", "why-anchor"]
   .concat(Object.keys(WATCH_COUNT_CLIPS));
 /**
  * THE NUMBER BANK, FOR A WATCH RUN WITH THE PHONE IN A POCKET.
@@ -33181,6 +33185,13 @@ function coachScheduledPrompt(trigger, idx, type) {
     // fell through to evaluateJavaScript against a suspended page, and the coach went silent the moment
     // the phone went in a pocket. That is the owner's report verbatim, and the fix written for it was
     // inert from the day it shipped.
+    // A personal pack's named line wins, as it does for the live coach (coachTrigger): hearing your person's
+    // name beats any shared line. Absent from every archive, so a TestFlight build goes straight past this.
+    const own = coachPersonalPrompts(trigger);
+    if (own.length) {
+      const op = own[idx % own.length], oc = coachClip(op.id);
+      if (oc && oc.file) return { id: op.id, file: oc.file };
+    }
     const all = RC.promptsFor(trigger, type || (LIVE && LIVE.session && LIVE.session.type), { walkBreaks: !!COACH.walkBreaks }) || [];
     if (!all.length) return null;
     // Rotate, then fall back to any candidate that actually has audio for this coach.
@@ -33203,7 +33214,8 @@ function coachScheduledPrompt(trigger, idx, type) {
 function coachSchedulePick(trigger, idx, type) {
   const pick = coachScheduledPrompt(trigger, idx, type);
   if (!pick) return null;
-  const def = RC.ALL_PROMPTS.find((p) => p.id === pick.id);
+  // A personal line is not in the shared catalogue: its own priority decides, never a free pass.
+  const def = RC.ALL_PROMPTS.find((p) => p.id === pick.id) || coachPersonalPrompts(trigger).find((p) => p.id === pick.id);
   return (!def || coachFrequencyAllows(def)) ? pick : null;
 }
 // Every step boundary still ahead of us, as {id, inMs, file}. Built from the session the runner is

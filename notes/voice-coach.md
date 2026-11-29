@@ -746,3 +746,29 @@ all nine coaches (measured), so a current build shows nothing. `test/coach-app-g
 minus the six) names both features and exactly six ids; today's pack is silent for every coach; the web never asks; old Swift
 alone names the readout; an unnamed missing line is counted; nothing claimed before the manifest loads; reachability (the
 settings, Support, no re-render). **2 of 2 re-breaks caught** (files copied aside, restored byte-identical).
+
+### The reasons and keep-going now go through the phone (his yes, same evening)
+
+*"Yes, route them through the phone"* — the open decision of 2026-11-18 (keep-going speaks a name) is settled.
+- **Wrist (Swift — needs a native build):** `WorkoutManager.whyTick` and `keepGoingTick` replace `WorkoutVoice.whyMoment` /
+  `keepGoing`, which decided AND spoke with the synthesiser. Both now `speakOnPhone`, wait for a quiet phone (20 s since the
+  last line handed over — a line arriving while another plays is dropped as "already playing"), and follow the PAGE's rules,
+  held equal by test: the why at 70% (66% on `coachWhyTick`'s hard list: threshold, vo2, race-specific — ⚠️ the wrist's old
+  list counted a long run as hard) of a session of 15 min+, once per run; keep-going on `COACH_KEEP_FROM` /
+  `COACH_KEEP_EVERY_S` (0.8 / 300 s; the wrist's old rhythm was every 240 s) for `coachKeepType` (threshold, vo2, long),
+  the slot spent even when easing, silent in a cool-down or recovery jog and in the last minute (the 30-second warning's).
+  `whyTriggers` is a literal map (inspire/reason/goal/anchor → `why-*`) so the test can check each against the cue map.
+- **The words:** the reason goes with its framed sentence as `text`, so if the phone cannot play it, the reply handler's
+  `fallback` has the wrist say his own words (worth a robot: they are his). Keep-going goes with no text: out of range it is
+  silence, as for the form reminder.
+- **Page (over the air):** the four `why-*` triggers join `WATCH_CUE_TRIGGERS`. `coachScheduledPrompt` now prefers a personal
+  pack's named line when one has a clip for this coach, as `coachTrigger` always has, and `coachSchedulePick` looks its
+  priority up among the personal prompts. ⚠️ **ARCHIVES LEAVE PERSONAL PACKS OUT** (`make-project.py`, ACTION=install — his
+  2026-09-29 ruling), so a TestFlight build plays the name-free line; only a build installed from this Mac says the name.
+- **No phone Swift change:** `CoachAudioService.playWatchCue` plays any trigger in the cue map, so builds 628 and later play
+  these the moment a rebuilt watch sends them.
+- `test/wrist-why-keepgoing.test.ts` (7), including the real `coachPushWatchCueMap` driven for his long run (the four reasons
+  and keep-going present, also under Minimal) and the named line winning only with a clip. **4 of 4 re-breaks caught**
+  (wrist speaks first, keep-going in a cool-down, the triggers left out of the map, the named line ignored); files copied
+  aside and restored byte-identical. Compiled for device with the release Xcode: no errors, no new warnings.
+- ⚠️ UNPROVEN ON HARDWARE until a build after 628 is on his watch and a run of 15 minutes or more passes 70%.

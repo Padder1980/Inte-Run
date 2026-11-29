@@ -6213,6 +6213,40 @@ html.kbup .club-txc { bottom: var(--kbh, 0px); }
 .caltip-body { overflow-y: auto; overflow-x: clip; min-height: 0; }
 .caltip-foot { flex: none; }
 .caltip-foot .primary { margin-top: 0; }
+
+/* ---- First-visit screen tours ------------------------------------------------------------------ */
+/* ⚠️ z-index 84: ABOVE .sheet-ov 70 and .guide-ov 80, because a sheet's own tour (the session sheet, Manage plan)
+   spotlights a row INSIDE the sheet, and .app — which holds the sheet — is inert while it is up; BELOW .caltip-ov 85
+   (the two never share the screen: each refuses while the other is up), the launch overlays at 90 and every
+   full-screen editor (share studio 92, club viewer 96). The overlay itself takes every tap, so the page underneath
+   can neither scroll away from the spotlight nor be pressed by mistake. */
+.tour-ov { position: fixed; inset: 0; z-index: 84; display: none;
+  padding: env(safe-area-inset-top, 0px) 0 env(safe-area-inset-bottom, 0px); }
+.tour-ov.on { display: block; }
+/* The spotlight: a clear window cut out of the dim by one enormous shadow, ringed in the accent. The same dark veil in
+   both themes — the guide's ink-based one turns pale in dark mode, which would light the page instead of dimming it. */
+.tour-hole { position: fixed; top: 50%; left: 50%; width: 0; height: 0; border-radius: var(--r-card); pointer-events: none;
+  box-shadow: 0 0 0 2px var(--accent), 0 0 0 4px color-mix(in srgb, var(--accent) 30%, transparent), 0 0 0 200vmax rgba(3, 11, 9, .7);
+  transition: top .28s ease, left .28s ease, width .28s ease, height .28s ease, border-radius .28s ease; }
+/* .guide-card gives the surface, border, radius and shadow; the tour's own type and buttons meet the 16px / 44px rules
+   (the guide's 13px Skip does not). */
+.tour-card { position: fixed; left: var(--s4); right: var(--s4); top: 0; margin: 0 auto; width: auto; max-width: 380px;
+  box-sizing: border-box; padding: var(--s5) var(--s5) var(--s4); transition: top .28s ease; }
+.tour-ov.on .tour-card { animation: tourIn .22s ease both; }
+@keyframes tourIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .tour-ov.on .tour-card { animation: none; }
+}
+.tour-top { display: flex; align-items: baseline; justify-content: space-between; gap: var(--s3); }
+.tour-n { font-size: var(--t-meta); font-weight: 650; color: var(--ink-faint); white-space: nowrap; }
+.tour-h { margin-top: var(--s2); font-size: var(--t-section); font-weight: 750; letter-spacing: -.01em; line-height: 1.25; color: var(--ink); }
+.tour-b { margin: var(--s2) 0 0; font-size: var(--t-card); line-height: 1.5; color: var(--ink-soft); }
+.tour-foot { display: flex; align-items: center; gap: var(--s2); margin-top: var(--s4); }
+.tour-skip, .tour-back, .tour-next { font: inherit; font-size: var(--t-card); min-height: var(--tap); border-radius: var(--r-ctl); cursor: pointer; }
+.tour-skip { margin-right: auto; padding: 0 var(--s3) 0 0; background: none; border: 0; font-weight: 600; color: var(--ink-soft); }
+.tour-back { padding: 0 var(--s4); background: none; border: 1px solid var(--line); font-weight: 650; color: var(--ink); }
+.tour-next { padding: 0 var(--s5); background: var(--accent); border: 0; font-weight: 700; color: var(--accent-ink); }
+.tour-next:active, .tour-back:active { transform: translateY(1px); }
 .caltip-k { font-size: var(--t-label); font-weight: 750; letter-spacing: .09em; text-transform: uppercase; color: var(--accent); }
 .caltip-t { font-size: var(--t-hero); font-weight: 750; letter-spacing: -.01em; margin: var(--s2) 0 var(--s3); line-height: 1.25; }
 .caltip-p { font-size: var(--t-body); color: var(--ink-soft); line-height: 1.55; margin: var(--s2) 0 0; }
@@ -6773,6 +6807,19 @@ const SHAREOFFER_KEY = "interun_shareoffer_v1";
  * app goes into the background, which is exactly what "the next time I open the app" means.
  */
 let SHARE_OFFER_HOLD = {};
+/**
+ * The first-visit screen tours (owner, 2026-11-29: "For the first time they go on each screen within the app, I would
+ * like there to be a pop up tutorial ... This would include for the current users."): { [tour id]: the day it showed }.
+ * A NEW key, so it starts empty for everyone — a runner who has used the app for months meets each tour once too.
+ * ⚠️ DECLARED UP HERE WITH THE OTHER STORE KEYS, and so is the tour's live state: render() asks for a tour on the
+ * first Today render at launch, and maybeShareOffer and maybeRoadPopup (which run from that same render) ask whether
+ * a tour is up. A let declared next to the tour code, thirty thousand lines down, would be read in its dead zone and
+ * the try around each would swallow it — the share offer would never open.
+ */
+const TOUR_KEY = "interun_tour_seen_v1";
+let TOUR = null;          // the tour on screen: { id, def, steps, i, scroll }
+let TOUR_TIMER = 0;       // the one pending "show this screen's tour" timer
+let TOUR_PENDING = null;  // which tour that timer is for
 // ⚠️ NOT var(--ease) FOR REBUILD: it is the same orange as var(--peak) within a few shades, and the two stages sat side
 // by side looking like one. The rows name each stage in words too — colour is never the only label.
 const ROAD_COLOUR = { walkrun1: "var(--taper)", walkrun2: "var(--taper)", rebuild: "var(--ready)", base: "var(--base)", race: "var(--peak)" };
@@ -10728,6 +10775,7 @@ function shareOfferCandidates() {
 function shareOfferBlocked() {
   if (state.tab !== "today" || state.screen) return true;
   if ($("splash") || $("welcomeback") || GUIDE || EXTRAS || state.trialPending) return true;
+  if (TOUR) return true;   // a first-visit screen tour is up; closeTour asks again
   if ($("extrasOv") && $("extrasOv").classList.contains("on")) return true;
   if ($("sheetOv") && $("sheetOv").classList.contains("on")) return true;
   if (STUDIO || $("clubEd") || liveRunning() || (LIVE && LIVE.summary)) return true;
@@ -10797,6 +10845,7 @@ function maybeRoadPopup() {
     setTimeout(() => {
       if (state.tab !== "today" || state.screen || $("welcomeback") || GUIDE || state.trialPending) return;
       if ($("sheetOv") && $("sheetOv").classList.contains("on")) return;
+      if (TOUR) return;   // nor over a first-visit screen tour; closeTour asks again
       if (openRoadCheckpoint()) { try { localStorage.setItem(ROADPOP_KEY, mark); } catch (e) {} }
     }, 600);
   } catch (e) {}
@@ -14142,6 +14191,7 @@ function closeCalTip() {
   if (!ov || !ov.classList.contains("on")) return;
   ov.classList.remove("on");
   overlayModal(ov, false, "");
+  tourKick();
 }
 /**
  * The one gate. Order matters and each step is a real refusal:
@@ -14156,7 +14206,7 @@ function closeCalTip() {
  */
 function maybeCalTip() {
   if (!CALTIP) return;
-  if (state.screen !== "calendar" || DRAG || calTipUp()) { CALTIP = false; return; }
+  if (state.screen !== "calendar" || DRAG || calTipUp() || TOUR) { CALTIP = false; return; }
   if ($("splash") || $("welcomeback")) { CALTIP = false; return; }
   CALTIP = false;
   calTipOpen();
@@ -16493,11 +16543,12 @@ function openSessionSheet(sess, week) {
   $("sheetBody").innerHTML = sessionSheetHtml(sess, SHEET_CTX.week);
   wireSheet();
   $("sheetOv").classList.add("on");
+  maybeTour("session");
 }
 /** ⚠️ EVERY SHEET-SCOPED FLAG IS CLEARED HERE, AND LIVE_TARGET IS THE ONE THAT WOULD BITE. Dismissed
  *  without committing, a flag left set turns the NEXT "add a session to Tuesday" into a target for a
  *  run that is no longer live — a state nobody could see and nobody could explain. */
-function closeSheet() { slogFlush(); PROFILE_EDIT_OPEN = false; state.setupFocus = null; stretchStop(); strengthStop(); LIVE_TARGET = false; const o = $("sheetOv"); if (o) o.classList.remove("on"); WX_SHEET_OPEN = false; dropSheetForm(); }
+function closeSheet() { slogFlush(); PROFILE_EDIT_OPEN = false; state.setupFocus = null; stretchStop(); strengthStop(); LIVE_TARGET = false; const o = $("sheetOv"); if (o) o.classList.remove("on"); if (TOUR && TOUR.def.sheet) closeTour(); tourKick(); WX_SHEET_OPEN = false; dropSheetForm(); }
 /**
  * ⚠️ A CLOSED SHEET MUST NOT KEEP THE SETUP FORM (pc-setup-stale-sheet, 2026-11-19). The sheet hides
  * with display:none and keeps its body, so after a one-answer edit from the profile page its copy of
@@ -18176,6 +18227,7 @@ function openManagePlan() {
   $("sheetBody").innerHTML = managePlanHtml();
   wire();
   $("sheetOv").classList.add("on");
+  maybeTour("manage");
 }
 function manageAction(id) {
   if (id === "pause") { PAUSE_DAYS = 7; openPauseSheet(); return; }
@@ -26129,7 +26181,7 @@ function viewProfile() {
       '<div class="pf-sub">' + esc(profPlanStatus()) + '</div></div>' +
     '</div>' +
     '<div class="pf-sec"><span>Training profile</span><button class="pf-edit" data-pf="setup">Edit</button></div>' +
-    '<div class="card pf-card">' +
+    '<div class="card pf-card" data-tour="pf-training">' +
       profRow({ icon: "rRace", colour: "var(--eff-hard)", label: "Goal", value: (RACE_LABEL[profile.goalDist] || "") + (targetChosen(profile) && profile.targetS ? " \u00b7 " + fmtTimeFull(profile.targetS) : ""), action: "setup:goal" }) +
       profRow({ icon: "gauge", colour: "var(--steady)", label: "Current fitness", value: profFitness(), action: "setup:fitness" }) +
       profRow({ icon: "today", colour: "var(--build)", label: "Training rhythm", value: dayAnswerOf(profile) + " days / week", action: "setup:rhythm" }) +
@@ -26137,18 +26189,18 @@ function viewProfile() {
       profRow({ icon: "flame", colour: "var(--ease)", label: "Motivation", value: profWhy(), action: "setup:why" }) +
     '</div>' +
     '<div class="pf-sec"><span>Connections</span></div>' +
-    '<div class="card pf-card">' +
+    '<div class="card pf-card" data-tour="pf-connect">' +
       profRow({ icon: "devices", colour: "var(--base)", label: "Apps & devices", value: devices, action: "connect" }) +
       profRow({ icon: "rEasy", colour: "var(--eff-easy)", label: "Shoes", value: shoes.length ? (act ? act.name : shoes.length + " in the rack") : "None yet", action: "shoes" }) +
     '</div>' +
     '<div class="pf-sec"><span>Preferences</span></div>' +
-    '<div class="card pf-card">' +
+    '<div class="card pf-card" data-tour="pf-prefs">' +
       profRow({ icon: "bell", colour: "var(--ease)", label: "Notifications", value: remind, action: "reminders" }) +
       profRow({ icon: "theme", colour: "var(--taper)", label: "Appearance", value: themeSet ? (themeSet === "dark" ? "Dark" : "Light") : "System", action: "theme" }) +
       profRow({ icon: "vox", colour: "var(--accent)", label: "Voice coaching", value: coachEnabled() ? (((RC.COACHES || {})[COACH.cfg.coach] || {}).name || "On") : "Off", action: "setup:voice" }) +
     '</div>' +
     '<div class="pf-sec"><span>Account</span></div>' +
-    '<div class="card pf-card">' +
+    '<div class="card pf-card" data-tour="pf-account">' +
       profRow({ icon: "share", colour: "var(--steady)", label: "Your data", value: "Back up or move", action: "data" }) +
       profRow({ icon: "heart", colour: "var(--rest)", label: "Safety & privacy", value: "How we handle it", action: "safety" }) +
     '</div>';
@@ -26270,11 +26322,17 @@ function viewSupport() {
     // to USE rather than to read, so they are the shortest errand on the screen and go where the eye
     // already is. The check-ins and the guides are longer visits and can wait a scroll.
     '<div class="pf-sec"><span>Tools</span></div>' +
-    '<div class="card pf-card">' + HUB_TOOLS.map(by).filter(Boolean).map(hubRow).join("") + '</div>' +
+    '<div class="card pf-card" data-tour="sup-tools">' + HUB_TOOLS.map(by).filter(Boolean).map(hubRow).join("") + '</div>' +
     '<div class="pf-sec"><span>Private check-ins</span><span class="hub-cav">Not a diagnosis</span></div>' +
     '<div class="hub">' + HUB_CHECKINS.map(by).filter(Boolean).map(hubCard).join("") + '</div>' +
     '<div class="pf-sec"><span>Learn</span></div>' +
-    '<div class="card pf-card">' + HUB_LEARN.map(by).filter(Boolean).map(hubRow).join("") + '</div>' +
+    '<div class="card pf-card" data-tour="sup-learn">' + HUB_LEARN.map(by).filter(Boolean).map(hubRow).join("") +
+      // The owner's pick (2026-11-29): the first-visit tours can be seen again. A button, not a hub page: it acts.
+      '<button class="hub-r" id="tourReplay" type="button">' +
+        '<span class="hub-ri" style="--hc:var(--accent)">' + ICON.play + '</span>' +
+        '<span class="hub-rb"><span class="hub-rt">Replay the screen tours</span><span class="hub-rd">See each screen’s quick tour again.</span></span>' +
+        '<span class="sd-chev" aria-hidden="true">›</span></button>' +
+    '</div>' +
     '<button class="hub-safety" data-hub="safety">' +
       '<span class="hub-sb"><span class="hub-st">Safety, privacy &amp; human help</span>' +
       '<span class="hub-sd">Medical boundaries \u00b7 your data \u00b7 who to contact</span></span>' +
@@ -32303,6 +32361,7 @@ function closeExtras() {
   EXTRAS = null;
   // Now the session-shorthand walkthrough can fire (it was gated on our popup being open).
   try { if (state.tab === "today" && !state.screen) { maybeAutoGuide(); maybeRoadPopup(); maybeShareOffer(); } } catch (e) {}
+  tourKick();
 }
 // The popup's coach cards: a tap on the card picks that coach; a tap on its Preview pill plays a
 // sample without selecting it (stopPropagation, and the card handler ignores taps that land on the
@@ -46798,7 +46857,7 @@ function showWelcomeBack() {
     // second dismissal harmless; this stops the work happening at all.
     if (timer) { clearTimeout(timer); timer = 0; }
     ov.classList.add("hide"); syncThemeColor();
-    setTimeout(() => { ov.remove(); syncThemeColor(); if (state.tab === "today" && !state.screen) { maybeAutoGuide(); maybeRoadPopup(); maybeShareOffer(); } }, 500);
+    setTimeout(() => { ov.remove(); syncThemeColor(); if (state.tab === "today" && !state.screen) { maybeAutoGuide(); maybeRoadPopup(); maybeShareOffer(); } tourKick(); }, 500);
   };
   // ⚠️ NO BUTTON, AND THE SCREEN IS STILL TAPPABLE. The owner removed the requirement to press anything,
   // not the ability to move on — so a tap anywhere skips the wait. Nobody is held for four seconds who
@@ -46932,6 +46991,7 @@ function closeGuide() {
   const ov = $("guideOv"); if (ov) ov.classList.remove("on");
   try { localStorage.setItem("interun_guide_seen", "1"); } catch (e) {}
   const cb = GUIDE && GUIDE.onClose; GUIDE = null; if (cb) cb();
+  tourKick();
 }
 function guideSeen() { try { return localStorage.getItem("interun_guide_seen") === "1"; } catch (e) { return false; } }
 // Auto-run the guide the first time a personalised user opens Today (using today's session if it's
@@ -46946,7 +47006,393 @@ function maybeAutoGuide() {
   if (EXTRAS || ($("extrasOv") && $("extrasOv").classList.contains("on"))) return;
   const s = selectedSession();
   const title = s && guideStepCount(s.title) >= 2 ? s.title : GUIDE_EXAMPLE;
-  setTimeout(() => { if (!guideSeen() && !GUIDE && state.tab === "today" && !state.screen && !$("welcomeback") && !EXTRAS) openSessionGuide(title, {}); }, 550);
+  setTimeout(() => { if (!guideSeen() && !GUIDE && !tourUp() && state.tab === "today" && !state.screen && !$("welcomeback") && !EXTRAS) openSessionGuide(title, {}); }, 550);
+}
+
+// ============ FIRST-VISIT SCREEN TOURS =====================================================================
+//
+// The owner, 2026-11-29, after TestFlight testers said they could not tell what to do on each screen: "For the first
+// time they go on each screen within the app, I would like there to be a pop up tutorial that shows the user what each
+// part of the page does and how to use each function within each menu. This would include for the current users."
+//
+// ⚠️ A SPOTLIGHT ON THE LIVE PAGE, NOT A PICTURE OF IT. The move-a-workout lesson above chose a wordless diagram, and its
+// reasons were real for teaching a DRAG; each one is answered here rather than ignored:
+//   - the page scrolling under the window: the overlay takes every tap (as the lesson's scrim does), so only the tour
+//     scrolls the page — it moves the part into view first, then measures it, in the same task.
+//   - a part that is not there: a step whose part is missing or has no size is dropped when the tour opens (and again
+//     if a repaint takes it away), and test/screen-tours.test.ts renders every screen and finds every step's part.
+//   - frames: nothing here waits for one. getBoundingClientRect after setting scrollTop is already laid out.
+// ⚠️ ONE POP-UP AT A TIME. A tour is the LAST thing to ask for its screen: it waits 1.1 s (after the guide's 550 ms, the
+// road checkpoint's 600 ms and the share offer's 900 ms), refuses while anything else covers the screen — DERIVED, any
+// fixed layer over half the screen, so a pop-up added later is respected without being listed here — and each of those
+// refuses while a tour is up. When one of them closes it asks for the tour again (closeSheet, closeGuide, closeExtras,
+// closeCalTip), and when a tour on Today closes it hands Today back to them, in their own order.
+// ⚠️ NEVER over the plan setup wizard or the profile form, never during a run (phone, watch or a 2 km test), never
+// before there is a plan, never while the app is in the background.
+// ⚠️ SHOWN ONCE: marked seen the moment it opens, so a tour cut short by a run arriving is not asked again tomorrow.
+
+/**
+ * Every screen's tour. A step names the part it points at — t: one selector, or a list tried in order (the first that
+ * is on screen wins); u: a list whose parts are lit together — and says what it does (h) and how to use it (b).
+ * ⚠️ A FUNCTION, NOT A CONST, so the launch's first render can ask for a tour without reading a binding in its dead
+ * zone (test/launch-order.test.ts). ⚠️ Plain words, one idea a step: the owner reads with ADHD, and so do testers.
+ * ⚠️ Every claim here was checked against the code that does it; change the control and change the words.
+ */
+function tourDefs() {
+  return {
+    today: { title: "Today", steps: [
+      { t: "#weekband", h: "Your week", b: "Tap a day to see its session. Swipe sideways for other weeks. A dot means there’s a session that day." },
+      { t: "#view .ui-hero", h: "Today’s session", b: "What to do today. Tap View session to see the steps, then start it from there." },
+      { t: "#view .tsq-row", h: "Before you head out", b: "Conditions checks the weather for your run. Ready? asks two quick questions about how you feel." },
+      { t: "#addSess", h: "Add a session", b: "Fancy an extra run, or a different one today? Add it here." },
+      { t: "#view .cal-week.ovw", h: "Coming up", b: "The rest of this week. Tap a session to open it. Tap its circle when you’ve done it." },
+      { t: ".topbar", h: "Always at the top", b: "Your profile and reminders on the left. Ask Alfie and your calendar on the right." },
+      { t: "#nav", h: "Getting around", b: "Your plan, your logbook, Inte-Club and Support are down here." },
+    ] },
+    plan: { title: "Your Plan", steps: [
+      { u: ["#view .plan-head .goal", "#view .plan-head .when", "#view .plan-head .pill", "#view .plan-head > .feas-why"], h: "Your goal", b: "Your race, your target time, and how realistic it looks right now." },
+      { t: "#view .pa-row", h: "Plan tools", b: "See the whole plan, move a workout to another day, or connect your other apps." },
+      { t: '#view .pa-tile[data-pact="manage"]', h: "Manage plan", b: "For when life gets in the way: pause, go away, ease off, add a race or start a new plan." },
+      { t: "#view .str-tog", h: "Strength training", b: "Turn the strength sessions in your plan on or off." },
+      { t: "#chart", h: "Your training block", b: "Each bar is one week. Taller means more running. Tap a bar to open that week." },
+      { t: ["#weekDetail .wk-sum:not(.past)", "#weekDetail .wk-sum"], h: "Your weeks", b: "Each row is one week. Tap it to open it." },
+      { t: ["#weekDetail .wk-open .ui-row.next", "#weekDetail .wk-open .ui-row"], h: "A session", b: "Tap a session to see it, move it or start it." },
+    ] },
+    logbook: { title: "Logbook", steps: [
+      { t: "#view .subtabs", h: "Three views", b: "Your runs, your strength sessions, and Performance: your best times and fitness." },
+      { t: "#view .lw-card", h: "Your week in numbers", b: "Distance, time and climbing this week. Underneath, your last 12 weeks." },
+      { t: "#lgTraining", h: "Training log", b: "Every week you’ve trained, and how many in a row. Tap to open it." },
+      { t: "#lbFilterBtn", h: "Filter", b: "Show just one kind of run, like easy or long runs." },
+      { t: "#view .lg-list", h: "Your runs", b: "Tap a run for its map, splits and your coach’s debrief. Swipe left on one to delete it." },
+      { t: "#lgAdd", h: "Ran without the app?", b: "Add the run here so it still counts." },
+    ] },
+    club: { title: "Inte-Club", steps: [
+      { t: "#view .cm-seg", h: "Two views", b: "Your runs is your own profile. Feed shows posts from people you follow." },
+      { t: "#view .cm-avwrap", h: "Your story", b: "Tap the + to add a photo or video to your story." },
+      { t: "#view .cm-act-pri", h: "Create a post", b: "Post a photo or a video. The + at the top of the screen does this too." },
+      { t: "#view .cj-sec", h: "Plan journals", b: "Every plan you train becomes a journal. Tap one to look back at it." },
+      { t: "#view .cm-act:not(.cm-act-pri)", h: "Edit profile", b: "Your picture, name, username and a line about your running." },
+    ] },
+    support: { title: "Support", steps: [
+      { t: "#view .sup-search", h: "Search", b: "Type a word, like blister or pace, to find the right help fast." },
+      { t: "#view .alf-feat", h: "Ask Alfie", b: "Your coach. Ask anything about your running or your plan." },
+      { t: '#view [data-tour="sup-tools"]', h: "Tools", b: "Your heart-rate zones, a pace calculator, units, and the privacy policy." },
+      { t: "#view .hub", h: "Private check-ins", b: "Help with injuries, wellbeing, fuelling and women’s health. Not a diagnosis." },
+      { t: '#view [data-tour="sup-learn"]', h: "Learn", b: "What your sessions mean, why strength matters, and plain-English guides." },
+      { t: "#view .hub-safety", h: "Safety and real people", b: "Medical limits, your data, and who to contact." },
+      { t: "#tourReplay", h: "See the tours again", b: "Tap here any time to see each screen’s tour again." },
+    ] },
+    profile: { title: "Profile", steps: [
+      { t: "#view .pf-id", h: "You", b: "Tap your picture or your name to change them." },
+      { t: '#view [data-tour="pf-training"]', h: "Your training answers", b: "Your goal, fitness and training days. Tap one to change it." },
+      { t: '#view [data-tour="pf-connect"]', h: "Apps and shoes", b: "Connect your watch and other apps, and keep track of your shoes." },
+      { t: '#view [data-tour="pf-prefs"]', h: "Your settings", b: "Reminders, light or dark mode, and the voice that coaches you." },
+      { t: '#view [data-tour="pf-account"]', h: "Your data", b: "Back up your runs or move them to a new phone, and see how we keep them safe." },
+    ] },
+    calendar: { title: "Calendar", steps: [
+      { t: "#view .cal-hint", h: "Move a session", b: "Hold a session until it lifts, then drag it to another day in the same week." },
+      { t: ["#view .cal-week:has(.is-today) .cal-whead", "#view .cal-whead"], h: "Every week", b: "Your whole plan, one week after another. Scroll down for later weeks." },
+      { t: ["#view .cal-day.is-today .cal-open", "#view .cal-open"], h: "Open a session", b: "Tap a session to see its steps or start it." },
+      { t: ["#view .cal-day.is-today .cal-check", "#view .cal-check"], h: "Tick it off", b: "Tap the circle when you’ve done it." },
+    ] },
+    alfie: { title: "Ask Alfie", steps: [
+      { t: "#view .alf-lim", h: "What Alfie can do", b: "Alfie is an AI coach, not a doctor. Tap here to see what it can and can’t help with." },
+      { t: "#view .alf-opts", h: "Online answers", b: "Choose where Alfie’s answers come from: your phone, or an online AI. The line under the switch explains each." },
+      { t: "#view .alf-chips", h: "Quick questions", b: "Tap one to ask it straight away." },
+      { t: "#view .alf-input", h: "Ask your own", b: "Type any running question, then tap the arrow." },
+    ] },
+    run: { title: "Your run", steps: [
+      { t: "#view .rd-metrics", h: "Your numbers", b: "Distance, time and pace, then your heart rate, climbing and cadence when they were recorded." },
+      { t: "#view .rd-verdict", h: "Coach’s debrief", b: "How the run went against what the plan asked for, in plain words." },
+      { t: "#view .rd-react", h: "How did it feel?", b: "Tap Good or Tough, and the app explains what your numbers say." },
+      { t: "#view .rd-tabs", h: "Dig deeper", b: "Overview, your splits for each kilometre, and trends." },
+      { t: "#view .rpe-ask", h: "How hard was it?", b: "Score it from 1 to 10, and say if anything hurt." },
+      { t: "#view .lb-card", h: "Your notes", b: "Write a few words about how it went, to read back later." },
+      { t: "#rdShare", h: "Share it", b: "Make a picture of your run for Instagram or Inte-Club." },
+    ] },
+    session: { title: "This session", sheet: true, when: "#sheetBody .sd-stage", steps: [
+      { u: ["#sheetBody .sd-type", "#sheetBody .sd-title", "#sheetBody .sd-chips"], h: "What it is", b: "The kind of session, how long it takes and how far it goes." },
+      { t: "#sheetBody .sd-brief", h: "Your briefing", b: "Why this run matters today, and how to pace it." },
+      { t: "#sheetBody .sd-stage", h: "The steps", b: "Each part of the session, in order. Tap one to see its pace and effort." },
+      { u: ["#sheetBody .sd-move", "#sheetBody .sd-xw"], h: "Change the day", b: "Tap another day, or move it a week. If a run is already there, the two swap." },
+      { u: ["#sheetBody #sdAdd", "#sheetBody #sdElsewhere", "#sheetBody #sdSkip"], h: "More options", b: "Do a different session, log a run you did somewhere else, or skip this one." },
+      { t: "#sheetBody #sdStart", h: "Start", b: "When you’re ready, tap Start session. The app takes you through each step." },
+    ] },
+    manage: { title: "Manage plan", sheet: true, when: "#sheetBody .mp-list", steps: [
+      { u: ['#sheetBody [data-mp="pause"]', '#sheetBody [data-mp="holiday"]', '#sheetBody [data-mp="ease"]'], h: "When life gets in the way", b: "Taking a break, going away, or not feeling 100%? Start here." },
+      { u: ['#sheetBody [data-mp="easier"]', '#sheetBody [data-mp="race"]', '#sheetBody [data-mp="prefs"]'], h: "Change your plan", b: "Make one week easier, add a smaller race, or change your days and mileage." },
+      { u: ['#sheetBody [data-mp="new"]', '#sheetBody [data-mp="plans"]'], h: "A new goal", b: "Start a new plan, or see the plans you’ve saved for later." },
+    ] },
+  };
+}
+function tourSeenMap() {
+  try { const m = JSON.parse(localStorage.getItem(TOUR_KEY) || "{}"); return m && typeof m === "object" ? m : {}; } catch (e) { return {}; }
+}
+function tourSeen(id) { return !!tourSeenMap()[id]; }
+function tourMarkSeen(id) {
+  const m = tourSeenMap(); m[id] = todayIso();
+  try { localStorage.setItem(TOUR_KEY, JSON.stringify(m)); } catch (e) {}
+}
+/** ⚠️ DERIVED FROM THE NODE, as calTipUp is: a flag some other path left set would block every pop-up for ever. */
+function tourUp() { const ov = $("tourOv"); return !!(ov && ov.classList.contains("on")); }
+function tourSheetUp() { const o = $("sheetOv"); return !!(o && o.classList.contains("on")); }
+/** Which screen's tour belongs to what is on screen now (a sheet's tour is asked for by the code that opens it). */
+function tourIdNow() {
+  const s = state.screen;
+  if (s) return ({ profile: "profile", calendar: "calendar", alfie: "alfie", runview: "run" })[s] || null;
+  // A Support guide page, or a Logbook sub-tab other than Runs, is not the screen the tour describes.
+  if (state.support) return null;
+  if (state.tab === "activities") return state.actTab === "workouts" ? "logbook" : null;
+  return ({ today: "today", plan: "plan", community: "club", support: "support" })[state.tab] || null;
+}
+/**
+ * Is anything else covering the screen? The named ones first (some are mid-fade or not mounted yet), then a sweep:
+ * any fixed layer that is showing and covers half the screen or more — a sheet, a guide, the share studio, the club
+ * viewer, the plan-rebuild moment, a story — so a pop-up added later is respected without anyone listing it here.
+ */
+function tourOtherPopup(sheetTour) {
+  if ($("splash") || $("welcomeback")) return true;
+  if (GUIDE || EXTRAS || STUDIO || DRAG || calTipUp()) return true;
+  const ov = $("tourOv"), area = innerWidth * innerHeight * 0.5;
+  for (const n of document.querySelectorAll("body *")) {
+    if (ov && ov.contains(n)) continue;
+    if (sheetTour && n.id === "sheetOv") continue;
+    const cs = getComputedStyle(n);
+    if (cs.position !== "fixed" || cs.display === "none" || cs.visibility === "hidden" || Number(cs.opacity) === 0) continue;
+    const r = n.getBoundingClientRect();
+    if (r.width * r.height >= area) return true;
+  }
+  return false;
+}
+function tourBlocked(id) {
+  const def = tourDefs()[id];
+  if (!def || !profile || !profile.personalized) return true;
+  if (["wizard", "setup", "live", "watchlive", "trialrun"].indexOf(state.screen) >= 0) return true;
+  if (liveRunning() || watchLiveActive() || WATCH_LIVE_PENDING || state.trialPending) return true;
+  if (document.hidden) return true;
+  if (def.sheet) {
+    const body = $("sheetBody");
+    if (!tourSheetUp() || !body || !document.querySelector(def.when)) return true;
+  } else if (tourIdNow() !== id || tourSheetUp()) return true;
+  return tourOtherPopup(!!def.sheet);
+}
+/**
+ * Ask for a tour: this screen's (no id) or a sheet's. ONE pending timer — asking again for the same tour leaves it
+ * running, so a screen that repaints every second cannot postpone its tour for ever; asking for a different one
+ * replaces it. Everything is checked again when it fires.
+ */
+function maybeTour(id) {
+  try {
+    if (TOUR) return;
+    const want = id || tourIdNow();
+    if (!want || !tourDefs()[want] || tourSeen(want)) return;
+    if (TOUR_TIMER && TOUR_PENDING === want) return;
+    clearTimeout(TOUR_TIMER);
+    TOUR_PENDING = want;
+    TOUR_TIMER = setTimeout(() => {
+      TOUR_TIMER = 0; TOUR_PENDING = null;
+      try { if (!TOUR && !tourSeen(want) && !tourBlocked(want)) openTour(want); } catch (e) {}
+    }, tourDefs()[want].sheet ? 500 : 1100);
+  } catch (e) {}
+}
+/**
+ * A pop-up just closed, or the launch overlays just left: ask again, and wait the whole 1.1 s FROM NOW. That moment
+ * also asks Today's own pop-ups (the guide at 550 ms, the road checkpoint at 600, the share offer at 900), and a timer
+ * left running from a repaint during the welcome-back's fade fired first and beat the share offer to the screen.
+ * (render() does not restart it: a screen that repaints every second would postpone its tour for ever.)
+ */
+function tourKick() {
+  if (TOUR_TIMER) { clearTimeout(TOUR_TIMER); TOUR_TIMER = 0; TOUR_PENDING = null; }
+  maybeTour();
+}
+/** From render(): a tour cannot outlive its screen, and a new screen asks for its own. */
+function tourOnRender() {
+  try {
+    if (TOUR && (liveRunning() || (!TOUR.def.sheet && tourIdNow() !== TOUR.id))) closeTour();
+    if (!TOUR) maybeTour();
+  } catch (e) {}
+}
+/** The parts a step points at that are on screen now (none = the step is skipped). */
+function tourEls(st) {
+  const shown = (n) => { if (!n) return false; const r = n.getBoundingClientRect(); return r.width > 0 && r.height > 0; };
+  if (st.u) return st.u.map((q) => document.querySelector(q)).filter(shown);
+  const list = Array.isArray(st.t) ? st.t : [st.t];
+  for (const q of list) { const n = document.querySelector(q); if (shown(n)) return [n]; }
+  return [];
+}
+function tourUnion(els) {
+  let top = Infinity, left = Infinity, bottom = -Infinity, right = -Infinity;
+  els.forEach((n) => { const r = n.getBoundingClientRect();
+    top = Math.min(top, r.top); left = Math.min(left, r.left); bottom = Math.max(bottom, r.bottom); right = Math.max(right, r.right); });
+  return { top, left, bottom, right };
+}
+/** The box a part scrolls in: the screen (#view) or the open sheet. The top bar and the tab bar scroll in neither. */
+function tourScroller(n) { return n.closest("#view, #sheetOv .sheet"); }
+/**
+ * How much of a scroll box's top and bottom a sticky bar covers (Logbook's Runs / Strength / Performance tabs, the
+ * session sheet's Start bar). A part scrolled to the very top of #view would otherwise sit UNDER the tabs, and the
+ * window would light the tabs instead of it. Two levels down is where this app's sticky bars live.
+ */
+function tourStickyInsets(box, part) {
+  let top = 0, bottom = 0;
+  if (!box) return { top, bottom };
+  box.querySelectorAll(":scope > *, :scope > * > *").forEach((n) => {
+    if (part && n.contains(part)) return;
+    const cs = getComputedStyle(n);
+    if (cs.position !== "sticky" || cs.display === "none") return;
+    if (cs.top !== "auto") top = Math.max(top, (parseFloat(cs.top) || 0) + n.offsetHeight);
+    else if (cs.bottom !== "auto") bottom = Math.max(bottom, (parseFloat(cs.bottom) || 0) + n.offsetHeight);
+  });
+  return { top, bottom };
+}
+function tourSafe() {
+  const ov = $("tourOv"), cs = ov ? getComputedStyle(ov) : null;
+  return { top: (cs ? parseFloat(cs.paddingTop) || 0 : 0) + 12, bottom: innerHeight - (cs ? parseFloat(cs.paddingBottom) || 0 : 0) - 12 };
+}
+/**
+ * Bring the step's part into view with room for the card beside it. Left alone if it is already in view with room
+ * above or below; otherwise its top goes near the top of its box (card underneath), or — when that leaves no room —
+ * its bottom near the bottom (card above). A part taller than the box shows its top, and the card sits over the rest.
+ */
+function tourScrollFor(els, need) {
+  const box = tourScroller(els[0]);
+  if (!box) return;
+  const r = box.getBoundingClientRect(), ins = tourStickyInsets(box, els[0]), u = tourUnion(els), safe = tourSafe(), m = 16;
+  const b = { top: r.top + ins.top, bottom: r.bottom - ins.bottom, height: r.height - ins.top - ins.bottom };
+  const inView = u.top >= b.top + m - 6 && u.bottom <= b.bottom - m + 6;
+  if (inView && (safe.bottom - u.bottom >= need || u.top - safe.top >= need)) return;
+  let delta = (u.top - b.top) - m;
+  const h = u.bottom - u.top;
+  if (b.top + m + h + need > safe.bottom && h + m <= b.height) {
+    const up = (u.bottom - b.bottom) + m;           // its bottom near the box's bottom, the card above it
+    if ((b.bottom - m - h) - need >= safe.top) delta = up;
+  }
+  box.scrollTop = Math.max(0, Math.min(box.scrollHeight - box.clientHeight, box.scrollTop + delta));
+}
+/** Cut the window round the part and put the card where it does not cover it. */
+function tourPlace(els) {
+  const hole = $("tourHole"), card = $("tourCard");
+  if (!hole || !card) return;
+  const u = tourUnion(els), box = tourScroller(els[0]), pad = 6, safe = tourSafe();
+  // Lit only where it can be seen: inside its scroll box, and on the screen.
+  const br = box ? box.getBoundingClientRect() : { top: 0, bottom: innerHeight }, ins = tourStickyInsets(box, els[0]);
+  const vb = { top: br.top + ins.top, bottom: br.bottom - ins.bottom };
+  const top = Math.max(u.top, vb.top, 0) - pad, bottom = Math.min(u.bottom, vb.bottom, innerHeight) + pad;
+  const left = Math.max(u.left - pad, 4), right = Math.min(u.right + pad, innerWidth - 4);
+  let rad = 14;
+  try { rad = Math.min(28, (parseFloat(getComputedStyle(els[0]).borderTopLeftRadius) || 8) + pad); } catch (e) {}
+  hole.style.top = top + "px"; hole.style.left = left + "px";
+  hole.style.width = Math.max(0, right - left) + "px"; hole.style.height = Math.max(0, bottom - top) + "px";
+  hole.style.borderRadius = rad + "px";
+  const ch = card.offsetHeight, gap = 14;
+  let y;
+  if (bottom + gap + ch <= safe.bottom) y = bottom + gap;
+  else if (top - gap - ch >= safe.top) y = top - gap - ch;
+  // No room either side: the card goes over the part's far end — its bottom, since a tall part is scrolled to its top.
+  else y = top < innerHeight * 0.5 ? safe.bottom - ch : safe.top;
+  card.style.top = Math.round(Math.max(safe.top, Math.min(y, safe.bottom - ch))) + "px";
+}
+function ensureTourOv() {
+  let ov = $("tourOv");
+  if (ov) return ov;
+  // ⚠️ ON document.body, NEVER INSIDE .app: overlayModal inerts .app, and the tour must stay live above it.
+  ov = el('<div id="tourOv" class="tour-ov" role="dialog" aria-modal="true" aria-labelledby="tourH" aria-describedby="tourB">' +
+    '<div class="tour-hole" id="tourHole" aria-hidden="true"></div>' +
+    '<div class="guide-card tour-card" id="tourCard">' +
+      '<div class="tour-top"><span class="guide-eyebrow" id="tourK"></span><span class="tour-n num" id="tourN"></span></div>' +
+      '<div aria-live="polite"><div class="tour-h" id="tourH"></div><p class="tour-b" id="tourB"></p></div>' +
+      '<div class="tour-foot">' +
+        '<button class="tour-skip" id="tourSkip" type="button">Skip tour</button>' +
+        '<button class="tour-back" id="tourBack" type="button">Back</button>' +
+        '<button class="tour-next" id="tourNext" type="button">Next</button>' +
+      '</div>' +
+    '</div></div>');
+  document.body.appendChild(ov);
+  $("tourSkip").onclick = () => closeTour();
+  $("tourBack").onclick = () => tourGo(-1);
+  $("tourNext").onclick = () => tourGo(1);
+  // Escape skips; Tab goes round the card's own buttons and never out of it (.app is inert behind it as well).
+  ov.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") { e.preventDefault(); closeTour(); return; }
+    if (e.key !== "Tab") return;
+    const f = [...ov.querySelectorAll("button")].filter((b) => !b.hidden && b.style.visibility !== "hidden");
+    if (!f.length) return;
+    const i = f.indexOf(document.activeElement);
+    if (e.shiftKey && i <= 0) { e.preventDefault(); f[f.length - 1].focus(); }
+    else if (!e.shiftKey && (i < 0 || i === f.length - 1)) { e.preventDefault(); f[0].focus(); }
+  });
+  // A turn of the phone or the keyboard leaving moves every part: measure again, scroll nothing.
+  window.addEventListener("resize", () => { if (TOUR) renderTourStep(false); });
+  return ov;
+}
+function openTour(id) {
+  const def = tourDefs()[id];
+  if (!def) return false;
+  const steps = def.steps.filter((st) => tourEls(st).length);
+  if (!steps.length) return false;
+  const ov = ensureTourOv();
+  const sh = document.querySelector("#sheetOv .sheet"), v = $("view");
+  TOUR = { id, def, steps, i: 0, scroll: { view: v ? v.scrollTop : 0, sheet: sh ? sh.scrollTop : 0 } };
+  tourMarkSeen(id);
+  ov.setAttribute("aria-label", def.title + " — quick tour");
+  ov.classList.add("on");
+  // ⚠️ BEFORE THE FIRST STEP IS DRAWN: renderTourStep moves focus onto Next, and overlayModal remembers where focus was
+  // only if it is still outside the overlay — the other way round, Escape dropped the runner at the top of the page.
+  overlayModal(ov, true, "#tourNext");
+  renderTourStep(true);
+  return !!TOUR;
+}
+function renderTourStep(scroll) {
+  const T = TOUR;
+  if (!T) return;
+  let els = tourEls(T.steps[T.i]);
+  // A repaint took this step's part away: drop it and show the next one that is still there.
+  while (!els.length) {
+    T.steps.splice(T.i, 1);
+    if (T.i >= T.steps.length) { if (!T.steps.length) return closeTour(); T.i = T.steps.length - 1; }
+    els = tourEls(T.steps[T.i]);
+  }
+  const st = T.steps[T.i], last = T.i === T.steps.length - 1;
+  $("tourK").textContent = "Quick tour · " + T.def.title;
+  $("tourN").textContent = (T.i + 1) + " of " + T.steps.length;
+  $("tourH").textContent = st.h;
+  $("tourB").textContent = st.b;
+  $("tourNext").textContent = last ? "Done" : "Next";
+  $("tourSkip").style.visibility = last ? "hidden" : "";
+  $("tourBack").hidden = T.i === 0;
+  const a = document.activeElement, ov = $("tourOv");
+  if (ov && (!ov.contains(a) || a.hidden || a.style.visibility === "hidden")) { try { $("tourNext").focus({ preventScroll: true }); } catch (e) {} }
+  if (scroll) tourScrollFor(els, $("tourCard").offsetHeight + 14);
+  tourPlace(els);
+}
+function tourGo(d) {
+  if (!TOUR) return;
+  const n = TOUR.i + d;
+  if (n < 0) return;
+  if (n >= TOUR.steps.length) return closeTour();
+  TOUR.i = n;
+  renderTourStep(true);
+}
+/** Support › Learn › Replay the screen tours: every tour shows again the next time its screen opens — Support's now. */
+function tourReplayAll() {
+  try { localStorage.removeItem(TOUR_KEY); } catch (e) {}
+  toast("Tours are back on. Each screen shows its tour again the next time you open it.");
+  tourKick();
+}
+/** wire() runs after every render: a repaint under the tour moves its parts, so measure again (no scroll). */
+function tourReflow() { if (TOUR) { try { renderTourStep(false); } catch (e) {} } }
+function closeTour() {
+  const T = TOUR, ov = $("tourOv");
+  TOUR = null;
+  if (ov && ov.classList.contains("on")) { ov.classList.remove("on"); overlayModal(ov, false, ""); }
+  if (!T) return;
+  // Back to where the runner was before the tour moved the page.
+  try {
+    if (T.def.sheet) { const sh = document.querySelector("#sheetOv .sheet"); if (sh) sh.scrollTop = T.scroll.sheet; }
+    else { const v = $("view"); if (v) v.scrollTop = T.scroll.view; }
+  } catch (e) {}
+  // Today's own pop-ups waited for the tour; hand the screen back to them, one at a time, in their own order.
+  try { if (!T.def.sheet && state.tab === "today" && !state.screen) { maybeAutoGuide(); maybeRoadPopup(); maybeShareOffer(); } } catch (e) {}
 }
 
 // ---- Router ---------------------------------------------------------------
@@ -47067,6 +47513,10 @@ function render() {
   // viewCalendar carries data-w -- so this was a stuck gesture rather than a wrong edit, but a stuck
   // gesture that blocks touch scrolling is its own defect.
   if (DRAG && state.screen !== "calendar" && !DRAG.isPlan) calDragCancel();
+  // ⚠️ THE SAME RULE FOR A SCREEN TOUR, AND THE SAME PLACE: a tour cannot outlive its screen (a wrist run arriving
+  // re-renders with no tap), and a screen arrived on asks for its own first-visit tour. Above the first branch, because
+  // every branch returns.
+  tourOnRender();
   if (state.screen === "wizard") {
     // Full-screen, focused onboarding — no bottom nav to tap away into. The draft is sticky
     // (draft.__live), so backgrounding and returning keeps every answer.
@@ -47539,6 +47989,7 @@ function wireHeatControls() {
   });
 }
 function wire() {
+  tourReflow();
   wireHeatControls();
   document.querySelectorAll("[data-seg]").forEach((seg) => seg.querySelectorAll("button").forEach((b) => b.onclick = () => {
     const f = seg.dataset.seg; const v = b.dataset.v;
@@ -47854,6 +48305,7 @@ function wire() {
     clubFillMedia();
     $("sheetOv").classList.add("on");
   });
+  const tRe = $("tourReplay"); if (tRe) tRe.onclick = tourReplayAll;
   document.querySelectorAll("[data-hub]").forEach((b) => b.onclick = () => { if (b.dataset.hub === "alfie") { openAlfie(); return; } state.support = b.dataset.hub; state.supportFrom = null; render(); });
   // Support library pages: play any movement, expand any guide.
   wireExDemos();

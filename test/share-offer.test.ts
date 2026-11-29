@@ -103,7 +103,7 @@ test("never over anything: another sheet, a run, the finish screen, the studio, 
     const els = (o.els || {}) as Record<string, unknown>;
     return (lift(["shareOfferBlocked"], {
       state, $: (id: string) => els[id] || null, GUIDE: null, EXTRAS: null, STUDIO: o.STUDIO || null,
-      liveRunning: () => !!o.running, LIVE: o.LIVE || null,
+      liveRunning: () => !!o.running, LIVE: o.LIVE || null, TOUR: o.TOUR || null,
     }).shareOfferBlocked as () => boolean)();
   };
   assert.equal(blocked({}), false);
@@ -115,6 +115,8 @@ test("never over anything: another sheet, a run, the finish screen, the studio, 
   assert.equal(blocked({ LIVE: { summary: {} } }), true);
   assert.equal(blocked({ STUDIO: {} }), true);
   assert.equal(blocked({ els: { clubEd: {} } }), true);
+  // Nor over a first-visit screen tour (2026-11-29): the tour hands Today back when it closes.
+  assert.equal(blocked({ TOUR: { id: "today" } }), true);
 });
 
 /** openShareOffer against a fake sheet, with the studio and the router stubbed. */

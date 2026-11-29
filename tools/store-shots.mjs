@@ -47,7 +47,8 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 // The coming Sunday (never today), 07:10 on the page's clock. Time keeps moving from there.
 const DAY = 0;
-const CLOCK = `(() => {
+// ⚠️ CLOCK, SEED and RUNS are exported: test/screen-tours.test.ts seeds the same made-up runner, on the same Sunday.
+export const CLOCK = `(() => {
   const RealDate = Date;
   const r = new RealDate();
   const ahead = ((${DAY} - r.getDay() + 7) % 7) || 7;
@@ -66,7 +67,7 @@ const CLOCK = `(() => {
 
 // Sam's profile: the plan began on the Monday four weeks before this one and the race is the Sunday
 // of week 13, so today is week 5 of 13, in the build phase.
-const SEED = `(() => {
+export const SEED = `(() => {
   localStorage.clear();
   const iso = (d) => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
   const now = new Date();
@@ -86,7 +87,7 @@ const SEED = `(() => {
 
 // Every planned run before today, recorded the way the phone records one (liveRunRecord's fields),
 // through the session's own steps, and linked to its session with the app's own linkRunTo/tickSession.
-const RUNS = `(() => {
+export const RUNS = `(() => {
   let seed = 7;
   const rnd = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
   const jit = (x, f) => x * (1 + (rnd() * 2 - 1) * f);

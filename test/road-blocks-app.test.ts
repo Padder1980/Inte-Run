@@ -197,7 +197,7 @@ test("BLOCKER: the checkpoint never pops back up over a test the runner chose fr
     const env: Record<string, unknown> = {
       profile: { personalized: true }, state: { tab: "today", screen: null, trialPending: pending },
       $: () => null, GUIDE: null, guideSeen: () => true, EXTRAS: null, liveRunning: () => false,
-      currentRoadCheckpoint: () => ({ endIso: "2027-01-25" }), todayIso: () => "2027-01-20",
+      currentRoadCheckpoint: () => ({ endIso: "2027-01-25" }), todayIso: () => "2027-01-20", TOUR: null,
       localStorage: { getItem: () => null, setItem: () => {} }, ROADPOP_KEY: "k",
       setTimeout: (f: () => void) => f(), openRoadCheckpoint: () => { opened++; return true; },
     };

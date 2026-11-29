@@ -106,6 +106,8 @@ function harness() {
     RC, $: pg.$, document: pg.document, STORED, STATE, FORM: form,
     ensureSheet: () => {}, linkFormLabels: () => {}, applySetupFocus: () => {}, wireWhyInputs: () => {}, wire: () => {},
     slogFlush: () => {}, stretchStop: () => {}, strengthStop: () => {},
+    // closeSheet closes a sheet's first-visit tour and asks for the screen's (2026-11-29).
+    TOUR: null, closeTour: () => {}, maybeTour: () => {}, tourKick: () => {},
   };
   const body =
     "let profile = STORED, state = STATE, draft = {}, PROFILE_EDIT_OPEN = false, LIVE_TARGET = false, WX_SHEET_OPEN = false;\n" +

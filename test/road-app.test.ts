@@ -210,8 +210,9 @@ test("BLOCKER: the checkpoint is a pop-up, never a card wedged onto Today — on
     assert.match(pop, hold, "the pop-up does not wait for " + hold);
   assert.match(pop, /const mark = cp\.endIso \+ "\|" \+ todayIso\(\);/);
   assert.match(pop, /if \(localStorage\.getItem\(ROADPOP_KEY\) === mark\) return;/, "it pops again the same day");
-  // Opened at the same three moments as the sessions guide, which goes first.
-  assert.equal((SRC.match(/maybeAutoGuide\(\); maybeRoadPopup\(\);/g) || []).length, 3);
+  // Opened at the same moments as the sessions guide, which goes first: Today's render, the extras offer closing, the
+  // welcome-back leaving — and (2026-11-29) a first-visit screen tour on Today closing, which held all three.
+  assert.equal((SRC.match(/maybeAutoGuide\(\); maybeRoadPopup\(\);/g) || []).length, 4);
   // Every button in it does what it says: the answers, Not now, and the injury door — which NAVIGATES to it.
   const open = decomment(fnBody("openRoadCheckpoint"));
   // pc-days-raceblock (restated on purpose): "Move up" with a days offer asks that first (openRoadDays); every answer still

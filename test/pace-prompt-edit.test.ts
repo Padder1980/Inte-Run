@@ -145,6 +145,8 @@ function harness(stored: Record<string, unknown> = {}) {
     isoAdd: (iso: string, n: number) => { const d = new Date(iso + "T00:00:00Z"); d.setUTCDate(d.getUTCDate() + n); return d; },
     ensureSheet: () => {}, linkFormLabels: () => {}, applySetupFocus: () => {}, wireWhyInputs: () => {},
     slogFlush: () => {}, stretchStop: () => {}, strengthStop: () => {},
+    // closeSheet closes a sheet's first-visit tour and asks for the screen's (2026-11-29).
+    TOUR: null, closeTour: () => {}, maybeTour: () => {}, tourKick: () => {},
     // What the preview is built from: the profile the save read off the form.
     profileImpact: (pf: any) => { seen.built.push(pf); return { rows: [{ label: "x", was: "a", now: "b" }], lost: 0, steppedBack: [], none: false }; },
     profileImpactHtml: () => "",

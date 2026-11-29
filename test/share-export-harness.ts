@@ -371,7 +371,9 @@ function readdirSafe(p: string): string[] {
 }
 
 export type Session = { ev: (expr: string, awaitP?: boolean) => Promise<any>;
-  metrics: (w: number, h: number, dpr: number) => Promise<void>; close: () => void };
+  metrics: (w: number, h: number, dpr: number) => Promise<void>; close: () => void;
+  /** Any other DevTools call (test/screen-tours.test.ts freezes the clock and turns Reduce Motion on with it). */
+  cdp: (method: string, params?: any) => Promise<any> };
 
 /** ⚠️ EXPORTED SO A MEASUREMENT PROBE CAN USE THE SAME BROWSER AND THE SAME LIFT AS THE GATE. Two ways
  * of getting the renderer into a browser is two things to keep in step, and the second one is the one
@@ -434,6 +436,7 @@ export async function openBrowser(): Promise<Session> {
       await rpc("Emulation.setDeviceMetricsOverride", { width: w, height: h, deviceScaleFactor: dpr, mobile: true });
     },
     close: () => { try { ws.close(); } catch (e) {} try { proc.kill(); } catch (e) {} },
+    cdp: (method: string, params?: any) => rpc(method, params),
   };
 }
 

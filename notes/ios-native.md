@@ -713,3 +713,8 @@ build has to go on TestFlight, or TestFlight can put the old one back again.
 - ⚠️ **UNKNOWN: whether App Store Connect takes a build made with a BETA Xcode.** If it refuses it (an "invalid toolchain"
   answer at upload or in an email after processing), the release Xcode needs the iOS 26.5 runtime (stop 1) and a re-archive —
   and if 628 was consumed by the refused upload, the next build number comes from the next commit.
+- **SETTLED THE SAME EVENING: App Store Connect REFUSES a build made with this beta Xcode.** After he re-added his Apple ID in
+  Xcode-beta (the sign-in then worked for both Xcodes), the upload reached Apple and came back *"Unsupported SDK or Xcode
+  version … you need to use the latest Release Candidates (RC) for SDKs and Xcode"* (Xcode 27 beta, `DTXcode` 2700). So a
+  TestFlight build needs the RELEASE Xcode, which needs the iOS 26.5 runtime back (stop 1). Refused at upload ("Progress 0%: Upload failed"), so
+  628 is probably not taken on Apple's side; if a re-upload says the number is used, commit once and re-archive. ⚠️ Re-adding the account was what fixed stop 2: opening Accounts alone did not.

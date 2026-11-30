@@ -15877,6 +15877,14 @@ function warmupAbility() {
   if (st === "competitive") return "advanced";
   return "intermediate";
 }
+/**
+ * Has the runner told today's check-in they are unwell, or sore enough that it changes how they run?
+ * ONE definition, read by the warm-up's safety gate (warmupCardFor) AND by the card that tells them so
+ * (warmupHtml), so the card can only ever appear when the gate really closed for this reason.
+ */
+function warmupUnwell() {
+  return !!(state.subj && (state.subj.illness !== "none" || state.subj.soreness === "high"));
+}
 // The warm-up, on the session brief. Generated from the session's FIRST HARD EFFORT rather than its
 // length — a 90-minute long run opens easy and warms itself up; a much shorter interval session
 // opens near-maximal and needs real preparation.
@@ -15905,7 +15913,7 @@ function warmupCardFor(sess) {
       // ⚠️ The safety gate. Reported illness or pain that changes how you run means NO warm-up is
       // generated at all — not a gentler one. The paper puts the medical gate above every
       // performance rule so that no later scaling can talk its way past it.
-      unwell: !!(state.subj && (state.subj.illness !== "none" || state.subj.soreness === "high")),
+      unwell: warmupUnwell(),
     });
   } catch (e) { return null; }
 }
@@ -15920,6 +15928,15 @@ function warmupHtml(sess) {
   if (w && w.notNeeded) {
     return '<div class="wu-none">' + esc(w.why) + '</div>';
   }
+  // ⚠️ NO WARM-UP IS NOT "YOU ARE UNWELL" EITHER (2026-11-30). A null comes back for several reasons:
+  // the runner said they are unwell, but also a mobility, strength, rest or cross-training session
+  // (no warm-up BY DESIGN — warmupCardFor and buildWarmup both return null for them), a session with no
+  // running in its steps, or an engine error. Reading every null as illness put "You have told us you
+  // are unwell" on every mobility session, to a runner who had said no such thing. So the card asks the
+  // check-in itself (warmupUnwell, the same test the gate uses), and otherwise there is nothing to say.
+  // ⚠️ The owner's ruling, same day: a runner who HAS said so still sees the card on ANY session,
+  // these ones included, word for word as before; a runner who has not sees nothing where it was.
+  if (!w && !warmupUnwell()) return "";
   if (!w) {
     return '<div class="card wu-card"><div class="subhead" style="margin-top:0">Warm-up</div>' +
       '<div class="wu-why">You have told us you are unwell or sore enough that it is changing how you run. ' +

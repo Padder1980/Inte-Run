@@ -86,7 +86,7 @@ function lift() {
   const body = "let __wu = null;\n" +
     "const warmupCardFor = (s) => __wu(s), withGeneratedWarmup = (s) => s, state = { subj: null }, profile = {}, RC = {};\n" +
     [...consts].map(constStmt).join("\n") + "\n" + [...fns].map(fnBody).join("\n") + "\n" +
-    "return { " + [...fns].join(", ") + ", __setWarmup: (f) => { __wu = f; } };";
+    "return { " + [...fns].join(", ") + ", __setWarmup: (f) => { __wu = f; }, __setSubj: (s) => { state.subj = s; } };";
   return { api: new Function(body)() as any, fns: [...fns] };
 }
 const { api, fns: LIFTED } = lift();
@@ -163,8 +163,12 @@ test("the outline wraps every step card and the Why row — and the quiet no-war
   checked++;
 
   // Unwell: no warm-up at all, and the card that says so is a card — it belongs inside with the rest.
+  // ⚠️ The runner must SAY so (2026-11-30): a null warm-up alone is a mobility session, not illness, and
+  // shows nothing (test/warmup-unwell-card.test.ts).
   api.__setWarmup(() => null);
+  api.__setSubj({ soreness: "none", energy: "good", stress: "low", illness: "unwell" });
   const u = outlined(sheetPart(hard));
+  api.__setSubj(null);
   assert.ok(u && u.inside.includes('class="card wu-card"'), "the unwell card is not framed with the other cards");
   checked++;
 

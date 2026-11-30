@@ -768,3 +768,29 @@ time is in it). Re-broken: "5.2 km easy + strides — the chip says 8′ but the
 `durationSeconds` alone, so a session with a generated warm-up and km reps plans far short on the live screen (measured on
 an example plan: 33′ for the 77′ "4 × 2 km", 56′ for the 87′ "5 × 1 km"). Left for its own change: it moves what the live
 screen, and possibly the end-of-session warning, counts down to. Road Map step `pc-live-clock-km`.
+
+## The unwell card only when the runner has said so (2026-11-30, `pc-mobility-unwell`)
+
+Found on an iPhone simulator: opening "Mobility flow (15′)" showed the Warm-up card *"You have told us you are unwell or
+sore enough that it is changing how you run…"* to a runner who had said nothing. `warmupHtml` read EVERY `null` from
+`warmupCardFor` as the illness gate, but null has several causes: the gate (`buildWarmup`'s `conditions.unwell`), the four
+types with no warm-up by design (`warmupCardFor` returns null for mobility, strength, rest and cross-training before asking
+the engine), any session with no pace or distance in its steps (`buildWarmup`'s running-only gate), a session with no steps
+(rest), and the `catch` on an engine error. The same trap as `notNeeded` above, one layer out.
+
+**The owner's ruling (same day):** a runner who has NOT said they are unwell sees **nothing** where the card was; a runner
+who HAS (illness not `"none"`, or soreness `"high"`) still sees the card on **any** session — these four types included —
+**word for word**. No wording changed, so nothing new for clinical review.
+
+- One definition: `warmupUnwell()` (beside `warmupCardFor`), read by the gate (`unwell: warmupUnwell()`) and by
+  `warmupHtml` (`if (!w && !warmupUnwell()) return "";`). The other four copies of the same expression in `web/app.ts`
+  (`roadDayOffer`, `trialWarmupRows`, `currentWeeklyReview`, `addDayEvidence`) were left alone: they feed other features,
+  and none prints a message on a null (`trialTodayCard` falls back to its fixed rows).
+- `sessionStages` needed no change: an empty `warmupHtml` means no warm-up stage, so a mobility sheet opens on "1 Main set"
+  inside the outline, with no quiet line above it.
+- Guard: `test/warmup-unwell-card.test.ts` lifts `warmupHtml`, `warmupCardFor`, `warmupUnwell` and `sessionStages` from the
+  built page (dependencies derived, the engine's real `buildWarmup` at `RC`), and checks the four types from the session
+  library, every session of three real plans, an engine error, and the three ways of saying "unwell". Re-broken (the one
+  line removed): 4 of 5 tests failed, and the plan sweep named a second victim, "Strength & mobility · core & balance (20′)".
+- `test/session-outline.test.ts`'s unwell case used `__setWarmup(() => null)` alone to mean unwell; it now also sets the
+  check-in (`__setSubj`), because a null warm-up by itself is a mobility session.

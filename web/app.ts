@@ -2750,6 +2750,44 @@ select:focus-visible, textarea:focus-visible { outline: 2px solid var(--accent);
 .sd-whyq { flex: 1; font-size: var(--t-body); font-weight: 600; color: var(--ink); }
 .sd-whya { font-size: var(--t-meta); color: var(--ink-soft); text-align: right; }
 .sd-whyb { padding: 0 var(--s4) var(--s4); font-size: var(--t-body); line-height: 1.55; color: var(--ink-soft); }
+/* THE SESSION DETAIL'S OUTLINE (owner, 2026-11-30): the step cards and the Why row, framed by a thin line in the
+   app's two secondary colours, the warm-up badge's blue (--steady) and the hard-effort red (--eff-hard). When the
+   sheet opens (.play, added by openSessionSheet only) a blue and a red light, each with a soft glow, run round
+   that line three times, breathing gently, then fade, and the quiet line comes up to stay. Eight seconds, not for
+   ever: it is there to catch the eye on opening, and a light still circling while the runner reads would compete
+   with the words.
+   Three layers: ::before is the quiet line (faint while the lights run, so they stand out against it); ::after
+   is the two lights, crisp; .sd-lights (an empty span, last in the block) is the same two lights wider and
+   blurred, BEHIND the cards (z-index -1 inside the block's own stacking context), so the glow shows only in the
+   gaps. A blur has to sit on the parent of the masked ring: on the ring itself the mask would cut it away.
+   ⚠️ NOTHING MOVES. The wrapper has no padding, border or overflow (isolation makes a stacking context, not a
+   new block formatting context), so the cards' margins collapse through it as before; every layer is absolute,
+   sits 4px OUTSIDE the cards in the gap around them (no card is covered), takes no taps, and the radius is the
+   card's plus that gap, so the corners stay concentric.
+   ⚠️ --sdo IS REGISTERED (@property) so the browser can animate the angle; an unregistered one would jump.
+   ⚠️ Reduced motion: nothing starts, and the still two-colour line at full strength is the whole effect. */
+@property --sdo { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
+.sd-detail { position: relative; isolation: isolate; }
+.sd-detail::before, .sd-detail::after { content: ""; }
+.sd-detail::before, .sd-detail::after, .sd-lights { position: absolute; inset: calc(-1 * var(--s1)); border-radius: calc(var(--r-card) + var(--s1)); pointer-events: none; }
+.sd-detail::before, .sd-detail::after, .sd-lights::before {
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); mask-composite: exclude;
+}
+.sd-detail::before { padding: 1.5px; background: linear-gradient(135deg, var(--steady) 10%, var(--eff-hard) 90%); opacity: .5; }
+.sd-detail::after { padding: 2px; opacity: 0;
+  background: conic-gradient(from var(--sdo), transparent .07turn, var(--steady) .2turn, transparent .212turn, transparent .57turn, var(--eff-hard) .7turn, transparent .712turn); }
+.sd-lights { z-index: -1; filter: blur(5px); opacity: 0; }
+.sd-lights::before { content: ""; position: absolute; inset: 0; border-radius: inherit; padding: 6px; opacity: .75;
+  background: conic-gradient(from var(--sdo), transparent .1turn, var(--steady) .2turn, transparent .222turn, transparent .6turn, var(--eff-hard) .7turn, transparent .722turn); }
+.sd-detail.play::before { animation: sdoRest 7.8s ease-in-out both; }
+.sd-detail.play::after { animation: sdoSpin 2.6s linear 3, sdoGlow 7.8s ease-in-out forwards; }
+.sd-detail.play .sd-lights { animation: sdoGlow 7.8s ease-in-out forwards; }
+.sd-detail.play .sd-lights::before { animation: sdoSpin 2.6s linear 3; }
+@keyframes sdoSpin { to { --sdo: 360deg; } }
+@keyframes sdoGlow { 0% { opacity: 0; } 8% { opacity: 1; } 25% { opacity: .7; } 42% { opacity: 1; } 58% { opacity: .7; } 75% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes sdoRest { 0%, 70% { opacity: .16; } 100% { opacity: .5; } }
+@media (prefers-reduced-motion: reduce) { .sd-detail.play::before, .sd-detail.play::after, .sd-detail.play .sd-lights, .sd-detail.play .sd-lights::before { animation: none; } }
 .sd-sh { min-width: 0; flex: 1; }
 .sd-shn { display: block; font-size: var(--t-card); font-weight: 700; color: var(--ink); }
 .sd-shs { display: block; font-size: var(--t-meta); color: var(--ink-faint); margin-top: 1px; }
@@ -16036,9 +16074,31 @@ function sessionStages(sess, sc) {
       '<span class="sd-chev" aria-hidden="true">\u203A</span></summary>' +
       '<div class="sd-stagewu">' + wuHtml + '</div></details>'
     : wuHtml;
-  return wuStage +
-    stage(wu && !wu.notNeeded ? 2 : 1, "Main set", mainSubtitle(main), main, true, sc) +
-    stage(3, "Cool down", "Easy until your breathing settles", cool, false, "var(--eff-easy)");
+  // ⚠️ TWO PARTS, NOT ONE STRING (2026-11-30): the step CARDS, and the one quiet "no warm-up needed"
+  // sentence an easy run carries instead of a warm-up card. The sheet draws its travelling outline round
+  // the cards and the Why row (sessionSheetHtml, .sd-detail); a plain sentence inside that frame would sit
+  // a few pixels from the line, so it comes back as the lead and stays above it, where it always was.
+  const quiet = !!(wu && wu.notNeeded);
+  return {
+    lead: quiet ? wuHtml : "",
+    cards: (quiet ? "" : wuStage) +
+      stage(wu && !wu.notNeeded ? 2 : 1, "Main set", mainSubtitle(main), main, true, sc) +
+      stage(3, "Cool down", "Easy until your breathing settles", cool, false, "var(--eff-easy)"),
+  };
+}
+/**
+ * THE SESSION DETAIL'S OUTLINE (owner, 2026-11-30): "catch the runner's eye when the sheet opens". The
+ * step cards and the Why row sit inside one .sd-detail, whose two pseudo-elements draw the line round
+ * them: a quiet blue-to-red line that stays, and a blue and a red light that travel round it a few times
+ * when the sheet opens, then fade (the CSS beside .sd-detail). The empty .sd-lights span, LAST so no
+ * :first-child rule can land on it, carries the lights' glow; it is hidden from screen readers.
+ * ⚠️ ONLY ROUND CARDS. The strength list is rows, not cards, and its text runs to the block's edge, so a
+ * line 4 px outside it would crowd the words: no cards, no outline.
+ * ⚠️ THE WRAPPER IS A PLAIN BLOCK — no padding, border or overflow — so the cards' own margins collapse
+ * through it exactly as before and nothing on the sheet moves. The line sits in the gap around it.
+ */
+function sessionDetailHtml(cards, why) {
+  return cards ? '<div class="sd-detail">' + cards + why + '<span class="sd-lights" aria-hidden="true"></span></div>' : why;
 }
 /** One line describing the work, so a collapsed stage still says what it is. */
 /** The step that IS the work in a main set without repetitions: the longest. One definition (mainSubtitle, B10). */
@@ -16377,7 +16437,7 @@ function sessionSheetHtml(sess, week) {
     .reduce((a, st) => a + (st.durationSeconds || 0), 0)) / 60) : 0;
   if (wuMin > 0) chips.push('<span class="chip">incl. ' + wuMin + "′ warm-up</span>");
   if (sess.targetRpe) chips.push('<span class="chip rpe">RPE ' + sess.targetRpe.min + "–" + sess.targetRpe.max + "</span>");
-  let body;
+  let body, cards = "";
   if (sess.exercises && sess.exercises.length) {
     body = '<div class="ex-list">' + sess.exercises.map((e) => exerciseBlock(sess.id, sheetSessionIso(), e)).join("") + '</div>';
   } else {
@@ -16385,8 +16445,11 @@ function sessionSheetHtml(sess, week) {
     // one-line warm-up step is dropped from this list rather than printed above it saying a shorter
     // version of the same thing. The STEP itself is untouched — the live runtime, the watch and the
     // timings all still run from it; this only stops the brief saying it twice.
-    // ⚠️ STAGED, NOT A FLAT LIST. See sessionStages.
-    body = sessionStages(sess, sc);
+    // ⚠️ STAGED, NOT A FLAT LIST. See sessionStages. Its cards go inside the outline with the Why row
+    // (sessionDetailHtml); its quiet no-warm-up sentence, if any, stays above it.
+    const st = sessionStages(sess, sc);
+    body = st.lead;
+    cards = st.cards;
   }
   // Reschedule row — pick any day; a run already there swaps with this one.
   const cur = effDay(sess);
@@ -16442,7 +16505,7 @@ function sessionSheetHtml(sess, week) {
     // and then, if they scroll far enough, the reason.
     heatBlockHtml(sess) +
     body +
-    whyThisSession(sess) +
+    sessionDetailHtml(cards, whyThisSession(sess)) +
     fuelHtml(sess) +
     moveBlock +
     xwRowHtml(sess, week) +
@@ -16552,6 +16615,13 @@ function openSessionSheet(sess, week) {
   ensureSheet();
   SHEET_CTX = { sess, week: week || state.planWeek || 1 };
   $("sheetBody").innerHTML = sessionSheetHtml(sess, SHEET_CTX.week);
+  // ⚠️ THE OUTLINE'S LIGHTS PLAY ON OPENING, AND ONLY HERE (2026-11-30). The body was just written, so the
+  // node is new and its animation starts from the beginning every time a sheet opens. The in-place
+  // redraws (reopenSessionSheet after a picker's Back or Expand with Alfie, the heat card's clear) do not
+  // add the class: replaying the lights while the runner reads something else on the sheet would pull
+  // their eye away from it. A class on a fresh node, not a listener, so nothing stacks.
+  const detail = document.querySelector("#sheetBody .sd-detail");
+  if (detail) detail.classList.add("play");
   wireSheet();
   $("sheetOv").classList.add("on");
   maybeTour("session");

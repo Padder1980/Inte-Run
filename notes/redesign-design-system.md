@@ -541,3 +541,38 @@ library.", "That video could not be read.").
 - Checked in the in-app browser at phone size, light and dark, in the order that hid it (a toast before the first sheet):
   "That must be an https:// address." shows over the open Strava sheet. Toasts now also show over the welcome-back
   screen; none fires during a normal launch (no `#appToast` existed at boot in any run).
+
+## The session sheet's travelling outline (owner's ask, 2026-11-30)
+
+He wanted the session detail on a session's sheet to catch the eye on opening: "a pulsing line that travels around that
+section, in the app's two secondary colours, blue and red". Built web-only.
+
+- **What it wraps.** `sessionStages()` now returns `{ lead, cards }`. `sessionDetailHtml(cards, why)` puts the step cards
+  and the Why row in one `.sd-detail`; the easy run's quiet "no warm-up needed" sentence is the `lead` and stays ABOVE the
+  frame (a sentence inside it sat 4px from the line). A lone Why row and the strength exercise list (rows, not cards, with
+  text to the edge) get no frame. `sessionSheetHtml` composes `body + sessionDetailHtml(cards, whyThisSession(sess))` where
+  the cards and Why row always were.
+- **Three layers, all absolute, 4px outside the cards** (`inset: calc(-1 * var(--s1))`, radius `--r-card + --s1`, so the
+  corners stay concentric; no taps): `::before` the quiet line (a 135deg gradient `--steady` → `--eff-hard`, 0.5),
+  `::after` the two crisp lights (a conic gradient turned by the registered `@property --sdo`), and an empty
+  `<span class="sd-lights">` LAST in the block carrying their glow. ⚠️ **A blur has to sit on the PARENT of the masked
+  ring** — on the ring itself the mask runs after the filter and cuts the glow away (the older `.start-btn::before`
+  `drop-shadow` has this problem). The glow is `z-index: -1` inside the block's own stacking context (`isolation:
+  isolate`), so it shows only in the gaps and never over a card.
+- ⚠️ **Nothing moves, measured:** with and without the wrapper every card, the Why row and "Move to another day" sat at the
+  same place on an interval session, easy + strides, a tempo with a briefing card and a long run with a fuelling card.
+  `isolation` makes a stacking context, not a block formatting context, so the cards' margins still collapse through it.
+- **How long:** 2.6s a lap, three laps, a gentle 1 → 0.7 pulse, then the lights fade and the line comes up from 0.16 to 0.5
+  (about 8 seconds). Not for ever: a light still circling while the runner reads competes with the words. No `infinite`.
+- **When:** `openSessionSheet` adds `.play` to the node it has just written, so every opening starts from the beginning;
+  the in-place redraws (`reopenSessionSheet` after a picker's Back or Expand with Alfie, the heat card's clear) do not, so
+  the lights never replay while the runner reads something else. A class on a fresh node, no listener.
+- **Reduced motion:** every animation is `none`, and the still two-colour line at full strength is the whole effect.
+- **Seeing it:** the in-app pane reported the page `hidden`, so its screenshots were stale; headless Chrome over CDP took
+  them (light, dark, reduced motion), with the animations paused at fixed times via `getAnimations()` + `currentTime`.
+- **Guard: `test/session-outline.test.ts`** — the real `sessionStages` / `sessionDetailHtml` / `whyThisSession` lifted
+  (dependencies derived) over real plan sessions and the engine's own `buildWarmup`; the composition and the one `play`
+  starter; the outline's colour vars are exactly `--steady` and `--eff-hard` and declared in all four theme blocks; every
+  animated outline rule is stopped under reduced motion; the wrapper sets only `position` and `isolation`. Re-broken six
+  ways (Why row outside, an undeclared red, no reduced-motion rule, lights never started, a margin on the wrapper,
+  `--eff-hard` missing from the dark `data-theme` block): each caught with its own message.

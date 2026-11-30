@@ -11,7 +11,8 @@
  *  2. Only opening a sheet starts the lights; the in-place redraws do not replay them.
  *  3. Every colour the outline paints with is the app's blue (--steady) or red (--eff-hard), and each is declared
  *     in all FOUR theme blocks (an undeclared var() voids the whole declaration, silently).
- *  4. Reduced motion stops every animation the outline has, and none of them runs for ever.
+ *  4. Reduced motion stops every animation the outline has, and none of them runs for ever. (Its moving light is drawn
+ *     by script — mlineDraw, kind "detail" — and is held by test/moving-lines.test.ts: one light, a steady pace.)
  *  5. Nothing on the sheet moves: the wrapper adds no box of its own, and the line sits outside the cards.
  *
  * Run `node web/app.ts` first: this reads web/app.html.
@@ -145,7 +146,9 @@ test("the outline wraps every step card and the Why row — and the quiet no-war
   assert.ok(count(o!.inside, 'class="sd-stage"') >= 2, "the fixture reached fewer than two stage cards");
   assert.ok(o!.inside.includes('class="sd-why"'), "the Why row is outside the outline");
   assert.ok(!o!.before.includes("sd-why") && !o!.after.includes("sd-why"), "a second Why row escaped the outline");
-  assert.match(o!.inside, /<span class="sd-lights" aria-hidden="true"><\/span>$/, "the glow layer is not the outline's last child");
+  // The block is the cards and the Why row and nothing else: the light's SVGs are added by the script, not the markup.
+  assert.match(o!.inside, /<\/details>$/, "something follows the Why row inside the outline");
+  assert.ok(!/<svg|<span class="sd-/.test(o!.inside.replace(/<details class="sd-(stage|why)"[\s\S]*?<\/details>/g, "")), "the outline's markup carries more than the cards and the Why row");
   assert.ok(o!.inside.indexOf('class="sd-why"') > o!.inside.lastIndexOf('class="sd-stage"'), "the Why row is no longer below the steps");
   checked++;
 
@@ -223,7 +226,7 @@ const decls = (r: Rule) => r.body.split(";").map((d) => d.trim()).filter(Boolean
 });
 
 test("its colours are the app's blue and red, each declared in all four theme blocks", () => {
-  assert.ok(OURS.length >= 6, "only " + OURS.length + " outline rules found — the stylesheet parse is not reaching them");
+  assert.ok(OURS.length >= 4, "only " + OURS.length + " outline rules found — the stylesheet parse is not reaching them");
   const colour = new Set<string>(), other = new Set<string>();
   for (const r of OURS) {
     for (const [prop, val] of decls(r)) {
@@ -265,7 +268,7 @@ test("its colours are the app's blue and red, each declared in all four theme bl
 
 test("reduced motion stops every animation of the outline, and none of them runs for ever", () => {
   const animated = OURS.filter((r) => !r.at.length && decls(r).some(([k]) => k === "animation"));
-  assert.ok(animated.length >= 3, "the outline's animations were not found (" + animated.length + ")");
+  assert.ok(animated.length >= 1, "the outline's still line no longer fades up (" + animated.length + ")");
   const still = OURS.filter((r) => r.at.some((a) => /prefers-reduced-motion:\s*reduce/.test(a)) && /animation:\s*none/.test(r.body))
     .flatMap((r) => r.sel.split(",").map((s) => s.trim()));
   for (const r of animated) {
@@ -297,6 +300,6 @@ test("nothing on the sheet moves: the wrapper adds no box, and every layer sits 
     assert.match(r.body, /inset:\s*calc\(-1 \* var\(--s1\)\)/, r.sel + " is not drawn outside the cards");
     assert.match(r.body, /border-radius:\s*calc\(var\(--r-card\) \+ var\(--s1\)\)/, r.sel + "'s corners are not concentric with the cards'");
     assert.match(r.body, /pointer-events:\s*none/, r.sel + " can swallow a tap meant for a card");
-    for (const s of ["::before", "::after", ".sd-lights"]) assert.ok(r.sel.includes(s), r.sel + " does not cover " + s);
+    assert.ok(r.sel.includes("::before"), r.sel + " is not the still line");
   }
 });

@@ -754,3 +754,17 @@ Found 6 October 2026 (Road Map `pc-tempowalk`).
   easy, long or recovery, so walking breaks in a threshold session never read as a beginner's run-walk.
 - The "Understanding your sessions" guide (`parseGuide`) says "2 minutes of walking" for a "/ 2′ walk" break.
 - The voice coach half is in notes/voice-coach.md (the `jog` mark on a catalogue line, `COACH.walkBreaks`).
+
+## The session sheet's duration chip counts distance-set steps (owner, 2026-11-30)
+
+"3.5 km easy + strides" said **8′** on its sheet while its own Main set card said 30 min. The chip summed `durationSeconds`
+over the steps Start runs, and a distance-set step has none, so the 3.1 km counted as nothing. It now measures through
+`sessionStepSecs(sess)` (every step through `stepSecs`, which times a distance step at the middle of its pace band — the
+stage cards' and the engine's own measure). Sessions with a generated warm-up and km reps were wrong too (measured:
+"4 × 2 km at goal race pace" 33′ → 77′ incl. warm-up). Guard: `test/session-duration-chip.test.ts`, swept over four
+runners' real plans (the chip within a minute of `estimatedDurationSeconds` where no warm-up is added; a distance step's
+time is in it). Re-broken: "5.2 km easy + strides — the chip says 8′ but the engine plans 41′".
+⚠️ **NOT FIXED, the same sum elsewhere:** `withGeneratedWarmup` still sets the LIVE screen's `estimatedDurationSeconds` from
+`durationSeconds` alone, so a session with a generated warm-up and km reps plans far short on the live screen (measured on
+an example plan: 33′ for the 77′ "4 × 2 km", 56′ for the 87′ "5 × 1 km"). Left for its own change: it moves what the live
+screen, and possibly the end-of-session warning, counts down to. Road Map step `pc-live-clock-km`.

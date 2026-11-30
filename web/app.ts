@@ -135,7 +135,7 @@ try{if(location.protocol==='interun:'){var v=document.querySelector('meta[name=v
   color-scheme: light dark;
   --bg: #eef1f1; --surface: #ffffff; --surface-2: #f6f8f8; --line: #dbe1e0;
   --ink: #14201b; --ink-soft: #4c5b55; --ink-faint: #63706a;
-  --accent: #0c7b70; --accent-ink: #ffffff;
+  --accent: #0c7b70; --accent-ink: #ffffff; --accent-bright: #17c29d;
   /* ⚠️ THE BRAND MARK AND THE SIGNAL GREENS ARE THEME-INDEPENDENT, WHICH IS WHY THEY ARE HERE ONLY.
      This file's own warning is that FOUR places define the colour tokens and a change applied to three
      leaves the fourth stale — but that is about tokens whose VALUE differs by theme. These do not: the
@@ -171,7 +171,7 @@ try{if(location.protocol==='interun:'){var v=document.querySelector('meta[name=v
   :root {
     --bg: #06110e; --surface: #10201b; --surface-2: #142822; --line: #263d36;
     --ink: #f4f8f6; --ink-soft: #aab8b2; --ink-faint: #8a9a92;
-    --accent: #32c8b2; --accent-ink: #06231f;
+    --accent: #32c8b2; --accent-ink: #06231f; --accent-bright: #4feccf;
     --base: #3ab0c4; --build: #74bd52; --peak: #eb9748; --taper: #9184e0;
     --ready: #6bbf46; --steady: #3ab0c4; --ease: #eb9748; --rest: #e8765c;
     --brass: #d6ae67; --brass-tint: #2a2318; --brass-sheen:rgba(255,255,255,.10); --brass-shade:rgba(0,0,0,.34);
@@ -182,8 +182,8 @@ try{if(location.protocol==='interun:'){var v=document.querySelector('meta[name=v
     --splash-glow: rgba(22,183,164,.38);
   }
 }
-:root[data-theme="light"] { color-scheme: light; --bg:#eef1f1; --surface:#fff; --surface-2:#f6f8f8; --line:#dbe1e0; --ink:#14201b; --ink-soft:#4c5b55; --ink-faint:#63706a; --accent:#0c7b70; --accent-ink:#fff; --base:#2b9eb3; --build:#5fa83c; --peak:#e0863a; --taper:#7a6fd0; --ready:#4b9e2f; --steady:#2b9eb3; --ease:#d98a2a; --rest:#c0442e; --brass:#856222; --brass-tint:#f3ead8; --brass-sheen:rgba(255,255,255,.72); --brass-shade:rgba(0,0,0,.04); --eff-easy:#3fa47a; --eff-moderate:#d99a2b; --eff-hard:#d65b36; --eff-none:#9aa8a1; --hz1:#7f8c99; --hz2:#3d7fd6; --hz3:#2fa96b; --hz4:#e2952f; --hz5:#d6493c; --shadow:0 1px 2px rgba(20,32,27,.05),0 6px 18px rgba(20,32,27,.06);  --splash-bg: radial-gradient(125% 90% at 50% 0%, #eef1f1 0%, #e4edeb 52%, #d6e3e0 100%); --splash-ink:#14201b; --splash-soft:#5b6b64; --splash-brand:#0e8c7f; --splash-glow:rgba(14,140,127,.22); }
-:root[data-theme="dark"] { color-scheme: dark; --bg:#06110e; --surface:#10201b; --surface-2:#142822; --line:#263d36; --ink:#f4f8f6; --ink-soft:#aab8b2; --ink-faint:#8a9a92; --accent:#32c8b2; --accent-ink:#06231f; --base:#3ab0c4; --build:#74bd52; --peak:#eb9748; --taper:#9184e0; --ready:#6bbf46; --steady:#3ab0c4; --ease:#eb9748; --rest:#e8765c; --brass:#d6ae67; --brass-tint:#2a2318; --brass-sheen:rgba(255,255,255,.10); --brass-shade:rgba(0,0,0,.34); --eff-easy:#4cb98a; --eff-moderate:#e6ac3e; --eff-hard:#e56f49; --eff-none:#6f7d76; --hz1:#8b98a5; --hz2:#5296e8; --hz3:#43c184; --hz4:#efab48; --hz5:#e8604f; --shadow:0 1px 2px rgba(0,0,0,.3),0 8px 22px rgba(0,0,0,.4);  --splash-bg: radial-gradient(125% 90% at 50% 0%, #06110e 0%, #0c2b28 12%, #06110f 56%, #000 100%); --splash-ink:#ffffff; --splash-soft:#9aa3a0; --splash-brand:#16b7a4; --splash-glow:rgba(22,183,164,.38); }
+:root[data-theme="light"] { color-scheme: light; --bg:#eef1f1; --surface:#fff; --surface-2:#f6f8f8; --line:#dbe1e0; --ink:#14201b; --ink-soft:#4c5b55; --ink-faint:#63706a; --accent:#0c7b70; --accent-ink:#fff; --accent-bright:#17c29d; --base:#2b9eb3; --build:#5fa83c; --peak:#e0863a; --taper:#7a6fd0; --ready:#4b9e2f; --steady:#2b9eb3; --ease:#d98a2a; --rest:#c0442e; --brass:#856222; --brass-tint:#f3ead8; --brass-sheen:rgba(255,255,255,.72); --brass-shade:rgba(0,0,0,.04); --eff-easy:#3fa47a; --eff-moderate:#d99a2b; --eff-hard:#d65b36; --eff-none:#9aa8a1; --hz1:#7f8c99; --hz2:#3d7fd6; --hz3:#2fa96b; --hz4:#e2952f; --hz5:#d6493c; --shadow:0 1px 2px rgba(20,32,27,.05),0 6px 18px rgba(20,32,27,.06);  --splash-bg: radial-gradient(125% 90% at 50% 0%, #eef1f1 0%, #e4edeb 52%, #d6e3e0 100%); --splash-ink:#14201b; --splash-soft:#5b6b64; --splash-brand:#0e8c7f; --splash-glow:rgba(14,140,127,.22); }
+:root[data-theme="dark"] { color-scheme: dark; --bg:#06110e; --surface:#10201b; --surface-2:#142822; --line:#263d36; --ink:#f4f8f6; --ink-soft:#aab8b2; --ink-faint:#8a9a92; --accent:#32c8b2; --accent-ink:#06231f; --accent-bright:#4feccf; --base:#3ab0c4; --build:#74bd52; --peak:#eb9748; --taper:#9184e0; --ready:#6bbf46; --steady:#3ab0c4; --ease:#eb9748; --rest:#e8765c; --brass:#d6ae67; --brass-tint:#2a2318; --brass-sheen:rgba(255,255,255,.10); --brass-shade:rgba(0,0,0,.34); --eff-easy:#4cb98a; --eff-moderate:#e6ac3e; --eff-hard:#e56f49; --eff-none:#6f7d76; --hz1:#8b98a5; --hz2:#5296e8; --hz3:#43c184; --hz4:#efab48; --hz5:#e8604f; --shadow:0 1px 2px rgba(0,0,0,.3),0 8px 22px rgba(0,0,0,.4);  --splash-bg: radial-gradient(125% 90% at 50% 0%, #06110e 0%, #0c2b28 12%, #06110f 56%, #000 100%); --splash-ink:#ffffff; --splash-soft:#9aa3a0; --splash-brand:#16b7a4; --splash-glow:rgba(22,183,164,.38); }
 * { box-sizing: border-box; }
 /* The app shell owns the viewport; the document itself must never scroll.
    ⚠️ Without this the page was the scroller, not #view, and two consequences followed: an iOS
@@ -539,19 +539,21 @@ h2.sec:first-child { margin-top: 4px; }
 .hw-go { font-size: 12.5px; font-weight: 650; opacity: .95; margin-top: 14px; display: flex; align-items: center; gap: 4px; }
 .hw-go span { font-size: 16px; }
 .hw-glow { position: absolute; right: -46px; top: -46px; width: 170px; height: 170px; border-radius: 50%; background: radial-gradient(circle, rgba(255,255,255,.26), transparent 68%); pointer-events: none; }
-/* Start session — premium CTA with a "marching" gradient outline (accent ⇄ white flowing round) */
-@property --ma { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
+/* Start session (Today's View session) keeps its room above; its moving line is the shared one below. */
 .start-btn { position: relative; margin-top: 26px; isolation: isolate; }
-.start-btn::before {
-  content: ""; position: absolute; inset: -3px; border-radius: 17px; padding: 3px; z-index: -1; pointer-events: none;
-  background: conic-gradient(from var(--ma), var(--accent) 0deg, #ffffff 60deg, color-mix(in srgb, var(--accent) 45%, #fff) 120deg, var(--accent) 180deg, #ffffff 240deg, color-mix(in srgb, var(--accent) 45%, #fff) 300deg, var(--accent) 360deg);
-  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor;
-  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); mask-composite: exclude;
-  filter: drop-shadow(0 0 6px color-mix(in srgb, var(--accent) 55%, transparent));
-  animation: maSpin 2.8s linear infinite;
-}
-@keyframes maSpin { to { --ma: 360deg; } }
-@media (prefers-reduced-motion: reduce) { .start-btn::before { animation: none; } }
+/* THE MOVING LINE (owner, 2026-11-30): round the green action buttons, this week and today, and round a session's steps
+   when its sheet opens. It is DRAWN BY SCRIPT (the mline* functions, near the launch wiring), as an SVG outline just
+   outside the element with its light sliding along at a steady pace; these rules only place it.
+   ⚠️ NOTHING MOVES: the SVG is absolute (its box set inline from the element's own size), takes no taps, and paints
+   only in the gap outside the element; its own layer (will-change), so a frame repaints the line, not the page.
+   ⚠️ Its position, width and height are INLINE, so .primary svg / .ui-hero-act svg (an icon's 18px) cannot shrink it. */
+/* isolation: each is its own stacking context, so its line's glow (z-index -1) sits behind its words but in front of the
+   card it stands on — without it, the glow fell behind the card's own background and could not be seen. */
+.primary, .ui-bar-btn, .ui-hero-act, .act-pair > .ap-yes, .guide-next, .fit-banner .fb-yes, .wk-sum.cur, .wk-open.cur, .weekstrip .d.today { position: relative; isolation: isolate; }
+svg.mline { position: absolute; overflow: visible; pointer-events: none; will-change: transform; }
+/* Every line's glow: the same light, wider and blurred, behind the element's content (its own stacking context). */
+svg.mline.glow { z-index: -1; filter: blur(5px); }
+@media (prefers-reduced-motion: reduce) { svg.mline { display: none; } }
 /* Today's two summary squares */
 .tsq-row { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s3); margin-top: var(--s5); }
 .tsq { position: relative; text-align: left; background: linear-gradient(180deg, var(--surface) 0%, var(--surface-2) 100%); border: 1px solid var(--line); border-radius: 18px; padding: 15px 15px 16px; cursor: pointer; font: inherit; color: inherit; box-shadow: var(--shadow); transition: transform .12s ease, box-shadow .12s ease; }
@@ -1288,8 +1290,8 @@ html.kbup .sheet-ov { padding-bottom: var(--kbh, 0px); }
 /* =========================================================
    TODAY — premium visual refinement (design collab)
    Scoped to the Today screen via #view:has(.hero-wk); token-driven
-   so light and dark both adapt. Keeps the marching-ants start button
-   (base .start-btn::before still supplies content/animation).
+   so light and dark both adapt. The start button's moving line is the shared
+   one (THE MOVING LINE, beside .start-btn); only its corner is set here.
    ========================================================= */
 #view:has(.hero-wk) {
   --today-tint: color-mix(in srgb, var(--accent) 8%, var(--surface));
@@ -1374,14 +1376,6 @@ html.kbup .sheet-ov { padding-bottom: var(--kbh, 0px); }
   box-shadow: 0 10px 24px -15px color-mix(in srgb, var(--accent) 85%, transparent),
     inset 0 1px 0 color-mix(in srgb, var(--accent-ink) 24%, transparent);
   font-size: 15px; font-weight: 740;
-}
-#view:has(.hero-wk) .start-btn::before {
-  inset: -3px; border-radius: 19px;
-  background: conic-gradient(from var(--ma),
-    var(--accent) 0deg, color-mix(in srgb, var(--accent-ink) 82%, var(--accent)) 60deg,
-    var(--accent) 120deg, color-mix(in srgb, var(--accent-ink) 82%, var(--accent)) 180deg,
-    var(--accent) 240deg, color-mix(in srgb, var(--accent-ink) 82%, var(--accent)) 300deg, var(--accent) 360deg);
-  filter: drop-shadow(0 0 5px color-mix(in srgb, var(--accent) 48%, transparent));
 }
 #view:has(.hero-wk) .tsq-row { gap: 10px; margin-top: 18px; }
 #view:has(.hero-wk) .tsq {
@@ -2750,44 +2744,27 @@ select:focus-visible, textarea:focus-visible { outline: 2px solid var(--accent);
 .sd-whyq { flex: 1; font-size: var(--t-body); font-weight: 600; color: var(--ink); }
 .sd-whya { font-size: var(--t-meta); color: var(--ink-soft); text-align: right; }
 .sd-whyb { padding: 0 var(--s4) var(--s4); font-size: var(--t-body); line-height: 1.55; color: var(--ink-soft); }
-/* THE SESSION DETAIL'S OUTLINE (owner, 2026-11-30): the step cards and the Why row, framed by a thin line in the
-   app's two secondary colours, the warm-up badge's blue (--steady) and the hard-effort red (--eff-hard). When the
-   sheet opens (.play, added by openSessionSheet only) a blue and a red light, each with a soft glow, run round
-   that line three times, breathing gently, then fade, and the quiet line comes up to stay. Eight seconds, not for
-   ever: it is there to catch the eye on opening, and a light still circling while the runner reads would compete
-   with the words.
-   Three layers: ::before is the quiet line (faint while the lights run, so they stand out against it); ::after
-   is the two lights, crisp; .sd-lights (an empty span, last in the block) is the same two lights wider and
-   blurred, BEHIND the cards (z-index -1 inside the block's own stacking context), so the glow shows only in the
-   gaps. A blur has to sit on the parent of the masked ring: on the ring itself the mask would cut it away.
-   ⚠️ NOTHING MOVES. The wrapper has no padding, border or overflow (isolation makes a stacking context, not a
-   new block formatting context), so the cards' margins collapse through it as before; every layer is absolute,
-   sits 4px OUTSIDE the cards in the gap around them (no card is covered), takes no taps, and the radius is the
-   card's plus that gap, so the corners stay concentric.
-   ⚠️ --sdo IS REGISTERED (@property) so the browser can animate the angle; an unregistered one would jump.
-   ⚠️ Reduced motion: nothing starts, and the still two-colour line at full strength is the whole effect. */
-@property --sdo { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
+/* THE SESSION DETAIL'S OUTLINE (owner, 2026-11-30): the step cards and the Why row, framed by a thin line that runs from
+   the warm-up badge's blue (--steady) to the hard-effort red (--eff-hard). When the sheet opens (.play, added by
+   openSessionSheet only) ONE light runs round it three times at a steady pace — blue at its head melting into red
+   behind, with a soft glow — then fades, and this quiet line comes up to stay. The light is the script's (mlineDraw,
+   kind "detail"); this rule is the still line. Eight seconds, not for ever: a light still circling while the runner
+   reads would compete with the words.
+   ⚠️ NOTHING MOVES. The wrapper has no padding, border or overflow (isolation makes a stacking context, not a new block
+   formatting context), so the cards' margins collapse through it as before; the line sits 4px OUTSIDE the cards in the
+   gap around them, takes no taps, and its corner is the card's plus that gap, so the corners stay concentric.
+   ⚠️ Reduced motion: no light, and this still two-colour line at full strength is the whole effect.
+   ⚠️ The line blends the long way round the colour wheel (blue, violet, pink, red), as the light does; the plain
+   gradient before it is the fallback for a browser that cannot (an sRGB blend is a grey-brown in the middle). */
 .sd-detail { position: relative; isolation: isolate; }
-.sd-detail::before, .sd-detail::after { content: ""; }
-.sd-detail::before, .sd-detail::after, .sd-lights { position: absolute; inset: calc(-1 * var(--s1)); border-radius: calc(var(--r-card) + var(--s1)); pointer-events: none; }
-.sd-detail::before, .sd-detail::after, .sd-lights::before {
+.sd-detail::before { content: ""; position: absolute; inset: calc(-1 * var(--s1)); border-radius: calc(var(--r-card) + var(--s1)); pointer-events: none;
   -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor;
   mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); mask-composite: exclude;
-}
-.sd-detail::before { padding: 1.5px; background: linear-gradient(135deg, var(--steady) 10%, var(--eff-hard) 90%); opacity: .5; }
-.sd-detail::after { padding: 2px; opacity: 0;
-  background: conic-gradient(from var(--sdo), transparent .07turn, var(--steady) .2turn, transparent .212turn, transparent .57turn, var(--eff-hard) .7turn, transparent .712turn); }
-.sd-lights { z-index: -1; filter: blur(5px); opacity: 0; }
-.sd-lights::before { content: ""; position: absolute; inset: 0; border-radius: inherit; padding: 6px; opacity: .75;
-  background: conic-gradient(from var(--sdo), transparent .1turn, var(--steady) .2turn, transparent .222turn, transparent .6turn, var(--eff-hard) .7turn, transparent .722turn); }
+  padding: 1.5px; background: linear-gradient(135deg, var(--steady) 10%, var(--eff-hard) 90%);
+  background: linear-gradient(135deg in oklch longer hue, var(--steady) 10%, var(--eff-hard) 90%); opacity: .5; }
 .sd-detail.play::before { animation: sdoRest 7.8s ease-in-out both; }
-.sd-detail.play::after { animation: sdoSpin 2.6s linear 3, sdoGlow 7.8s ease-in-out forwards; }
-.sd-detail.play .sd-lights { animation: sdoGlow 7.8s ease-in-out forwards; }
-.sd-detail.play .sd-lights::before { animation: sdoSpin 2.6s linear 3; }
-@keyframes sdoSpin { to { --sdo: 360deg; } }
-@keyframes sdoGlow { 0% { opacity: 0; } 8% { opacity: 1; } 25% { opacity: .7; } 42% { opacity: 1; } 58% { opacity: .7; } 75% { opacity: 1; } 100% { opacity: 0; } }
 @keyframes sdoRest { 0%, 70% { opacity: .16; } 100% { opacity: .5; } }
-@media (prefers-reduced-motion: reduce) { .sd-detail.play::before, .sd-detail.play::after, .sd-detail.play .sd-lights, .sd-detail.play .sd-lights::before { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .sd-detail.play::before { animation: none; } }
 .sd-sh { min-width: 0; flex: 1; }
 .sd-shn { display: block; font-size: var(--t-card); font-weight: 700; color: var(--ink); }
 .sd-shs { display: block; font-size: var(--t-meta); color: var(--ink-faint); margin-top: 1px; }
@@ -16088,17 +16065,16 @@ function sessionStages(sess, sc) {
 }
 /**
  * THE SESSION DETAIL'S OUTLINE (owner, 2026-11-30): "catch the runner's eye when the sheet opens". The
- * step cards and the Why row sit inside one .sd-detail, whose two pseudo-elements draw the line round
- * them: a quiet blue-to-red line that stays, and a blue and a red light that travel round it a few times
- * when the sheet opens, then fade (the CSS beside .sd-detail). The empty .sd-lights span, LAST so no
- * :first-child rule can land on it, carries the lights' glow; it is hidden from screen readers.
+ * step cards and the Why row sit inside one .sd-detail: its ::before is a quiet blue-to-red line that stays, and when
+ * the sheet opens one light, blue melting into red, runs round it three times at a steady pace and fades (mlineDraw,
+ * kind "detail", which adds its own SVGs as the block's last children, hidden from screen readers).
  * ⚠️ ONLY ROUND CARDS. The strength list is rows, not cards, and its text runs to the block's edge, so a
  * line 4 px outside it would crowd the words: no cards, no outline.
  * ⚠️ THE WRAPPER IS A PLAIN BLOCK — no padding, border or overflow — so the cards' own margins collapse
  * through it exactly as before and nothing on the sheet moves. The line sits in the gap around it.
  */
 function sessionDetailHtml(cards, why) {
-  return cards ? '<div class="sd-detail">' + cards + why + '<span class="sd-lights" aria-hidden="true"></span></div>' : why;
+  return cards ? '<div class="sd-detail">' + cards + why + '</div>' : why;
 }
 /** One line describing the work, so a collapsed stage still says what it is. */
 /** The step that IS the work in a main set without repetitions: the longest. One definition (mainSubtitle, B10). */
@@ -16422,7 +16398,7 @@ function sessionSheetHtml(sess, week) {
   // block to whole minutes while the step is 75 s per stride. There is one answer now, and it comes
   // from the steps themselves.
   const live = wu ? withGeneratedWarmup(sess) : sess;
-  const liveSec = (live.steps || []).reduce((a, st) => a + (st.durationSeconds || 0), 0);
+  const liveSec = sessionStepSecs(live);
   const ownWu = (sess.steps || []).filter((st) => st.kind === "warmup")
     .reduce((a, st) => a + (st.durationSeconds || 0), 0) / 60;
   const dur = liveSec ? Math.round(liveSec / 60) : Math.round(sess.estimatedDurationSeconds / 60);
@@ -16615,11 +16591,11 @@ function openSessionSheet(sess, week) {
   ensureSheet();
   SHEET_CTX = { sess, week: week || state.planWeek || 1 };
   $("sheetBody").innerHTML = sessionSheetHtml(sess, SHEET_CTX.week);
-  // ⚠️ THE OUTLINE'S LIGHTS PLAY ON OPENING, AND ONLY HERE (2026-11-30). The body was just written, so the
-  // node is new and its animation starts from the beginning every time a sheet opens. The in-place
-  // redraws (reopenSessionSheet after a picker's Back or Expand with Alfie, the heat card's clear) do not
-  // add the class: replaying the lights while the runner reads something else on the sheet would pull
-  // their eye away from it. A class on a fresh node, not a listener, so nothing stacks.
+  // ⚠️ THE OUTLINE'S LIGHT PLAYS ON OPENING, AND ONLY HERE (2026-11-30). The body was just written, so the
+  // node is new; .play is what the moving-line script (mlineDraw, kind "detail") looks for, and it starts the
+  // light from the beginning. The in-place redraws (reopenSessionSheet after a picker's Back or Expand with
+  // Alfie, the heat card's clear) do not add the class: replaying the light while the runner reads something
+  // else on the sheet would pull their eye away from it. A class on a fresh node, not a listener.
   const detail = document.querySelector("#sheetBody .sd-detail");
   if (detail) detail.classList.add("play");
   wireSheet();
@@ -16825,6 +16801,16 @@ function stepSecs(st) {
   if (st.durationSeconds) return st.durationSeconds;
   if (st.distanceMeters && st.targetPaceSecPerKm) return Math.round(st.distanceMeters / 1000 * (st.targetPaceSecPerKm.minSecPerKm + st.targetPaceSecPerKm.maxSecPerKm) / 2);
   return 0;
+}
+/**
+ * A session's length in seconds, step by step — what the session sheet's duration chip says (owner, 2026-11-30).
+ * ⚠️ EVERY STEP THROUGH stepSecs, NEVER durationSeconds ALONE. A step set by DISTANCE has no durationSeconds (the
+ * runtime ends it on the kilometres), so summing durationSeconds counted "3.1 km easy" as nothing: "3.5 km easy +
+ * strides" said 8′ on its chip — the strides alone — while its own Main set card, measured with stepSecs, said 30 min.
+ * stepSecs times a distance step at the middle of its own pace band, as the stage cards and the engine's estimate do.
+ */
+function sessionStepSecs(sess) {
+  return ((sess && sess.steps) || []).reduce((a, st) => a + stepSecs(st), 0);
 }
 // Whether the builder shapes this pick by rep count (interval-style quality with real rep steps) or
 // by duration (everything else, incl. steady-only quality variants like a continuous tempo).
@@ -19541,7 +19527,9 @@ function weekList() {
   // shape of the block and every week reads as a one-line summary.
   return pausedWeekRow() + PLAN.weeks.slice(firstShownWeek()).map((w) =>
     w.index === state.planWeek
-      ? '<div class="card wk-open' + (weekAdjust(w) ? " adj" : "") + '">' + weekDetail() + '</div>'
+      // The current week carries "cur" open as well as closed (weekSummaryRow's own test), so its moving line stays
+      // with it when it is the week laid out in full (owner, 2026-11-30).
+      ? '<div class="card wk-open' + (weekAdjust(w) ? " adj" : "") + (TODAY_IN_PLAN && w.index === curWeekNo() ? " cur" : "") + '">' + weekDetail() + '</div>'
       : weekSummaryRow(w, w.index === raceIdx, legs)).join("");
 }
 /** One place that changes the selected week, so the chart and the list can never disagree. */
@@ -49147,6 +49135,211 @@ function syncThemeColor() {
   m.removeAttribute('media');
   m.setAttribute('content', bg);
 }
+/* ---- THE MOVING LINE: one steady pace (owner, 2026-11-30) -------------------------------------------------------
+ * "a moving line that circulates the buttons ... using the primary colours", round this week and today, and round a
+ * session's steps when its sheet opens — then, the same day: "moving at a consistent pace", and for the session
+ * outline "one moving line" whose "blue and red colours merge into each other as a gradient".
+ * ⚠️ WHY SVG AND NOT A ROTATING GRADIENT. The first build turned a conic gradient, which sweeps a constant ANGLE: on a
+ * rectangle the light rushed along the far edges and crawled round the near ones, and its length stretched with them.
+ * Here the line is an SVG outline just outside the element, and the light is a run of short dashes sliding along it at a
+ * fixed number of pixels a second — the same pace on every edge and corner, the same length everywhere.
+ * ⚠️ DRAWN BY OBSERVERS STARTED ONCE AT LAUNCH, never from wire(): render() rebuilds #view and the sheets rewrite their
+ * bodies, so a MutationObserver finds each new element that should wear a line and a ResizeObserver draws it at its size
+ * (and again when it changes size: a stage opening on the session sheet). Nothing is added per render, so nothing stacks.
+ * ⚠️ ONE CLOCK: a green light starts at the document's time 0, so a redraw that rebuilds a button carries on where its
+ * light was. The session outline starts when its sheet opens (.play, openSessionSheet only) and runs three laps.
+ * ⚠️ Reduced motion: no line is drawn at all (the outline keeps its still two-colour line, which is CSS). */
+/** The pace of every green light, px a second, and the shortest lap (today's small day would otherwise race round). */
+const MLINE_SPEED = 120, MLINE_MIN_LAP = 3500;
+/** The session outline: three laps of 2.6 s when its sheet opens (its still line's CSS fade, sdoRest, is 7.8 s). */
+const MLINE_DETAIL_LAP = 2600, MLINE_DETAIL_LAPS = 3;
+const MLINE_GREEN = '.primary:not(.road-later):not(.share-btn):not([disabled]):not([style*="background"]), ' +
+  '.ui-bar-wrap.go .ui-bar-btn:not([disabled]), .ui-hero-act, .act-pair > .ap-yes:not([disabled]), .guide-next, ' +
+  '.fit-banner .fb-yes, .wk-sum.cur, .wk-open.cur, .weekstrip .d.today';
+const MLINE_DETAIL = ".sd-detail.play";
+let MLINE_RO = null, MLINE_MO = null, MLINE_PENDING = false;
+const MLINE_SEEN = new Set();
+/**
+ * The outline's rectangle, its corner and its length, for an element w0 × h0 with corner r0: the line's centre sits
+ * gap px outside the element, and its corner is the element's own plus that gap, so the two stay concentric.
+ */
+function mlineRect(w0, h0, r0, gap, stroke) {
+  const w = w0 + 2 * gap - stroke, h = h0 + 2 * gap - stroke;
+  const rx = Math.max(0, Math.min(Math.min(r0, Math.min(w0, h0) / 2) + gap - stroke / 2, Math.min(w, h) / 2));
+  return { w, h, rx, len: 2 * (w + h) - (8 - 2 * Math.PI) * rx };
+}
+/**
+ * What runs round a line of length len: the lap time, and each light as abutting segments (offset along the line, dash,
+ * colour with its fade). Green: two long lights in the brighter brand green (--accent-bright), opposite and nearly
+ * touching, each fading from its head to its tail; a lap at MLINE_SPEED px a second. Detail: ONE light, blue at its head
+ * melting into red behind, its tail fading.
+ * ⚠️ --accent-bright, NOT --accent: the brand green is a deep teal in light mode (#0c7b70) and read as a dull line; and not
+ * the --signal-* greens either, which DESIGN.md keeps for dark media (maps, share cards), never UI chrome.
+ */
+function mlinePlan(len, kind) {
+  const detail = kind === "detail";
+  const lap = detail ? MLINE_DETAIL_LAP : Math.max(MLINE_MIN_LAP, len / MLINE_SPEED * 1000);
+  // Green: each light nearly half the line, so the two all but touch as they circle (owner, the same day: "much longer
+  // ... almost touching each other as they move"); a gap of at most 14px between one's tail and the other's head.
+  const light = detail ? len * 0.24 : len / 2 - Math.min(14, len * 0.04);
+  // ⚠️ MANY SHORT SEGMENTS (about 3px on a button, 10px on the outline): ten were visible as stripes, each a step in shade.
+  const n = detail ? 40 : 28, seg = light / n;
+  // ⚠️ BLUE TO RED THE LONG WAY ROUND THE COLOUR WHEEL (oklch longer hue: blue, violet, pink, red). Mixed in sRGB, the
+  // middle of the light was a muddy grey-brown — measured rgb(130, 124, 115) — and read as a dull smear, not a gradient.
+  const lights = detail ? [{ at: 0, colour: (p) => "color-mix(in oklch longer hue, var(--eff-hard) " + Math.round(p * 100) + "%, var(--steady))" }]
+    : [{ at: 0, colour: () => "var(--accent-bright)" }, { at: len / 2, colour: () => "var(--accent-bright)" }];
+  const segs = [];
+  lights.forEach((l) => {
+    for (let i = 0; i < n; i++) {
+      const p = i / (n - 1);                       // 0 at the head, 1 at the tail
+      const fade = detail ? (p < 0.6 ? 1 : 1 - (p - 0.6) / 0.4 * 0.85) : 1 - p * 0.88;
+      // The fade is IN the colour, never an element opacity: neighbouring segments then meet without a darker seam.
+      segs.push({ offset: l.at + i * seg, dash: seg, colour: "color-mix(in srgb, " + l.colour(p) + " " + Math.round(fade * 100) + "%, transparent)" });
+    }
+  });
+  return { lap, segs };
+}
+/**
+ * One segment's dash pattern along a line of length len: nothing, the gap up to its place, its dash, the rest. Its place
+ * is in the PATTERN, so one offset sliding on the group moves every segment together (mlineDraw), the head first.
+ */
+function mlineDash(len, s) {
+  const before = Math.max(0, len - s.offset - s.dash);
+  return "0 " + before + " " + s.dash + " " + (len - before - s.dash);
+}
+function mlineReduced() {
+  try { return window.matchMedia("(prefers-reduced-motion: reduce)").matches; } catch (e) { return false; }
+}
+function mlineKind(el) {
+  try { return el.matches(MLINE_DETAIL) ? "detail" : el.matches(MLINE_GREEN) ? "green" : null; } catch (e) { return null; }
+}
+function mlineClear(el) {
+  [...el.children].forEach((c) => { if (c.classList && c.classList.contains("mline")) c.remove(); });
+}
+/** Draw (or keep) the element's line. Rebuilt only when its size or corner changed, so a light is never restarted idly. */
+function mlineDraw(el, kind, box) {
+  if (!el.isConnected || !kind || mlineReduced()) { mlineClear(el); return; }
+  const cs = getComputedStyle(el);
+  const bt = parseFloat(cs.borderTopWidth) || 0, bl = parseFloat(cs.borderLeftWidth) || 0;
+  // ⚠️ A GREEN LINE LIES ON ITS ELEMENT'S OWN EDGE — centred on its border where it has one (this week's card, today's
+  // day), on the edge itself where it has none (a button) — so the light covers the border instead of running beside it.
+  // It stood 3px out at first, then 1px: either way the card's dark border showed as a second line beside the light
+  // (owner, 2026-11-30: "too much of a gap", then "still a gap"). gap is how far the stroke's OUTER edge sits outside the
+  // element: half the stroke, less half the border. The session outline keeps its 4px: it runs in the space round a group
+  // of cards, not round one element.
+  const detail = kind === "detail", stroke = detail ? 2.5 : 2, gap = detail ? 4 : stroke / 2 - bt / 2;
+  // ⚠️ THE EXACT BORDER-BOX SIZE (the ResizeObserver's, fractional), not offsetWidth/offsetHeight, which round: this
+  // week's card is 63.5px tall, and the rounded 64 pushed the bottom of the line half a pixel off the border.
+  const w0 = box && box.inlineSize ? box.inlineSize : el.offsetWidth, h0 = box && box.blockSize ? box.blockSize : el.offsetHeight;
+  if (!w0 || !h0) { mlineClear(el); return; }
+  // ⚠️ THE OUTLINE'S CORNER IS ITS STILL LINE'S, NOT THE WRAPPER'S. .sd-detail is a plain block with no radius of its own
+  // (the cards inside are rounded), so reading the element gave the light a near-square corner while the still line beside
+  // it was round (owner, 2026-11-30: "Why isn't the corner rounded?"). The ::before IS the line, so the light now takes its
+  // corner — less the gap — from there, and the two cannot disagree.
+  const r0 = detail ? Math.max(0, (parseFloat(getComputedStyle(el, "::before").borderTopLeftRadius) || 0) - gap)
+    : (parseFloat(cs.borderTopLeftRadius) || 0);
+  const key = [w0, h0, r0, kind].join(",");
+  const had = [...el.children].find((c) => c.classList && c.classList.contains("mline"));
+  if (had && had.dataset.k === key) return;
+  mlineClear(el);
+  const g = mlineRect(w0, h0, r0, gap, stroke);
+  // The session outline's lights start when its sheet opened and never replay: a stage opening mid-lap redraws them
+  // where they had got to, and after three laps there is nothing left to draw.
+  const t0 = detail ? (el.__mlT0 != null ? el.__mlT0 : (el.__mlT0 = document.timeline ? document.timeline.currentTime : 0)) : 0;
+  // Every line glows: a wider copy, blurred, behind the crisp one (owner, the same day: "subtle but glowing on every button
+  // and section"). ⚠️ On the green ones the glow is FAR more subtle (his next ask: "needs to be far more subtle"): 20%, a
+  // narrow band — a hint of light round the line, not a halo round the button.
+  const layers = detail ? [{ cls: "mline glow", width: stroke * 2.6, op: 1 }, { cls: "mline", width: stroke, op: 1 }]
+    : [{ cls: "mline glow", width: stroke * 2, op: 0.2 }, { cls: "mline", width: stroke, op: 0.9 }];
+  layers.forEach((layer) => {
+    const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    svg.setAttribute("class", layer.cls);
+    svg.setAttribute("aria-hidden", "true");
+    svg.dataset.k = key;
+    // ⚠️ left/top are measured from the PADDING edge (inside the border), so the border comes off them: without that the
+    // line sat a border's width down and to the right — off the border on the right and bottom.
+    svg.setAttribute("style", "left:" + (-gap - bl) + "px;top:" + (-gap - bt) + "px;width:" + (w0 + 2 * gap) + "px;height:" + (h0 + 2 * gap) + "px");
+    el.appendChild(svg);
+    // The browser's own length of the rounded rectangle when it can say, so the dash pattern closes exactly on itself.
+    const probe = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+    [["x", stroke / 2], ["y", stroke / 2], ["width", g.w], ["height", g.h], ["rx", g.rx], ["ry", g.rx]].forEach((a) => probe.setAttribute(a[0], a[1]));
+    svg.appendChild(probe);
+    let len = g.len;
+    try { const real = probe.getTotalLength(); if (real > 0) len = real; } catch (e) {}
+    probe.remove();
+    const plan = mlinePlan(len, kind);
+    // The glow is blurred, so every other segment, twice as long, is enough: half the elements on the page.
+    const segs = layer.cls === "mline glow" ? plan.segs.filter((x, i) => i % 2 === 0).map((x) => Object.assign({}, x, { dash: x.dash * 2 })) : plan.segs;
+    // ⚠️ ONE ANIMATION PER LINE, NOT ONE PER SEGMENT. Each segment's place is written into its own dash pattern (a
+    // zero-length dash, the gap up to it, the dash, the rest), so a single offset sliding on their group moves them all
+    // together — stroke-dashoffset is inherited. One animation each, measured, took the idle Today screen's main thread
+    // from 6-15% busy (112 animations for two lines) to the cost of two.
+    const grp = document.createElementNS("http://www.w3.org/2000/svg", "g");
+    grp.setAttribute("style", "opacity:" + layer.op);
+    svg.appendChild(grp);
+    segs.forEach((s) => {
+      const r = probe.cloneNode(false);
+      r.setAttribute("style", "fill:none;stroke:" + s.colour + ";stroke-width:" + layer.width + ";stroke-linecap:butt" +
+        ";stroke-dasharray:" + mlineDash(len, s));
+      grp.appendChild(r);
+    });
+    try {
+      const a = grp.animate([{ strokeDashoffset: "0px" }, { strokeDashoffset: (-len) + "px" }],
+        { duration: plan.lap, iterations: detail ? MLINE_DETAIL_LAPS : Infinity, easing: "linear" });
+      a.startTime = t0;
+    } catch (e) {}
+    // A slow, gentle breath on every green line, on the document's clock like its light, so a redraw does not restart it.
+    if (!detail) {
+      try {
+        const br = svg.animate([{ opacity: 1 }, { opacity: 0.55 }], { duration: 2800, iterations: Infinity, direction: "alternate", easing: "ease-in-out" });
+        br.startTime = 0;
+      } catch (e) {}
+    }
+    if (detail) {
+      try {
+        const f = svg.animate([{ opacity: 0 }, { opacity: 1, offset: 0.08 }, { opacity: 0.7, offset: 0.25 }, { opacity: 1, offset: 0.42 },
+          { opacity: 0.7, offset: 0.58 }, { opacity: 1, offset: 0.75 }, { opacity: 0 }],
+          { duration: plan.lap * MLINE_DETAIL_LAPS, easing: "ease-in-out", fill: "forwards" });
+        f.startTime = t0;
+      } catch (e) {}
+    }
+  });
+}
+/** Find the elements that should wear a line now; forget the ones that left or stopped qualifying. */
+function mlineScan() {
+  MLINE_PENDING = false;
+  const reduce = mlineReduced();
+  MLINE_SEEN.forEach((el) => {
+    if (el.isConnected && !reduce && mlineKind(el)) return;
+    if (MLINE_RO) MLINE_RO.unobserve(el);
+    MLINE_SEEN.delete(el);
+    if (el.isConnected) mlineClear(el);
+  });
+  if (reduce) return;
+  document.querySelectorAll(MLINE_GREEN + ", " + MLINE_DETAIL).forEach((el) => {
+    if (MLINE_SEEN.has(el)) return;
+    MLINE_SEEN.add(el);
+    if (MLINE_RO) MLINE_RO.observe(el); else mlineDraw(el, mlineKind(el));
+  });
+}
+/** Started once, at launch. ⚠️ Its own SVGs do not wake it: a record that only adds or removes .mline is skipped. */
+function mlineStart() {
+  if (MLINE_MO || typeof MutationObserver === "undefined") return;
+  if (typeof ResizeObserver !== "undefined") {
+    MLINE_RO = new ResizeObserver((entries) => entries.forEach((e) => {
+      const b = e.borderBoxSize;
+      mlineDraw(e.target, mlineKind(e.target), b ? (b[0] || b) : null);
+    }));
+  }
+  const own = (n) => n.nodeType === 1 && n.classList && n.classList.contains("mline");
+  MLINE_MO = new MutationObserver((recs) => {
+    if (recs.every((r) => r.type === "childList" && [...r.addedNodes, ...r.removedNodes].every(own))) return;
+    if (!MLINE_PENDING) { MLINE_PENDING = true; requestAnimationFrame(mlineScan); }
+  });
+  MLINE_MO.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["class", "disabled"] });
+  mlineScan();
+}
+try { mlineStart(); } catch (e) {}
 try { window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', syncThemeColor); } catch (e) {}
 syncThemeColor();
 $("alfieBtn").onclick = openAlfie;

@@ -234,7 +234,8 @@ function darkThemeTokens(): Record<string, string> {
   const html = page();
   const at = html.indexOf(':root[data-theme="dark"]');
   assert.ok(at > 0, "the data-theme dark block is missing");
-  const block = html.slice(at, at + 2400);
+  // ⚠️ TO ITS OWN CLOSING BRACE, not a fixed number of characters (see darkTokens).
+  const block = html.slice(at, html.indexOf("}", at) + 1);
   const out: Record<string, string> = {};
   for (const m of block.matchAll(/(--[a-z0-9-]+):\s*([^;]+);/g)) out[m[1]!] = m[2]!.trim();
   return out;
@@ -278,7 +279,17 @@ function darkTokens(): Record<string, string> {
   const html = page();
   const at = html.indexOf("@media (prefers-color-scheme: dark)");
   assert.ok(at > 0, "the dark media block is missing");
-  const block = html.slice(at, at + 2400);
+  // ⚠️ THE @media BLOCK TO ITS OWN CLOSING BRACE, NOT 2,400 CHARACTERS (2026-11-30). The fixed window ran on through
+  // the [data-theme="light"] line into the dark one, and the last value read won: it passed only because the window
+  // happened to end just after the DARK line's --eff-moderate. One new token (--accent-bright) moved that end, the
+  // LIGHT amber won, and a correct card failed "a tempo card's ground is not the amber token".
+  let depth = 0, end = html.indexOf("{", at);
+  for (; end < html.length; end++) {
+    if (html[end] === "{") depth++;
+    else if (html[end] === "}" && --depth === 0) break;
+  }
+  const block = html.slice(at, end + 1);
+  assert.ok(/--eff-moderate:/.test(block) && !/data-theme/.test(block), "the dark media block was not read as one block");
   const out: Record<string, string> = {};
   for (const m of block.matchAll(/(--[a-z0-9-]+):\s*([^;]+);/g)) out[m[1]!] = m[2]!.trim();
   return out;

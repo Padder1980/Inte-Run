@@ -544,6 +544,9 @@ library.", "That video could not be read.").
 
 ## The session sheet's travelling outline (owner's ask, 2026-11-30)
 
+> ⚠️ **Superseded the same day** by "The moving line at a steady pace" below: the conic-gradient mechanics described
+> here (`@property` angles, `::after` lights, `.sd-lights`, `--rr-r`, `syncMovingLines`) are gone. The rest stands.
+
 He wanted the session detail on a session's sheet to catch the eye on opening: "a pulsing line that travels around that
 section, in the app's two secondary colours, blue and red". Built web-only.
 
@@ -576,3 +579,125 @@ section, in the app's two secondary colours, blue and red". Built web-only.
   animated outline rule is stopped under reduced motion; the wrapper sets only `position` and `isolation`. Re-broken six
   ways (Why row outside, an undeclared red, no reduced-motion rule, lights never started, a margin on the wrapper,
   `--eff-hard` missing from the dark `data-theme` block): each caught with its own message.
+
+## The moving line on buttons, this week and today (owner's ask, 2026-11-30)
+
+> ⚠️ **Superseded the same day** by "The moving line at a steady pace" below: the conic-gradient mechanics described
+> here (`@property` angles, `::after` lights, `.sd-lights`, `--rr-r`, `syncMovingLines`) are gone. The rest stands.
+
+"A moving line that circulates the buttons on pages where they exist ... using the primary colours of the app", and on
+"the current week ... on the plan page along with the current day on 'this week'". Built web-only, the same day as the
+session outline above.
+
+- **The colours:** `--accent` (DESIGN.md: "Brand green — primary actions, highlights", four theme blocks) and a lighter shade
+  of it, `color-mix(in srgb, var(--accent) 62%, #fff)` (as `.primary`'s own highlight is made). One light in each, opposite,
+  on a conic gradient turned by the registered `@property --rr`; a lap every 5s, a 1 → 0.6 breathe.
+  ⚠️ **NOT `--mark`.** The first build used the logo's teal as the second light and `test/community.test.ts` failed it:
+  the brand-mark gradient MEANS "live or unseen" in this app (an unseen story, the live plan block, the launch marks).
+  ⚠️ **A second bare rule for one class trips `test/community.test.ts`'s duplicate-class ratchet** (20): the corners of
+  `.guide-next`, `.wk-sum` and `.wk-open` sit in those components' own rules, not beside the line. **For ever, by design:** it marks where to act and
+  where you are, so it stays while you are there (the session outline, by contrast, plays on opening and settles).
+- **What wears it (one `::before` rule):** `.primary` that is not `.road-later`, `.share-btn`, `[disabled]` or
+  **repainted inline** (`[style*="background"]`: Cancel/No are `.primary` painted grey, Finish is orange, and the red
+  confirm for deleting something is `.primary` too); the sheet's go-toned Start bar; Today's View session
+  (`.ui-hero-act` — ⚠️ NOT `.primary`, which the first pass assumed); `.ap-yes`; `.guide-next`; `.fit-banner .fb-yes`;
+  `.wk-sum.cur` and `.wk-open.cur` (this week as a row AND opened out — `weekList` now adds `cur` to the open card with
+  `weekSummaryRow`'s own test); `.weekstrip .d.today`. Not the small green icon buttons in lists or chosen options.
+- **Geometry:** `inset: -3px`, 2px thick, `pointer-events: none`, `will-change: transform` (its own layer, so a frame
+  repaints the line, not the page). The corner is `calc(var(--rr-r, 14px) + 3px)` and each element declares `--rr-r` as
+  its own radius, including the screens that re-shape one (`#saveProfile` 15px, the Today hero's start button 16px, the
+  hero week strip's days 12px, the plan page's open week 18px). Elements gain only `position: relative`.
+- ⚠️ **The old "marching" outline on `.start-btn::before` is gone:** accent beside an accent button and white on a white
+  card, so nobody could see it, and its hero override still read `var(--ma)` — an unresolvable var() turns the WHOLE
+  background to nothing rather than falling back. Its two literal corners went with it: **the radius ratchet came down
+  from 143 to 141.**
+- **One clock:** every render rebuilds `#view`, so each ringed node is new and its animation would start at 0deg on every
+  redraw. `syncMovingLines()`, called at the top of `wire()`, sets `startTime = 0` on the `rrSpin`/`rrBreathe` animations
+  inside `#view` only (a sheet's Start bar starts when its sheet opens and is left alone). Measured in headless Chrome:
+  `render()` replaced the View session node and its light stayed at 38°. No listener.
+- **Reduced motion:** no line at all (each element keeps its own still mark: the green fill, the week's border, today's day).
+- **Guard: `test/moving-lines.test.ts`** — the ringed set and its exclusions, reachability of each class, the colour (only
+  `--accent`, white only mixed into it, never `--mark`) and its token blocks, every `--rr-r` equal to its element's real radius AND every radius re-shape of a ringed element covered,
+  reduced motion, the clock, nothing moves, no second `::before` painting. 9 of 9 re-breaks caught (with the chip's).
+
+## The moving line at a steady pace — one SVG line, not a turning gradient (owner, 2026-11-30, later)
+
+After seeing the first build: "the other moving lines need to move at a consistent pace", and for the session outline
+"I don't want two separate lines moving around. I want the blue and red colours to merge into each other as a gradient.
+with one moving line, moving at a consistent pace."
+
+- ⚠️ **A conic gradient sweeps a constant ANGLE**, so on any rectangle its light rushed along the far edges and crawled round
+  the near ones, and stretched with them. Not tunable away: the fix is a different technique.
+- **Now:** the `mline*` functions (beside the launch wiring, after `syncThemeColor`) draw an `<svg class="mline">` as the
+  element's last child, 3px outside it (4px for the outline), its box set INLINE from the element's own size (so
+  `.primary svg`'s 18px icon rule cannot shrink it). The line is the rounded rectangle at the element's own corner + the gap
+  (`mlineRect`, read from `getComputedStyle(el).borderTopLeftRadius`, so no `--rr-r` list to keep in step), its length the
+  browser's own `getTotalLength()`. The light is a run of short abutting dashes (`mlinePlan`), each animated by WAAPI from
+  its offset to offset − length, linear: **the same pixels per second everywhere** — `MLINE_SPEED` 120 px/s for every
+  green light (a lap of at least `MLINE_MIN_LAP` 3.5s, so today's small day does not race), and 2.6s laps for the outline.
+- **The outline is ONE light**, blue at its head melting into red behind, `color-mix(in oklch longer hue, …)`: blue,
+  violet, pink, red. ⚠️ **Mixed in sRGB its middle was a muddy grey-brown** (measured rgb(130, 124, 115)) and read as a
+  dull smear. The still line uses the same blend (`linear-gradient(135deg in oklch longer hue, …)`), after a plain
+  gradient as the fallback for a browser without gradient interpolation.
+- ⚠️ **Stripes:** ten segments per light showed as stripes (each a step in shade), and an element `opacity` per segment
+  left darker seams where neighbours met. Now 22 segments per green light (about 3px), 40 on the outline, the fade baked
+  into each colour (`color-mix(..., transparent)`), no overlap. The outline's glow is a second, blurred SVG behind the
+  cards (`z-index: -1` in the block's stacking context), from every other segment, twice as long.
+- **When:** a MutationObserver (childList + `class`/`disabled` attributes, ignoring records that only touch `.mline`)
+  and a ResizeObserver, both started ONCE (`try { mlineStart(); } catch (e) {}`), never from `wire()`. A line is rebuilt
+  only when its element's size or corner changes (`data-k`), so a light is not restarted idly. Green lights start at
+  document time 0 (a redraw that rebuilds a button carries on where its light was); the outline's at the moment its sheet
+  opened (`el.__mlT0`), three laps (`MLINE_DETAIL = ".sd-detail.play"`), so a stage opening mid-lap continues it.
+- **Reduced motion:** `mlineDraw` draws nothing (and the stylesheet hides `svg.mline`); the outline keeps its still line.
+- **Checked in WebKit**, not only Chrome: Safari on the iPhone 17 Pro simulator (iOS 26.5) served a copy of the build
+  with a seed page — the outline's single light blending blue → violet → pink → red, then settling to the still line in
+  the same blend; the green lights moving between frames on View session and today's day.
+- **Guard: `test/moving-lines.test.ts`** (rewritten): the real `mlineRect`/`mlinePlan` with their constants — every green
+  light's speed equal (above the shortest lap), two opposite lights of equal dashes ≤ 64px, the length an independent
+  perimeter, the dashes sliding one line length per lap linearly; the outline one contiguous light from `--steady` to
+  `--eff-hard` in oklch longer hue, fading at its tail; the green colours only `--accent` and its lighter shade; the
+  selectors, exclusions and reachability; started once, never from `wire()`, its own SVGs ignored; reduced motion; the
+  conic build gone. 7 of 7 re-breaks caught on this version (16 of 16 across both).
+- **Found on the way (Road Map `pc-mobility-unwell`, not changed):** a mobility session's sheet shows the warm-up card
+  "You have told us you are unwell or sore…": `warmupCardFor` returns null for mobility ON PURPOSE, and `warmupHtml` reads
+  null as the unwell gate. A health message shown to someone who said no such thing; the wording is the owner's to approve.
+- **Brighter and longer (his next ask, the same day):** "I'd like the green lines to be a brighter green colour and for the
+  circling line to be much longer (where they're almost touching each other as they move)". The green lights are now
+  `--accent-bright` — a NEW token, in all four theme blocks: `#17c29d` light (about 2.3:1 on white, against the deep
+  `#0c7b70` brand green's 5:1 — it read as a dull line) and `#4feccf` dark. Not `--signal-*` (DESIGN.md: dark media only)
+  and not `--mark` (live or unseen). Each light is `len / 2 - min(14, 4% of len)`: two lights nearly touching, each fading
+  from its head (100%) to its tail (12%), 28 segments each. Guarded in `test/moving-lines.test.ts` (the gap between
+  lights is above 0 and at most 14px on every real size; only `--accent-bright`; declared in all four blocks); 2 of 2
+  re-breaks caught.
+- **Rounded, glowing, breathing, and one animation per line (his next asks, the same day):** "Why isn't the corner
+  rounded?" — ⚠️ `.sd-detail` is a plain block with NO radius (the cards inside are rounded), and `mlineDraw` read the corner
+  from the element, so the outline's light turned a near-square corner beside the round still line. It now takes its corner
+  from the still line itself (`getComputedStyle(el, "::before")`, less the gap), so the two cannot disagree. And "subtle but
+  glowing on every button/section": every green line now has the outline's blurred glow layer (a wider copy, `z-index: -1`)
+  with the crisp line at 90%, and breathes 1 → 0.55 over 2.8s (document clock). Then "The glowing element ... needs to be
+  far more subtle": the green glow is 20% in a band 2× the line (was 55%, 2.5×); guarded as ≤ 25% and ≤ 2×. ⚠️ **The glow needs
+  each element to be its own stacking context** (`isolation: isolate` beside `position: relative`): without it the
+  `z-index: -1` glow fell behind the card the button stands on and could not be seen.
+- ⚠️ **One animation per line, not per segment (measured):** 56 WAAPI animations per green line (112 on Today) kept the idle
+  page's main thread 6–15% busy in headless Chrome. Each segment's place is now in its own dash pattern (`mlineDash`:
+  nothing, the gap up to it, the dash, the rest) and ONE `strokeDashoffset` animation on their `<g>` slides them all
+  (dashoffset is inherited) — about 5%, 60 fps either way. Fewer segments (18) showed steps in the faint tail; 28 stay.
+- **WebKit traces a rounded `<rect>` the other way round from Chrome**, so the lights circle anticlockwise in Safari and
+  clockwise in Chrome — every line on one engine goes the same way and the head always leads; not something to "fix".
+- **Found on the way, fixed:** `test/share-render.test.ts` read the dark tokens as a FIXED 2,400-character window from the
+  dark @media block, which ran on through the light and dark `data-theme` lines with the last value winning; it passed
+  only because the window ended just after the dark line's `--eff-moderate`. Adding `--accent-bright` moved the end and the
+  LIGHT amber won ("a tempo card's ground is not the amber token"). Both readers now cut each block at its own brace.
+- **No gap (his next ask, the same day: "There's too much of a gap"):** a green line stood 3px out from its element, and on
+  this week's card that left a strip of background between the card's own green border and the light — a double line. A
+  green line's gap is now HALF ITS STROKE (`gap = stroke / 2`), so its inner edge is the element's outer edge and its corner
+  the element's own radius. The session outline keeps 4px: it runs in the space round a group of cards. Guarded in
+  `test/moving-lines.test.ts` (re-broken back to 3px: caught).
+- **"Still a gap" — measured, a placement error:** with `left/top: -gap` the SVG was placed from the element's PADDING edge
+  (inside its border), and sized from `offsetWidth/Height`, which round — so on this week's card (1px border, 63.5px tall)
+  the whole line sat 1–1.5px down and to the right, entirely off the border on the right and bottom, and the dark border
+  showed beside the light. Now: the line is placed from the OUTER edge (`left: -gap - borderLeft`, `top: -gap - borderTop`),
+  sized from the ResizeObserver's exact `borderBoxSize`, and CENTRED ON THE ELEMENT'S BORDER (`gap = stroke / 2 - border / 2`;
+  on a borderless button, on its edge), so the light covers the border instead of running beside it. Measured after: the
+  light's centre line 0.5px in from the card's edge on all four sides — the middle of its 1px border. Guarded (placement,
+  exact size, the observer handing the size over, the centre on the border's middle for 0/1/1.5px borders); re-broken.

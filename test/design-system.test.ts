@@ -54,7 +54,8 @@ test("the type ladder is seven steps and they are distinct", () => {
  * ⚠️ THE RATCHET. These ceilings are the measurement taken on 2026-08-08, not a target. Adding an
  * off-ladder value fails; migrating a screen lowers them.
  */
-const RADIUS_CEILING = 143;   // measured 2026-08-08: 143 of 227
+const RADIUS_CEILING = 141;   // measured 2026-08-08: 143 of 227; 141 on 2026-11-30, when the old marching outline's
+                              // 17px and 19px corners went (the moving line takes each element's corner + 3px)
 const FONTSIZE_CEILING = 322; // measured 2026-08-08: 322 of 443 (was 323 — the Plan week card's
                               // 12.5px subtitle went onto the ladder when it was retargeted by class)
 

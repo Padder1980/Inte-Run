@@ -774,3 +774,11 @@ settings, Support, no re-render). **2 of 2 re-breaks caught** (files copied asid
 - ⚠️ UNPROVEN ON HARDWARE until a build after 628 is on his watch and a run of 15 minutes or more passes 70%.
 - **Shipped in build 633** (uploaded to TestFlight 2026-11-29 21:47, release Xcode; ios-native.md has the checks). Pushed to
   main as bf6b5f1 after `verify OK … tests 2325/0 ×3 tz`.
+
+## Halfway, the reason and keep-going on a km session with a warm-up (pc-live-clock-km, 2026-11-30)
+
+Those three lines time themselves from `LIVE.session.estimatedDurationSeconds`, which `withGeneratedWarmup` set from
+`durationSeconds` alone — so on a session with a generated warm-up and kilometre steps (km reps, cruise miles, the km-set
+easy runs, race day) all three came far too early ("6 × 1 km cruise": halfway at 20′ of 72; race day's reason 23′ into a
+marathon). The total now counts every step (`sessionStepSecs`). Nothing else in the coach reads it: the 30-second warning,
+step cues and "session complete" are placed per step. Full reader list and the guard: notes/plan-sessions.md, last section.

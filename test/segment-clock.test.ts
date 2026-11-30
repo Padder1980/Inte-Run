@@ -33,7 +33,7 @@ function lift(name: string) {
 }
 let ABILITY = "intermediate";
 const withGeneratedWarmup = new Function("warmupCardFor",
-  lift("isStrideStep") + ";" + lift("withGeneratedWarmup") + "; return withGeneratedWarmup;")((s: any) => buildWarmup(s, ABILITY as any));
+  lift("isStrideStep") + ";" + lift("stepSecs") + ";" + lift("sessionStepSecs") + ";" + lift("withGeneratedWarmup") + "; return withGeneratedWarmup;")((s: any) => buildWarmup(s, ABILITY as any));
 
 test("every generated warm-up phase says what it actually is", () => {
   // ⚠️ The owner's question, made into an invariant. Strides inside a warm-up must not be announced as

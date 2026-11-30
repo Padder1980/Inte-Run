@@ -34165,9 +34165,15 @@ function withGeneratedWarmup(sess) {
     }
   }
   const out = Object.assign({}, sess, { steps: ordered });
-  // The clock the runner sees on the live screen has to agree with the steps it is counting through.
-  out.estimatedDurationSeconds = out.steps.reduce((a, st) => a + (st.durationSeconds || 0), 0)
-    || sess.estimatedDurationSeconds;
+  // The live session's total has to agree with the steps it is counting through.
+  // ⚠️ EVERY STEP THROUGH sessionStepSecs, NEVER durationSeconds ALONE (pc-live-clock-km, 2026-11-30). A step set by
+  // DISTANCE has no durationSeconds, so the old sum counted every kilometre rep as nothing: "4 × 2 km at goal race
+  // pace" ran on a 33-minute total against the 77 it takes, and race day on the warm-up alone (a marathon on 33′).
+  // This total is read by three coach lines only — halfway (when the session is timed), the runner's own reason (66–70%)
+  // and keep-going (from 80%) — so all three came far too early: on "4 × 2 km / 400 m jog", "halfway" at 17 minutes
+  // when the real halfway was 43; on race day, the reason 23 minutes into a marathon. It is the sheet's chip's measure, and the engine's own total where no warm-up
+  // is added. A distance step still ENDS on its distance: the runtime's gates never read this number.
+  out.estimatedDurationSeconds = sessionStepSecs(out) || sess.estimatedDurationSeconds;
   return out;
 }
 function startSession(sess, opts) {

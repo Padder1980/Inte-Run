@@ -794,3 +794,42 @@ who HAS (illness not `"none"`, or soreness `"high"`) still sees the card on **an
   line removed): 4 of 5 tests failed, and the plan sweep named a second victim, "Strength & mobility · core & balance (20′)".
 - `test/session-outline.test.ts`'s unwell case used `__setWarmup(() => null)` alone to mean unwell; it now also sets the
   check-in (`__setSubj`), because a null warm-up by itself is a mobility session.
+
+## The live session's total counts distance-set steps too (pc-live-clock-km, 2026-11-30)
+
+The "NOT FIXED" above, fixed: `withGeneratedWarmup` ends with `out.estimatedDurationSeconds = sessionStepSecs(out) ||
+sess.estimatedDurationSeconds` — the chip's measure. Measured over five runners' real plans (416 sessions): **42 get a
+generated warm-up AND have a distance-set step, and every one was short** — "6 × 1 km cruise" 39′ → 72′, "8 × 1 km at goal
+race pace" 36′ → 79′, the km-set "moderate + strides" easy runs 24′ → 60–72′, and **race day counted only its warm-up**
+(half 33′ → 148′, marathon 33′ → 244′). Sessions with no distance step are unchanged to the second (`stepSecs` returns
+`durationSeconds` when there is one); a session with no generated warm-up already carried the engine's own total.
+
+**Who reads the live total — checked before changing it (all in `web/app.ts`):**
+- ⚠️ **The live screen does NOT show it.** It shows the section's own clock ("1:13 left", `segTot`), never a session total.
+- **Three coach lines, and nothing else:** `coachWhyTick` (the runner's reason, once, at 66% of a hard session / 70%
+  otherwise, sessions of 15 min+), halfway (`coachTick` → `sessionHalfwayReached` on the clock when the longest step is
+  timed — by distance otherwise, unchanged; and `coachScheduleReminders` for the locked phone, same rule), keep-going
+  (`coachKeepSlot`, threshold / vo2 / long, from 80%; page only for a km session — the native schedule skips it when any
+  step is distance-gated). All three came far too early: "6 × 1 km cruise" halfway 20′ → 36′, the reason 26′ → 47′,
+  keep-going from 31′ → 58′; race day's reason 23′ into a marathon → ~70% of it. They now land where their own rules say,
+  as they already did on sessions without a generated warm-up, and as the wrist does (its `durationMin` is the engine's).
+- **Unchanged, and why:** a step still ENDS on its own gate (`session-runtime.ts` `update` never reads the total; the
+  runtime's `plannedSeconds` only feeds `overallProgress`, which nothing reads); the 30-second warning (`coachPrepTick` /
+  `coachPrepScheduled`) is per section in its own gate; the locked phone's step cues and "session complete" are placed
+  from per-step times (`coachNativeSchedule`, never the finish for a distance session); the watch payload
+  (`watchSessionPayload`) is built from the plan's session before the warm-up is added; the Live Activity and the watch
+  companion carry no total; the heat model (`currentConditions`) reads the plan's session.
+- Guard: `test/live-session-total.test.ts` lifts the real `withGeneratedWarmup` and `warmupCardFor` (race day gets its
+  race-distance warm-up) and sweeps four runners' plans: the live total within a minute of the chip AND of the engine's own
+  total with its warm-up swapped for the generated one (measured within 3 s); a km rep still ends on distance after the new
+  total has run out; halfway and the reason through the real `sessionHalfwayReached` / `coachWhyTick`. Re-broken (old sum
+  put back, `web/app.ts` copied aside and restored byte-identical): "6.7 km moderate + strides — the live session plans 24′
+  but its chip says 61′" and "6 × 1 km cruise — halfway at 20′, half of the old 39′, not of 72′".
+- ⚠️ **Four older tests lift `withGeneratedWarmup` on its own** (`warmup-delivery`, `no-warmup-low-intensity`,
+  `segment-clock`, `post-run-card`); it now calls `sessionStepSecs`, so each also lifts `stepSecs` and `sessionStepSecs`.
+  A new helper inside it needs the same in all four, or they fail with a ReferenceError.
+- No embedded warm-up was reached in any swept plan (the low-intensity runs lost theirs on 2026-08-07); the engine-total
+  check skips embedded ones, whose carve-out changes the opening's length on purpose.
+- ⚠️ **A helper missing from a lift of `warmupCardFor` fails silently:** it swallows errors and returns null, so every session
+  loses its warm-up and a sweep measures nothing. Found the same day when `warmupUnwell` (pc-mobility-unwell) landed: only the
+  test's own reach checks ("no session of kilometre reps … in the sweep") caught it. Lift every helper it calls.

@@ -30,7 +30,7 @@ function lift(name: string) {
   throw new Error("unbalanced braces in " + name);
 }
 const NAMES = ["isRunWalkShape", "plannedStepMeters", "paceWindowOf", "paceStampFor", "runWorkPace",
-  "isStrideStep", "withGeneratedWarmup", "plannedPaceBandOf",
+  "isStrideStep", "stepSecs", "sessionStepSecs", "withGeneratedWarmup", "plannedPaceBandOf",
   "plannedRpeBandOf", "runAnalysis", "runEvidenceConfidence", "splitsVsTargetHtml", "debriefParagraphs", "esc", "fmtPace",
   "fmtSec", "spanText", "workLabel", "stepTargetText", "stepChips", "structureRows", "sessionStepText"];
 const M: any = new Function("warmupCardFor", "PACE_MODEL_VERSION",

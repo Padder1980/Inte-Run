@@ -68,7 +68,7 @@ function lift(name: string): string {
 }
 let ABILITY: any = "intermediate";
 const withGeneratedWarmup = new Function("warmupCardFor",
-  lift("withGeneratedWarmup") + "; return withGeneratedWarmup;")(
+  lift("stepSecs") + ";" + lift("sessionStepSecs") + ";" + lift("withGeneratedWarmup") + "; return withGeneratedWarmup;")(
     (s: any) => buildWarmup(s, ABILITY));
 
 test("the three named types carry no warm-up and no cool-down in the session library", () => {

@@ -32,7 +32,7 @@ function lift(name: string, deps: string[] = []) {
 
 let ABILITY = "intermediate";
 const withGeneratedWarmup = new Function("warmupCardFor",
-  lift("withGeneratedWarmup") + "; return withGeneratedWarmup;")(
+  lift("withGeneratedWarmup", ["stepSecs", "sessionStepSecs"]) + "; return withGeneratedWarmup;")(
     (s: any) => buildWarmup(s, ABILITY as any));
 
 const totalMin = (s: any) => (s.steps || []).reduce((a: number, x: any) => a + (x.durationSeconds || 0), 0) / 60;

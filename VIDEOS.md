@@ -7,12 +7,20 @@ Written 2026-11-20.
 
 ## What to do (Adam)
 
-1. **Copy the prompt** — everything between the two ✂ lines below. The page Claude published for you has
-   a Copy button.
-2. **Paste it into ChatGPT and send.** It works better with the Inte-Run logo attached: `docs/icon-512.png`,
-   also at https://padder1980.github.io/Inte-Run/icon-512.png.
-3. ChatGPT makes two reference pictures and **one** test clip (the goblet squat), then stops. Check the
-   squat against its cue, then reply **Approved**.
+**Use the video page:** https://padder1980.github.io/Inte-Run/make-videos/ (built from this file by
+`tools/make-video-prompts.ts`). ChatGPT could not make the videos (30 November 2026: "connected Canva
+account does not provide access to the advanced video feature"), and Claude cannot make video either. The
+page has a separate, ready-to-paste prompt for each clip, for a video tool that starts from your two
+reference pictures — Google Flow first (Runway or Kling also work) — plus what to check and the name to
+save each clip under (its number, like `1.mp4`).
+
+1. Have your two reference pictures (the performer; the room and kit). The page has prompts for them.
+2. In Google Flow: Video → Ingredients, add both pictures, Landscape, 8 seconds.
+3. Make the test clip (1, the goblet squat), check it against its cue, then the rest a few at a time.
+4. Put the files in one folder and tell Claude: "My video clips are in Downloads/inte-run-videos. Please
+   add them to the app." Each one then shows up in the app by itself.
+
+The long prompt below is the original brief for ChatGPT, kept because the page is built from it.
 
 ## Before any clip goes into the app
 
@@ -797,34 +805,30 @@ nothing. File names follow the app's names, so they do not always match the old 
 | 76 | `strength/lateral-bound.mp4` | `lateralBound` | Lateral bound | schematic |
 | 77 | `strength/depth-jump.mp4` | `depthJump` | Depth jump | schematic |
 
-## Appendix B — what wiring the clips in will involve
+## Appendix B — how the clips get into the app (built 2026-11-30)
 
-Notes for a later session; none of this is done yet.
+The full record is `notes/demo-videos.md`. In short:
 
-- **How demos play today.** Strength demos are animated WebP images inlined as data URIs (`EX_ANIM[slug]`,
-  stills in `EX_STILL`), drawn by `exVisual()` and played full size by `openExDemo()` — on the session
-  sheet and on Support › Strength & mobility (`strengthView()` → `libCard()`). Stretches play four PNG
-  frames (`ASM_FRAMES`, `asmSet()`), mirrored for the right side. Warm-up drills have no demo at all: they
-  are one line of text in `warmupHtml()` and in the live "Mobilise" step (`withGeneratedWarmup()`).
-- **The frame.** Square, white in both themes, `object-fit: contain` — `.ex-webp`, `.exlb-in img
-  { aspect-ratio: 1 }`, `.asm-frame` — with about a 9% safe margin in the old pack (46 px of 512). The
-  brief asks for exactly that shape.
-- **An MP4 needs a `<video muted loop playsinline autoplay>`** with a `poster` still; the `<img>` that
-  plays the WebPs cannot play it. Keep honouring Reduce Motion the way `asmReduceMotion()` does: show
-  the still and don't autoplay.
-- **Size and delivery are a decision for the owner first.** The page inlines every asset and is already
-  about 14 MB, so 77 clips cannot be inlined. Serving them as files, as `docs/voices/` does, is a second
-  exception to "no external network assets", and the native app only picks up new files on an Xcode
-  rebuild (the over-the-air update carries `index.html` alone).
-- **Re-encode before shipping:** strip the audio (`-an`), H.264 with `yuv420p` and `+faststart`, crop
-  to square if a clip came back 16:9 or 9:16, scale to about 720 × 720, CRF around 28. ffmpeg is not
-  installed on this Mac (`brew install ffmpeg`).
-- **Mirroring.** The stretch player mirrors the art for the right side. A mirrored clip shows a chest logo
-  backwards, so either don't mirror (say "now the other side") or mirror only clips with a plain top.
+- **Where they go.** `docs/videos/<warm-up|stretches|strength>/<name>.mp4`, with a `<name>.jpg` still
+  beside each — files served beside the page like the coach audio, not inlined (the page is already
+  about 14 MB). `tools/prepare-clips.ts <folder>` puts them there: it matches each download by its number
+  or name, and `tools/clip-convert.swift` (Apple's AVFoundation, nothing to install) crops to the centre
+  square, scales to 720 × 720, strips the sound, makes it quick to start and takes the still.
+- **How they show.** The build lists the clips on disk (`CLIPS` in the page); each shows where its
+  movement is shown — the exercise thumbnails and full-size player, the stretch player, and the warm-up
+  card's drills — and nothing changes until its file exists. A clip that will not load puts the old
+  picture back (the phone can run a newer page than the videos it was built with). Reduce Motion shows
+  the still and never autoplays.
+- **Mirroring.** Clips show the right side; the stretch player mirrors a clip for the left side. The
+  shirt is plain (no logo), so a mirrored clip shows nothing backwards.
+- **The iPhone app** takes new clips with its next Xcode build; the over-the-air update carries the page
+  alone.
 - **Two warm-up drills never reach a runner.** `pickMovements()` adds `ankling` for hard and maximal
   sessions and then cuts the list to five, which drops it every time; `high_knees` is never picked at
   all. A sweep of 184 real sessions × 4 abilities × 7 conditions gave both 0. Clips 9 and 10 are briefed
-  anyway so either can be switched on later; whether to change the engine is the owner's call.
+  anyway (marked optional on the page) so either can be switched on later; whether to change the engine
+  is the owner's call.
 - **The owner checks every clip's technique before it ships.** A wrong demonstration can injure a runner.
 - `test/videos-brief.test.ts` holds this file to the code: an exercise, stretch or warm-up drill with no
   clip here fails it, and so does a cue quoted here that no longer matches the app's words.
+  `test/demo-clips.test.ts` holds the page, the clip list and the app's handling of clips.

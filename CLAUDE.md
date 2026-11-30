@@ -293,6 +293,7 @@ stage lands.
 | The Inte-Club composer: filters, adjustments and tone curves, overlays, ratio, video trim, the playhead, journals | `notes/club-composer.md` |
 | The Inte-Club text editor: typing on the picture, styles and effects, pinch and rotate, snap guides, video sound | `notes/club-text-editor.md` |
 | Strength A1–A4: the set-log store, the exercise library, preferences, swap | `notes/strength-a1-a4.md` |
+| Demonstration videos: the per-clip prompt page (`docs/make-videos/`, `tools/make-video-prompts.ts`), turning downloads into clips (`tools/prepare-clips.ts`), how the app shows a clip and falls back (`CLIPS`, `CLIP_DEAD`, `exVisual`, the stretch hero, the warm-up tiles) | `notes/demo-videos.md` |
 | Strength A5–A8: the guided player and rest timer, e1RM and records, programmes, Strava weight training | `notes/strength-a5-a8.md` |
 | The 12–17 programme: the safety step, goal and plan ceilings, youth strength, Strava's age rules (and `YOUTH.md`) | `notes/youth-programme.md` |
 | Adding a run by hand (`saveManualRun`, the third commit point), linking a run to its session (`interun_link_v1`, the seedDone replay), best times (`src/progress/records.ts`), Done for today | `notes/manual-runs-and-records.md` |

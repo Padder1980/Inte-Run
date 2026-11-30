@@ -46,7 +46,10 @@ mkdir -p "${DST}"
 # ⚠️ Nor do the privacy policy, terms, simple version and support pages (stage D1). The app opens them
 # on GitHub Pages, so a runner always reads the version that is current, not the one this build froze.
 # Nor the TestFlight guide and tester brief (stage D2), nor the development plan, nor the submit
-# checklist (stage D4): pages for people.
+# checklist (stage D4): pages for people. Nor the video-making page (make-videos/): it is for the owner.
+# ⚠️ The demonstration clips themselves (videos/) DO ship: the page plays them from the bundle, and a
+# clip added after this build reaches the phone only with the next one (the over-the-air update
+# carries index.html alone). The page falls back to its old artwork for a clip the bundle lacks.
 # ⚠️ AND A PERSONAL VOICE PACK STAYS IN THE OWNER'S OWN BUILDS (his ruling, 2026-09-29, stage D2). docs/
 # voices-personal/ holds clips of the coach saying one real person's name, so it must never reach another
 # person's phone. An ARCHIVE -- every TestFlight or App Store build -- runs this phase with ACTION=install,
@@ -66,6 +69,7 @@ rsync -a --delete ${PERSONAL_EXCLUDE} \
   --exclude 'testflight' \
   --exclude 'plan' \
   --exclude 'submit' \
+  --exclude 'make-videos' \
   "${SRC}/" "${DST}/"
 echo "note: embedded web app ($(du -sh "${DST}" | cut -f1)) from ${SRC}${PERSONAL_EXCLUDE:+, personal voice packs left out}"
 

@@ -7,6 +7,8 @@ import { writeFileSync, readFileSync, existsSync, cpSync, readdirSync } from "no
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 import { bundleEngine } from "./bundle.ts";
+import { createHash } from "node:crypto";
+import { DEMO_CLIPS, DEMO_CLIP_DIR, demoClipKey, demoPosterFile } from "../src/view/demo-clips.ts";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const bundleJs = await bundleEngine();
@@ -54,6 +56,31 @@ for (const anat of STRETCH_ANAT_IDS) {
     );
   }
 }
+
+// Demonstration clips — the owner's looping videos (VIDEOS.md), one per exercise, stretch and warm-up
+// drill. Unlike everything above they are NOT inlined: 77 short videos are tens of megabytes, so they
+// are files in docs/videos/, served beside the page like the coach audio in docs/voices/. The page is
+// told only which files really exist, so a clip goes live by being added (tools/prepare-clips.ts puts
+// it there) and nothing shows before it does.
+// ⚠️ "EXISTS HERE" IS NOT "EXISTS ON THE PHONE". The native app takes a new index.html over the air but
+// keeps the videos it was BUILT with, so this list can name a clip the phone does not have yet, and the
+// standalone artifact preview has none at all. The page therefore treats every entry as a promise it
+// may break: a clip or still that fails to load falls back to the artwork that was there before
+// (CLIP_DEAD in the runtime), never an empty or broken player.
+// The ?v= is the file's own hash, so a remade clip with the same name is fetched fresh.
+const clipsDir = join(here, "..", "docs", DEMO_CLIP_DIR);
+const clipsReady: Record<string, { v: string; p: string }> = {};
+for (const c of DEMO_CLIPS) {
+  const vid = join(clipsDir, c.file);
+  if (!existsSync(vid)) continue;
+  const ver = (f: string) => createHash("sha1").update(readFileSync(f)).digest("hex").slice(0, 10);
+  const poster = join(clipsDir, demoPosterFile(c.file));
+  clipsReady[demoClipKey(c.kind, c.id)] = {
+    v: DEMO_CLIP_DIR + "/" + c.file + "?v=" + ver(vid),
+    p: existsSync(poster) ? DEMO_CLIP_DIR + "/" + demoPosterFile(c.file) + "?v=" + ver(poster) : "",
+  };
+}
+console.log("Demonstration clips ready: " + Object.keys(clipsReady).length + " of " + DEMO_CLIPS.length);
 
 // Inte-Run brand mark — an original glyph: a teal badge holding a forward-striding runner (head dot +
 // two motion bars leaning into the run). Not derived from any other app's logo.
@@ -1896,6 +1923,19 @@ html.kbup .sheet-ov { padding-bottom: var(--kbh, 0px); }
 .exlb.on { display: flex; }
 .exlb-in { position: relative; width: 100%; max-width: 420px; background: #fff; border-radius: 20px; overflow: hidden; box-shadow: 0 24px 60px -20px rgba(0,0,0,.6); }
 .exlb-in img { display: block; width: 100%; aspect-ratio: 1; object-fit: contain; background: #fff; }
+.exlb-vid, .exlb-fig { display: block; width: 100%; aspect-ratio: 1; object-fit: contain; background: #fff; }
+.exlb-fig .exfig { width: 100%; height: 100%; }
+/* The owner's clip in the stretch hero, in the same white square as the artwork it replaces. */
+.asm-vid { display: block; width: 100%; height: 100%; object-fit: contain; background: #fff; }
+/* The warm-up drills' clips: one small still and the drill's name per clip, under the drill names. */
+.wu-demos { display: flex; flex-wrap: wrap; gap: var(--s2); margin: var(--s2) 0 var(--s1); }
+.wu-demo { display: inline-flex; align-items: center; gap: var(--s2); max-width: 100%; min-height: var(--tap); padding: var(--s1) var(--s3) var(--s1) var(--s1);
+  border: 1px solid var(--line); border-radius: var(--r-ctl); background: var(--surface); color: var(--ink); font: inherit; font-weight: 600; text-align: left; cursor: pointer; }
+.wu-demo:active { transform: scale(.97); }
+.wu-demo-pic { position: relative; flex: none; width: 40px; height: 40px; border-radius: var(--r-ctl); overflow: hidden; background: #fff; }
+.wu-demo .ex-play { right: 2px; bottom: 2px; width: 18px; height: 18px; }
+.wu-demo .ex-play svg { width: 9px; height: 9px; }
+.wu-demo-n { min-width: 0; }
 .exlb-cap { padding: 12px 16px 15px; font-size: 15px; font-weight: 700; color: #14201b; text-align: center; border-top: 1px solid #e6ebe9; }
 .exlb-x { position: absolute; top: 10px; right: 10px; z-index: 2; width: 32px; height: 32px; border-radius: 50%; border: 0; background: rgba(255,255,255,.92); color: #14201b; font-size: 14px; cursor: pointer; box-shadow: 0 2px 8px rgba(0,0,0,.2); }
 /* Your data: backup + restore */
@@ -6468,6 +6508,10 @@ const EX_ANIM = ${JSON.stringify(exAnimData)};
 const EX_STILL = ${JSON.stringify(exStillData)};
 // Anatomical stretch frames as data URIs: ASM_FRAMES[anat][0..3] -> "data:image/png;base64,...".
 const ASM_FRAMES = ${JSON.stringify(stretchFrameData)};
+// The demonstration clips that exist as files: CLIPS["exercise:squat"] -> { v: video path, p: still path or "" }.
+const CLIPS = ${JSON.stringify(clipsReady)};
+// Clips that failed to load this session (see clipFor). Declared beside CLIPS, above every renderer.
+const CLIP_DEAD = {};
 const ICON = {
   /* ⚠️ THE SIX COMPOSER TOOLS, drawn on this app's own 24-unit grid in currentColor like every other
      mark here — never a third party's artwork, and never a colour of their own. */
@@ -14802,42 +14846,136 @@ function exAnim(pattern) {
   const p = POSES[pattern] || POSES.squat;
   return '<svg class="exfig" viewBox="0 0 120 132" aria-hidden="true"><line class="grd" x1="12" y1="125" x2="108" y2="125"/><g class="p0">' + fig(p[0]) + '</g><g class="p1">' + fig(p[1]) + '</g></svg>';
 }
-// The exercise demonstration: a looping WebP animation when one exists for this exercise, otherwise
-// the schematic two-pose figure. Takes the exercise object so it can read its animation slug.
-// Thumbnails show a STILL (a list of looping animations is a wall of motion); tapping plays the
-// movement full size. Falls back to the animation itself if a still is missing, then to the
-// schematic figure for the couple of exercises with no artwork at all.
+// ---- Demonstration clips (the owner's videos, VIDEOS.md) -------------------------------------
+// CLIPS lists the clip files the BUILD found in docs/videos/. A clip is offered only when it is listed
+// and has not failed; otherwise every place below shows exactly what it showed before the clips.
+// ⚠️ A CLIP OR ITS STILL THAT FAILS TO LOAD ONCE IS NOT TRIED AGAIN THIS SESSION. The phone can be
+// running a newer page than the videos it was built with (the over-the-air update carries index.html
+// alone), and the standalone preview has no files at all. So a failure marks the key dead
+// (CLIP_DEAD) and puts the old artwork back in its place: never an empty frame or a broken player.
+function clipFor(kind, id) {
+  const k = kind + ":" + id;
+  return (CLIPS[k] && !CLIP_DEAD[k]) ? CLIPS[k] : null;
+}
+function clipKeyFor(kind, id) { return clipFor(kind, id) ? kind + ":" + id : ""; }
+// What a clip's thumbnail falls back to when its still will not load.
+function clipFallbackHtml(key) {
+  const at = key.indexOf(":"), kind = key.slice(0, at), id = key.slice(at + 1);
+  if (kind === "exercise") { const ex = RC.exerciseById(id); return ex ? exVisual(ex) : ""; }
+  if (kind === "stretch") { const s = RC.STRETCHES.find((x) => x.id === id); return s ? stretchVisual(s) : ""; }
+  return wuDemoFallbackHtml(id);
+}
+// A clip that failed: never offered again this session, and every thumbnail of it on screen is put
+// back to what it showed before (or taken away, for a drill that had nothing), so no button is left
+// that "looks live, does nothing".
+function clipRetire(key) {
+  CLIP_DEAD[key] = true;
+  const html = clipFallbackHtml(key);
+  document.querySelectorAll("[data-cliphost]").forEach((host) => {
+    if (host.getAttribute("data-exclip") !== key) return;
+    const row = host.parentNode;
+    if (html) host.outerHTML = html; else host.remove();
+    if (row && row.classList && row.classList.contains("wu-demos") && !row.children.length) row.remove();
+  });
+  wireExDemos();
+}
+// One listener for the whole page, registered once (it is on document, which outlives every render):
+// a clip's still that fails to load retires the clip.
+function clipOnError(ev) {
+  const t = ev.target;
+  if (!t || !t.getAttribute) return;
+  const key = t.getAttribute("data-clipfb");
+  if (key && !CLIP_DEAD[key]) clipRetire(key);
+}
+try { document.addEventListener("error", clipOnError, true); } catch (e) {}
+// The demonstration thumbnail. Priority: the owner's clip (its own still), then the looping WebP's
+// still, then the WebP itself, then the schematic figure. Thumbnails stay STILL — a list of moving
+// pictures is a wall of motion; tapping plays the movement full size.
 function exVisual(e) {
-  const slug = e && e.anim;
+  const nm = esc((e && e.name) || "");
+  const slug = (e && e.anim) || "";
   const still = slug && EX_STILL[slug];
   const anim = slug && EX_ANIM[slug];
-  if (still || anim) {
-    const nm = esc(e.name || "");
-    return '<button class="ex-shot" data-exdemo="' + esc(slug) + '" data-exname="' + nm + '" aria-label="Play ' + nm + ' demonstration">' +
-      '<img class="ex-webp" src="' + (still || anim) + '" alt="' + nm + ' demonstration" loading="lazy" draggable="false">' +
-      '<span class="ex-play">' + ICON.play + '</span></button>';
-  }
-  return exAnim(e && e.pattern);
+  const ck = (e && e.id) ? clipKeyFor("exercise", e.id) : "";
+  const clip = ck ? CLIPS[ck] : null;
+  if (!clip && !still && !anim) return exAnim(e && e.pattern);
+  const pic = (clip && clip.p)
+    ? '<img class="ex-webp" src="' + clip.p + '" alt="' + nm + ' demonstration" loading="lazy" draggable="false" data-clipfb="' + ck + '">'
+    : (still || anim)
+      ? '<img class="ex-webp" src="' + (still || anim) + '" alt="' + nm + ' demonstration" loading="lazy" draggable="false">'
+      : exAnim(e && e.pattern);
+  return '<button class="ex-shot"' + (ck ? ' data-cliphost="1" data-exclip="' + ck + '"' : '') +
+    ' data-exdemo="' + esc(slug) + '" data-expat="' + esc((e && e.pattern) || "") + '" data-exname="' + nm + '"' +
+    ' aria-label="Play ' + nm + ' demonstration">' + pic + '<span class="ex-play">' + ICON.play + '</span></button>';
+}
+// A stretch's thumbnail: its clip's still when there is one, else the anatomical artwork's hold frame.
+function stretchVisual(s) {
+  const anat = STRETCH_MOTION_IDS[s.id];
+  const ck = clipKeyFor("stretch", s.id);
+  if (!ck) return anat ? asmStillHtml(anat) : exAnim(s.pattern);
+  const nm = esc(s.name || "");
+  const clip = CLIPS[ck];
+  const pic = clip.p
+    ? '<img class="ex-webp" src="' + clip.p + '" alt="' + nm + ' demonstration" loading="lazy" draggable="false" data-clipfb="' + ck + '">'
+    : (anat ? asmStillHtml(anat) : exAnim(s.pattern));
+  return '<button class="ex-shot" data-cliphost="1" data-exclip="' + ck + '" data-exdemo="" data-expat="' + esc(s.pattern || "") + '"' +
+    ' data-exname="' + nm + '" aria-label="Play ' + nm + ' demonstration">' + pic + '<span class="ex-play">' + ICON.play + '</span></button>';
 }
 // Full-screen player for one movement. Kept above the session sheet, since exercises live inside it.
-function openExDemo(slug, name) {
-  const src = EX_ANIM[slug]; if (!src) return;
+// Plays the owner's clip when there is one; if it will not load, the looping WebP; failing that, the
+// schematic figure for the movement's pattern. Something always plays, and nothing plays broken.
+function exLbStopVideo() {
+  const v = $("exLbVid");
+  // ⚠️ A DETACHED <video> KEEPS PLAYING AND DOWNLOADING (the club composer learnt this). Pause it and
+  // drop its source before the node goes.
+  if (v) { try { v.pause(); v.removeAttribute("src"); v.load(); } catch (e) {} }
+}
+function exLbArt(slug, pattern, name, clipKey) {
+  const m = $("exLbMedia"); if (!m) return;
+  // A stretch falls back to its anatomical hold frame, an exercise to its looping WebP.
+  const anat = clipKey && clipKey.indexOf("stretch:") === 0 ? STRETCH_MOTION_IDS[clipKey.slice(8)] : "";
+  const src = anat ? asmFrameSrc(anat, ASM_HOLD_SEQ) : (slug && EX_ANIM[slug]);
+  // A warm-up drill has no artwork to fall back to: close rather than show the wrong movement.
+  if (!src && !pattern) { m.innerHTML = ""; const ov = $("exLb"); if (ov) ov.classList.remove("on"); return; }
+  m.innerHTML = src
+    ? '<img id="exLbImg" alt="' + esc(name) + ' demonstration" draggable="false" src="' + src + '">'
+    : '<div class="exlb-fig">' + exAnim(pattern) + '</div>';
+}
+function openExDemo(slug, name, clipKey, pattern) {
+  const clip = clipKey && !CLIP_DEAD[clipKey] ? CLIPS[clipKey] : null;
+  if (!clip && !(slug && EX_ANIM[slug]) && !pattern) return;
   let ov = $("exLb");
   if (!ov) {
     ov = el('<div class="exlb" id="exLb"><div class="exlb-in"><button class="exlb-x" id="exLbX" aria-label="Close">\\u2715</button>' +
-      '<img id="exLbImg" alt="" draggable="false"><div class="exlb-cap" id="exLbCap"></div></div></div>');
+      '<div class="exlb-media" id="exLbMedia"></div><div class="exlb-cap" id="exLbCap"></div></div></div>');
     document.body.appendChild(ov);
-    const close = () => { ov.classList.remove("on"); const i = $("exLbImg"); if (i) i.src = ""; };
+    const close = () => { exLbStopVideo(); ov.classList.remove("on"); const m = $("exLbMedia"); if (m) m.innerHTML = ""; };
     $("exLbX").onclick = close;
     ov.onclick = (ev) => { if (ev.target === ov) close(); };
   }
-  $("exLbImg").src = src;
-  $("exLbImg").alt = name + " demonstration";
+  exLbStopVideo();
   $("exLbCap").textContent = name;
-  ov.classList.add("on");
+  if (clip) {
+    // ⚠️ REDUCE MOTION: the still and the play control, never autoplay (the stretch player's rule).
+    const still = asmReduceMotion();
+    $("exLbMedia").innerHTML = '<video id="exLbVid" class="exlb-vid" muted loop playsinline preload="auto"' +
+      (still ? ' controls' : ' autoplay') + (clip.p ? ' poster="' + clip.p + '"' : '') +
+      ' aria-label="' + esc(name) + ' demonstration" src="' + clip.v + '"></video>';
+    const v = $("exLbVid");
+    v.muted = true;
+    v.addEventListener("error", () => { if ($("exLbVid") !== v) return; exLbStopVideo(); clipRetire(clipKey); exLbArt(slug, pattern, name, clipKey); });
+    if (!still) { try { const p = v.play(); if (p && p.catch) p.catch(() => {}); } catch (e) {} }
+    ov.classList.add("on");
+  } else {
+    ov.classList.add("on");
+    exLbArt(slug, pattern, name, clipKey);
+  }
 }
 function wireExDemos() {
-  document.querySelectorAll("[data-exdemo]").forEach((b) => b.onclick = (ev) => { ev.stopPropagation(); openExDemo(b.dataset.exdemo, b.dataset.exname || ""); });
+  document.querySelectorAll("[data-exdemo], [data-exclip]").forEach((b) => b.onclick = (ev) => {
+    ev.stopPropagation();
+    openExDemo(b.dataset.exdemo || "", b.dataset.exname || "", b.dataset.exclip || "", b.dataset.expat || "");
+  });
 }
 // ---- Anatomical stretch motion (vanilla port of AnatomicalStretchMotion.tsx) ------------------
 // The supplied anatomical artwork is the visual source of truth and is used UNCHANGED. The four frames
@@ -14921,6 +15059,54 @@ function asmSyncPlaying() {
   asmSet(ASM.anat, ASM.side, running && focused);
 }
 try { document.addEventListener("visibilitychange", asmSyncPlaying); } catch (e) {}
+// ---- The owner's clip in the stretch hero ------------------------------------------------------
+// When the current stretch has a clip, it plays in the hero's square in place of the anatomical
+// frames, starting and pausing with the routine exactly as the frames do.
+// ⚠️ THE CLIPS SHOW THE RIGHT SIDE (VIDEOS.md: "One-sided stretches show the right side") and the
+// artwork shows the left, so a clip is mirrored for the LEFT side where the artwork is mirrored for the
+// right. Child's pose has no side and is never mirrored, as before.
+// ⚠️ Reduce Motion shows the clip's still and never plays it; a clip with no still is not used then.
+var STRCLIP = { key: "", side: "" };
+function strClipStop() {
+  const v = $("asmVid");
+  if (v) { try { v.pause(); v.removeAttribute("src"); v.load(); } catch (e) {} v.remove(); }
+  const img = $("asmImg"); if (img) img.style.display = "";
+  STRCLIP = { key: "", side: "" };
+}
+// Shows (or clears) the clip for this stretch. Returns true when a clip is in the hero.
+function strClipShow(key, side, playing) {
+  const still = asmReduceMotion();
+  if (key && still && !CLIPS[key].p) key = "";
+  if (!key) { if (STRCLIP.key) strClipStop(); return false; }
+  const frame = document.querySelector("#asmHero .asm-frame");
+  if (!frame) return false;
+  let v = $("asmVid");
+  if (!v || STRCLIP.key !== key) {
+    strClipStop();
+    const clip = CLIPS[key];
+    frame.insertAdjacentHTML("beforeend", '<video id="asmVid" class="asm-vid" muted loop playsinline preload="auto"' +
+      (clip.p ? ' poster="' + clip.p + '"' : '') + ' src="' + clip.v + '"></video>');
+    v = $("asmVid");
+    v.muted = true;
+    v.addEventListener("error", () => {
+      if ($("asmVid") !== v) return;
+      clipRetire(key);
+      strClipStop();
+      if (STRETCH) strPaint(RC.stretchTotalSeconds());
+    });
+  }
+  const img = $("asmImg"); if (img) img.style.display = "none";
+  v.style.transform = (key !== "stretch:childs-pose" && side === "left") ? "scaleX(-1)" : "none";
+  STRCLIP = { key: key, side: side };
+  if (playing && !still) { if (v.paused) { try { const p = v.play(); if (p && p.catch) p.catch(() => {}); } catch (e) {} } }
+  else if (!v.paused) v.pause();
+  return true;
+}
+try {
+  document.addEventListener("visibilitychange", () => {
+    if (STRCLIP.key) strClipShow(STRCLIP.key, STRCLIP.side, !!(STRETCH && STRETCH.timer) && !document.hidden);
+  });
+} catch (e) {}
 
 // ---- The optional post-run stretch session ---------------------------------
 // Offered from the debrief, in place of the cool-down jog the low-intensity runs used to prescribe
@@ -15026,7 +15212,10 @@ function strPaint(total) {
     meta.textContent = area + " \\u00b7 " + cur.stretch.seconds + "s" + (sideTxt ? " \\u00b7 " + sideTxt : "");
   }
   const cueEl = $("asmCue"); if (cueEl) cueEl.textContent = cur.stretch.cue;
-  if (anat) asmSet(anat, cur.side || "left", !!S.timer && !document.hidden);
+  // The owner's clip for this stretch when there is one, else the anatomical frames as before.
+  const onClip = strClipShow(clipKeyFor("stretch", cur.stretch.id), cur.side || "", !!S.timer && !document.hidden);
+  if (onClip) asmStop();
+  else if (anat) asmSet(anat, cur.side || "left", !!S.timer && !document.hidden);
   const idx = RC.STRETCHES.findIndex((x) => x.id === cur.stretch.id);
   const node = document.querySelector('.str-item[data-si="' + idx + '"]');
   if (!node) return;
@@ -15059,7 +15248,7 @@ function stretchPlay() {
 function stretchPause() { const S = STRETCH; if (S && S.timer) { clearInterval(S.timer); S.timer = null; } strPaint(RC.stretchTotalSeconds()); }
 // ⚠️ Called from closeSheet as well, or the interval keeps ticking behind a dismissed sheet — and the
 // next open would then run two of them.
-function stretchStop() { const S = STRETCH; if (S && S.timer) { clearInterval(S.timer); S.timer = null; } STRETCH = null; asmStop(); }
+function stretchStop() { const S = STRETCH; if (S && S.timer) { clearInterval(S.timer); S.timer = null; } STRETCH = null; asmStop(); strClipStop(); }
 function stretchFinish() {
   const list = $("strList");
   if (list && !$("strFin")) list.insertAdjacentHTML("afterend", '<p class="str-fin" id="strFin">That is the lot. Nicely done.</p>');
@@ -15803,8 +15992,9 @@ function wireStrengthPlayerBody() {
 function exerciseBlock(sessId, iso, e) {
   if (e.hold) {
     const sec = e.secondary && e.secondary.length ? ' <span class="ex-sec">· ' + e.secondary.map(esc).join(", ") + '</span>' : "";
-    // A stretch row carries the anatomical id — show its hold still, not the old schematic figure.
-    const vis = e.anat ? asmStillHtml(e.anat) : exVisual(e);
+    // A stretch row carries the anatomical id — show its hold still (or its clip's), not the old
+    // schematic figure.
+    const vis = e.anat ? stretchVisual(e) : exVisual(e);
     return '<div class="ex"><div class="ex-anim">' + vis + '</div>' +
       '<div class="ex-main"><div class="ex-name">' + esc(e.name) + '</div>' +
       '<div class="ex-mus"><b>' + esc(e.primary) + '</b>' + sec + '</div>' +
@@ -15917,6 +16107,39 @@ function warmupCardFor(sess) {
     });
   } catch (e) { return null; }
 }
+// ---- The warm-up drills' clips ------------------------------------------------------------------
+// A row of small stills under the drill names on the warm-up card, one per drill that has a clip;
+// tapping one plays it full size. A drill without a clip shows nothing here (the names above already
+// say what to do), so the row grows clip by clip as the owner's videos land, and is absent until then.
+// "potentiate" is the strides phase (VIDEOS.md clip 8).
+function wuDrillKey(m) {
+  if (m === "potentiate") return m;
+  const W = RC.WARMUP_MOVEMENTS || {};
+  return Object.keys(W).find((k) => W[k] === m) || "";
+}
+function wuDrillName(key) {
+  if (key === "potentiate") return "Strides";
+  return String((RC.WARMUP_MOVEMENTS || {})[key] || "").split(",")[0];
+}
+// What a drill shows when it has no clip (or its clip will not load).
+function wuDemoFallbackHtml(key) { return ""; }
+function wuDemoHtml(key) {
+  const ck = clipKeyFor("warmup", key);
+  if (!ck) return wuDemoFallbackHtml(key);
+  const clip = CLIPS[ck], nm = esc(wuDrillName(key));
+  const pic = clip.p
+    ? '<img class="ex-webp" src="' + clip.p + '" alt="" loading="lazy" draggable="false" data-clipfb="' + ck + '">'
+    : "";
+  // ⚠️ A NAME BESIDE EVERY STILL: three small pictures of a runner in a row do not say which drill is
+  // which, and the mobilise line lists up to five of them.
+  return '<button class="wu-demo" data-cliphost="1" data-exclip="' + ck + '" data-exdemo="" data-expat="" data-exname="' + nm + '"' +
+    ' aria-label="Play ' + nm + ' demonstration"><span class="wu-demo-pic">' + pic + '<span class="ex-play">' + ICON.play + '</span></span>' +
+    '<span class="wu-demo-n">' + nm + '</span></button>';
+}
+function wuDemosHtml(movs) {
+  const h = movs.map((m) => { const k = wuDrillKey(m); return k ? wuDemoHtml(k) : ""; }).join("");
+  return h ? '<div class="wu-demos">' + h + '</div>' : "";
+}
 function warmupHtml(sess) {
   let w = null;
   try { w = warmupCardFor(sess); } catch (e) { return ""; }
@@ -15963,6 +16186,7 @@ function warmupHtml(sess) {
     const sp = st.length ? spanText(st) : (p.minutes ? Math.round(p.minutes) + " min" : "");
     return '<div class="wu-row"><div class="wu-tag">' + tag + '</div><div class="wu-b">' + lab +
       (sp ? '<div class="sd-meta"><span class="chip">' + sp + "</span></div>" : "") +
+      (p.phase === "mobilise" ? wuDemosHtml(p.movements) : p.phase === "potentiate" ? wuDemosHtml(["potentiate"]) : "") +
       (p.phase === "mobilise" ? '<div class="wu-note">' + esc(p.instruction) + '</div>' : "") + '</div></div>';
   }).join("");
   const notes = w.notes.map((n) => '<div class="wu-note">' + esc(n) + '</div>').join("");
@@ -49710,6 +49934,10 @@ self.addEventListener("fetch", (e) => {
   // for a place until the app next updated -- the address is identical every time for somebody who
   // runs from home -- and kept a reply carrying their rough location. Straight to the network instead.
   if (req.url.indexOf("//api.open-meteo.com/") !== -1) return;
+  // ⚠️ NOR DOES A DEMONSTRATION CLIP. A video is fetched in byte ranges, a partial reply cannot be
+  // cached, and Safari will not play a video handed a whole cached file in answer to a range request.
+  // Straight to the network: offline, the page puts the old artwork back (CLIP_DEAD).
+  if (req.url.indexOf("/videos/") !== -1 && /\\.mp4(\\?|$)/.test(req.url)) return;
   if (req.mode === "navigate") {
     // Network-first, and it MUST bypass the HTTP cache. GitHub Pages serves index.html with
     // cache-control: max-age=600, so a plain fetch() is answered from the browser's own cache and

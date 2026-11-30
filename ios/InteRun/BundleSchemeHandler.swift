@@ -202,6 +202,7 @@ final class BundleSchemeHandler: NSObject, WKURLSchemeHandler {
         case "jpg", "jpeg": return "image/jpeg"
         case "webp": return "image/webp"
         case "mp3": return "audio/mpeg"
+        case "mp4": return "video/mp4"
         case "ics": return "text/calendar; charset=utf-8"
         default:
             return UTType(filenameExtension: file.pathExtension)?.preferredMIMEType

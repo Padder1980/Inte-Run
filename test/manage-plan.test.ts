@@ -51,9 +51,9 @@ function fn(name: string): string {
 test("BLOCKER: every control in the menu reaches something that exists", () => {
   const app = appBlock();
   const clean = nocomment(app);
-  // The four tiles, and one dispatcher branch per tile.
+  // The five tiles (the fifth, the plan stickers, 2026-12-01), and one dispatcher branch per tile.
   const tiles = [...clean.matchAll(/tile\("([a-z]+)"/g)].map((m) => m[1]);
-  assert.deepEqual(tiles, ["overview", "move", "apps", "manage"], "the tile set changed");
+  assert.deepEqual(tiles, ["overview", "move", "apps", "manage", "stickers"], "the tile set changed");
   const dispatch = nocomment(fn("planAction"));
   for (const t of tiles)
     assert.ok(new RegExp('id === "' + t + '"').test(dispatch), "planAction has no branch for " + t);

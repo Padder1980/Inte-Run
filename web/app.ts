@@ -6131,6 +6131,23 @@ html.kbup .club-txc { bottom: var(--kbh, 0px); }
 .rf-after { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); }
 .rf-after .mini-btn { flex: none; }
 .rf-hide { display: none !important; }
+/* ── PLAN STICKERS (owner, 2026-12-01) ──────────────────────────────────────────────────────────────────────────────
+   A swipeable row of stickers over a story-like backdrop (a photograph's colours, so the light card, the dark card and
+   the card-less style all read as they will on a story), dots, one line of help, then Save and Done. */
+.stk-sheet { display: flex; flex-direction: column; gap: var(--s3); }
+.stk-sheet .sheet-h, .stk-sheet .mp-note { margin: 0; }
+.stk-track { display: flex; gap: var(--s3); overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory;
+  overscroll-behavior-x: contain; scrollbar-width: none; }
+.stk-track::-webkit-scrollbar { display: none; }
+.stk-slide { flex: 0 0 88%; scroll-snap-align: center; display: grid; place-items: center; min-height: 240px;
+  padding: var(--s4) var(--s3); border: 0; border-radius: var(--r-card); cursor: pointer;
+  background: linear-gradient(160deg, #2f6577 0%, #1d3343 55%, #101c25 100%); }
+.stk-cv { display: block; width: 100%; height: auto; }
+.stk-dots { display: flex; justify-content: center; gap: var(--s1); }
+.stk-dot { width: 6px; height: 6px; border-radius: var(--r-pill); background: var(--ink-faint); opacity: .55;
+  transition: width .2s ease, background .2s ease; }
+.stk-dot.on { width: 18px; background: var(--accent); opacity: 1; }
+.stk-tip { margin: 0; text-align: center; }
 
 /* ---- Manage plan ------------------------------------------------------------------------ */
 /* The action row on the Plan screen. Four tiles, evenly spread, every one leading somewhere real. */
@@ -6809,6 +6826,8 @@ const ICON = {
   gauge: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19a8 8 0 1 1 16 0"/><path d="M13.4 12.6 18 8"/><circle cx="12" cy="19" r="1.4" fill="currentColor" stroke="none"/></svg>',
   guide: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 16v-4"/><circle cx="12" cy="8" r=".6" fill="currentColor"/></svg>',
   share: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 10.5 15.4 6.5M8.6 13.5l6.8 4"/></svg>',
+  // A sticker with its corner peeling: the plan stickers (2026-12-01). Same grid, stroke and caps as the rest.
+  sticker: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M14 20H7a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3h10a3 3 0 0 1 3 3v7"/><path d="M14 20c0-3.3 2.7-6 6-6"/><path d="m14 20 6-6"/></svg>',
   devices: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="5" width="10" height="14" rx="3.5"/><path d="M10 2.5h4M10 21.5h4"/></svg>',
   trendUp: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 8-8"/><path d="M17 7h4v4"/></svg>',
   trendDown: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7l6 6 4-4 8 8"/><path d="M17 17h4v-4"/></svg>',
@@ -18265,6 +18284,341 @@ function setStrengthOn(on) {
     });
   });
 }
+/**
+ * PLAN STICKERS (owner, 2026-12-01): "when a user screenshots their plan page it should give them the option to save
+ * stickers to their device so that they can then share them on socials" — with four of Runna's as the picture.
+ *
+ * Four stickers drawn from the plan as it stands — the plan, its overview, the race-time estimate and this week — each in
+ * three styles (a light card, a dark card, and no card for laying over a photograph), tapped through like the reference.
+ * ⚠️ EVERY FIGURE IS THE PLAN'S OWN OR THE RUNNER'S LOGGED RUNNING. The estimate is the engine's own
+ * PLAN.feasibility.currentPredicted beside the runner's own target and verdict — nothing projected that the engine did
+ * not project, and no estimate sticker at all for a plan with no race or no prediction.
+ * ⚠️ A PNG WITH TRANSPARENT CORNERS: a sticker is laid over a story, so outside the card is nothing at all.
+ * ⚠️ THE FILE IS MADE BEFORE THE TAP. iOS honours navigator.share only inside the tap itself (the share card's rule,
+ * prepareShareCard), so each sticker is encoded as it is drawn and Save hands over a file that is already there.
+ * ⚠️ OPENED BY A SCREENSHOT ONLY WHERE THE APP CAN SEE ONE: the iPhone app's StickerService tells the page
+ * (window.__interunScreenshot, behind the window.__interunStickerNative flag) and the page opens the sheet only on the
+ * Plan screen. Everywhere, the Plan screen's "Share stickers" tile opens it.
+ */
+const STK_PAL = {
+  // The app's own tokens, as literals (a canvas cannot read var()): light and dark --surface, --ink, --ink-soft,
+  // --ink-faint, --accent, --accent-ink, --line; the card-less style uses --accent-bright.
+  light: { card: "#ffffff", ink: "#14201b", soft: "#4c5b55", faint: "#63706a", accent: "#0c7b70", onAccent: "#ffffff",
+    track: "#e2e8e6", line: "#dbe1e0", shadow: "rgba(20,32,27,.20)", eff: { easy: "#3fa47a", moderate: "#d99a2b", hard: "#d65b36" } },
+  dark: { card: "#10201b", ink: "#f4f8f6", soft: "#aab8b2", faint: "#8a9a92", accent: "#32c8b2", onAccent: "#06231f",
+    track: "#22392f", line: "#263d36", shadow: "rgba(0,0,0,.45)", eff: { easy: "#4cb98a", moderate: "#e6ac3e", hard: "#e56f49" } },
+  clear: { card: "", ink: "#ffffff", soft: "rgba(255,255,255,.92)", faint: "rgba(255,255,255,.78)", accent: "#4feccf", onAccent: "#06231f",
+    track: "rgba(255,255,255,.32)", line: "rgba(255,255,255,.45)", shadow: "rgba(0,0,0,.65)", eff: { easy: "#4cb98a", moderate: "#e6ac3e", hard: "#e56f49" } },
+};
+const STK_STYLES = ["light", "dark", "clear"];
+const STK_LABEL = { plan: "Your plan", overview: "Plan overview", estimate: "Race time", week: "This week" };
+let STK = null;
+/** The facts every sticker draws from, gathered once when the sheet opens; null when there is no plan of the runner's own. */
+function stickerFacts() {
+  if (!PLAN || !PLAN.weeks || !PLAN.weeks.length || !profile.personalized) return null;
+  const first = firstShownWeek();
+  const weeks = PLAN.weeks.slice(first);
+  if (!weeks.length) return null;
+  const today = todayIso();
+  const endOf = (w) => isoAdd(w.startIso, 6).toISOString().slice(0, 10);
+  const nr = isNoRace(profile);
+  const ev = profile.raceEvent && profile.raceEvent.name ? profile.raceEvent : null;
+  const base = planName({ goal: profile.goalDist, prof: profile });
+  const name = ev ? RC.racePlanName(ev.name) : base.charAt(0).toUpperCase() + base.slice(1);
+  const curI = TODAY_IN_PLAN ? CURRENT_WEEK : first;
+  const wk = weeks.map((w) => ({ index: w.index, km: Number(w.distanceKm) || 0, done: endOf(w) < today, cur: PLAN.weeks.indexOf(w) === curI }));
+  const startIso = weeks[0].startIso;
+  const doneKm = (state.logged || []).filter((r) => r && r.dateIso && r.dateIso >= startIso && r.dateIso <= today)
+    .reduce((a, r) => a + (Number(r.distKm) || 0), 0);
+  const cw = PLAN.weeks[curI] || weeks[0];
+  const sess = (cw.sessions || []).filter((x) => x && x.type !== "rest");
+  const f = PLAN.feasibility || {};
+  return {
+    name: name, nr: nr, dist: profile.goalDist, raceDate: nr ? "" : profile.raceDate,
+    weeks: wk, total: wk.length, weeksDone: wk.filter((w) => w.done).length,
+    totalKm: wk.reduce((a, w) => a + w.km, 0), doneKm: doneKm,
+    week: { index: cw.index, from: cw.startIso, to: endOf(cw), km: Number(cw.distanceKm) || 0,
+      sessions: sess.map((x) => ({ day: x.day, title: stkSessTitle(x), effort: sessionEffort(x.type), done: !!state.done[doneKey(cw.index, x)] })) },
+    est: !nr && f.currentPredicted ? { now: String(f.currentPredicted), goal: targetChosen(profile) ? fmtTimeFull(profile.targetS) : "",
+      verdict: String(f.verdict || ""), left: wk.filter((w) => !w.done).length } : null,
+  };
+}
+/** "Easy run · 7.5 km": the session's own title without its bracketed length, and its distance or minutes. */
+function stkSessTitle(x) {
+  const t = String(x.title || "");
+  const cut = t.indexOf(" (");
+  const base = cut > 0 ? t.slice(0, cut) : t;
+  const km = Number(x.distKm) || 0, min = Number(x.durMin) || 0;
+  return base + (km ? " · " + (Math.round(km * 10) / 10) + " km" : min ? " · " + Math.round(min) + " min" : "");
+}
+function stkText(g, P, txt, x, y, size, weight, color, align) {
+  g.font = shareFont(weight, size);
+  g.fillStyle = color; g.textAlign = align || "left"; g.textBaseline = "alphabetic";
+  if (!P.card) { g.save(); g.shadowColor = P.shadow; g.shadowBlur = 16; g.shadowOffsetY = 2; g.fillText(txt, x, y); g.restore(); }
+  else g.fillText(txt, x, y);
+}
+/** Lines that fit maxW at this size, at most max of them (the last ends in an ellipsis if it had to be cut). */
+function stkWrap(g, txt, size, weight, maxW, max) {
+  g.font = shareFont(weight, size);
+  const words = String(txt).split(" "), lines = [];
+  let cur = "";
+  for (const w of words) {
+    const next = cur ? cur + " " + w : w;
+    if (g.measureText(next).width <= maxW || !cur) cur = next;
+    else { lines.push(cur); cur = w; }
+  }
+  if (cur) lines.push(cur);
+  if (lines.length > max) {
+    const keep = lines.slice(0, max);
+    let last = keep[max - 1] + "…";
+    while (last.length > 2 && g.measureText(last).width > maxW) last = last.slice(0, -2) + "…";
+    keep[max - 1] = last;
+    return keep;
+  }
+  return lines;
+}
+function stkCard(g, P, x, y, w, h) {
+  if (!P.card) return;
+  g.save(); g.shadowColor = P.shadow; g.shadowBlur = 40; g.shadowOffsetY = 12;
+  g.fillStyle = P.card; rr(g, x, y, w, h, 44); g.fill(); g.restore();
+}
+function stkBadge(g, P, cx, cy, r, dist) {
+  g.save(); g.fillStyle = P.accent; g.beginPath(); g.arc(cx, cy, r, 0, Math.PI * 2); g.fill(); g.restore();
+  const t = RACE_BADGE[dist] || "";
+  stkText(g, Object.assign({}, P, { card: "x" }), t, cx, cy + r * 0.2, t.length > 3 ? r * 0.5 : r * 0.62, 800, P.onAccent, "center");
+}
+function stkWordmark(g, P, x, y, size) {
+  g.font = shareFont(800, size);
+  const w1 = g.measureText("Inte-").width;
+  stkText(g, P, "Inte-", x, y, size, 800, P.ink, "left");
+  stkText(g, P, "Run", x + w1, y, size, 800, P.accent, "left");
+}
+/** One sticker onto a fresh canvas, 1080 wide, the card inset so its shadow is inside the picture. */
+function stkDraw(kind, style, f) {
+  const P = STK_PAL[style] || STK_PAL.light;
+  const W = 1080, M = 40, X = M, CW = W - M * 2, pad = 64;
+  const probe = document.createElement("canvas").getContext("2d");
+  let H = 0;
+  // Each kind measures its own height first, then draws; the canvas is made to fit.
+  const plan = (g, draw) => {
+    const titleL = stkWrap(g, f.name, 64, 800, CW - pad * 2 - 170, 2);
+    let y = M + pad + 52;
+    if (draw) {
+      stkCard(g, P, X, M, CW, H - M * 2);
+      stkBadge(g, P, X + CW - pad - 66, M + pad + 60, 66, f.dist);
+      titleL.forEach((l, i) => stkText(g, P, l, X + pad, y + i * 74, 64, 800, P.ink));
+    }
+    y += (titleL.length - 1) * 74 + 62;
+    if (draw) stkText(g, P, f.nr ? "No race · keep getting fitter" : "Race day · " + raceDateLabel(f.raceDate), X + pad, y, 34, 600, P.soft);
+    y += 56;
+    const n = Math.max(1, f.total), gap = n > 30 ? 4 : 8, bw = (CW - pad * 2 - gap * (n - 1)) / n;
+    if (draw) f.weeks.forEach((w, i) => {
+      g.fillStyle = w.done ? P.accent : w.cur ? P.ink : P.track;
+      rr(g, X + pad + i * (bw + gap), y, Math.max(2, bw), 16, 8); g.fill();
+    });
+    y += 16 + 70;
+    if (draw) {
+      stkText(g, P, "Weeks", X + pad, y, 30, 600, P.soft);
+      stkText(g, P, "Distance", X + CW - pad, y, 30, 600, P.soft, "right");
+      stkText(g, P, f.weeksDone + "/" + f.total, X + pad, y + 70, 64, 800, P.ink);
+      stkText(g, P, Math.round(f.doneKm) + "/" + Math.round(f.totalKm) + " km", X + CW - pad, y + 70, 64, 800, P.ink, "right");
+    }
+    y += 70 + 54;
+    if (draw) { g.fillStyle = P.line; g.fillRect(X + pad, y, CW - pad * 2, 2); stkWordmark(g, P, X + pad, y + 62, 32); }
+    return y + 62 + pad;
+  };
+  const overview = (g, draw) => {
+    let y = M + pad + 50;
+    if (draw) { stkCard(g, P, X, M, CW, H - M * 2); stkText(g, P, "Plan overview", X + pad, y, 52, 800, P.ink); }
+    y += 50;
+    const chartH = 300, labW = 120, cx0 = X + pad, cx1 = X + CW - pad - labW, cy0 = y, cy1 = y + chartH;
+    const maxKm = Math.max(10, Math.ceil(Math.max.apply(null, f.weeks.map((w) => w.km).concat([1])) / 10) * 10);
+    if (draw) {
+      g.save(); g.strokeStyle = P.line; g.lineWidth = 2; g.setLineDash([8, 10]);
+      [0, 0.5, 1].forEach((t) => { const yy = cy1 - chartH * t; g.beginPath(); g.moveTo(cx0, yy); g.lineTo(cx1, yy); g.stroke();
+        stkText(g, P, Math.round(maxKm * t) + " km", X + CW - pad, yy + 10, 28, 600, P.soft, "right"); });
+      g.restore();
+      const n = Math.max(1, f.weeks.length), slot = (cx1 - cx0) / n, bw = Math.max(3, Math.min(24, slot * 0.62));
+      f.weeks.forEach((w, i) => {
+        const h = Math.max(6, chartH * (w.km / maxKm)), bx = cx0 + slot * i + (slot - bw) / 2;
+        g.fillStyle = w.done ? P.accent : w.cur ? P.ink : P.track;
+        rr(g, bx, cy1 - h, bw, h, Math.min(8, bw / 2)); g.fill();
+      });
+    }
+    y = cy1 + 80;
+    const cw = f.week, doneN = cw.sessions.filter((x) => x.done).length;
+    if (draw) {
+      stkText(g, P, "Week " + cw.index, X + pad, y, 40, 800, P.ink);
+      stkText(g, P, doneN + " of " + cw.sessions.length + " sessions done", X + CW - pad, y, 34, 600, P.soft, "right");
+      g.fillStyle = P.line; g.fillRect(X + pad, y + 34, CW - pad * 2, 2);
+      stkText(g, P, "Plan distance", X + pad, y + 100, 40, 800, P.ink);
+      stkText(g, P, Math.round(f.doneKm) + " of " + Math.round(f.totalKm) + " km", X + CW - pad, y + 100, 34, 600, P.soft, "right");
+    }
+    return y + 100 + pad + 10;
+  };
+  const estimate = (g, draw) => {
+    const e = f.est, bandH = 112;
+    let y = M;
+    if (draw) {
+      stkCard(g, P, X, M, CW, H - M * 2);
+      // The band is the card's own top, clipped to its corners (an array radius is not on every WebKit); with no card
+      // it is a pill of its own.
+      g.save();
+      if (P.card) { rr(g, X, M, CW, H - M * 2, 44); g.clip(); g.fillStyle = P.accent; g.fillRect(X, M, CW, bandH); }
+      else { g.fillStyle = P.accent; rr(g, X, M, CW, bandH, 44); g.fill(); }
+      g.restore();
+      stkText(g, Object.assign({}, P, { card: "x" }), "Race time estimate", X + pad, M + 72, 42, 800, P.onAccent);
+    }
+    y = M + bandH + 72;
+    if (draw) {
+      stkBadge(g, P, X + pad + 56, y + 40, 56, f.dist);
+      stkText(g, P, "Your fitness today", X + pad + 140, y + 4, 30, 600, P.soft);
+      stkText(g, P, e.now, X + pad + 140, y + 78, 68, 800, P.ink);
+      if (e.goal) {
+        stkText(g, P, "Your goal", X + CW - pad, y + 4, 30, 600, P.soft, "right");
+        stkText(g, P, e.goal, X + CW - pad, y + 78, 68, 800, P.accent, "right");
+      }
+    }
+    y += 78 + 70;
+    if (draw) {
+      const v = e.verdict ? e.verdict.charAt(0).toUpperCase() + e.verdict.slice(1) : "";
+      stkText(g, P, (v ? v + " · " : "") + "race day in " + e.left + (e.left === 1 ? " week" : " weeks"), X + pad, y, 32, 600, P.soft);
+    }
+    return y + pad;
+  };
+  const week = (g, draw) => {
+    const cw = f.week;
+    let y = M + pad + 30;
+    if (draw) {
+      stkCard(g, P, X, M, CW, H - M * 2);
+      stkText(g, P, (dmon(isoAdd(cw.from, 0)) + " – " + dmon(isoAdd(cw.to, 0))).toUpperCase(), X + pad, y, 30, 700, P.soft);
+      stkText(g, P, "Week " + cw.index, X + pad, y + 72, 64, 800, P.ink);
+    }
+    y += 72 + 44;
+    const n = Math.max(1, cw.sessions.length), gap = 10, sw = (CW - pad * 2 - gap * (n - 1)) / n;
+    if (draw) cw.sessions.forEach((x, i) => { g.fillStyle = x.done ? P.accent : P.track; rr(g, X + pad + i * (sw + gap), y, sw, 14, 7); g.fill(); });
+    y += 14 + 62;
+    if (draw) {
+      stkText(g, P, cw.sessions.length + (cw.sessions.length === 1 ? " session" : " sessions"), X + pad, y, 32, 600, P.soft);
+      stkText(g, P, (Math.round(cw.km * 10) / 10) + " km", X + CW - pad, y, 32, 800, P.ink, "right");
+    }
+    y += 40;
+    cw.sessions.forEach((x) => {
+      y += 66;
+      if (!draw) return;
+      g.fillStyle = P.eff[x.effort] || P.eff.easy; rr(g, X + pad, y - 34, 36, 36, 10); g.fill();
+      stkText(g, P, x.day, X + pad + 62, y - 6, 34, 600, P.soft);
+      const tl = stkWrap(g, x.title, 34, 600, CW - pad * 2 - 170, 1);
+      stkText(g, P, tl[0] || "", X + pad + 160, y - 6, 34, 600, P.ink);
+    });
+    return y + pad - 6;
+  };
+  const fn = kind === "overview" ? overview : kind === "estimate" ? estimate : kind === "week" ? week : plan;
+  H = Math.ceil(fn(probe, false) + M);
+  const cv = document.createElement("canvas");
+  cv.width = W; cv.height = H;
+  fn(cv.getContext("2d"), true);
+  return cv;
+}
+function stkNative() {
+  return !!(window.__interunStickerNative && window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.interunSticker);
+}
+/** Draw one slide's sticker in its style and encode its file, ready for a tap. */
+function stkPaint(i) {
+  if (!STK) return;
+  const kind = STK.kinds[i], style = STK.style[kind] || "light";
+  const cv = stkDraw(kind, style, STK.f);
+  STK.canvases[kind] = cv;
+  const slot = $("stkCv" + i);
+  if (slot) { slot.width = cv.width; slot.height = cv.height; slot.getContext("2d").drawImage(cv, 0, 0); }
+  STK.files[kind] = null;
+  try {
+    cv.toBlob((b) => { if (b && STK && STK.canvases[kind] === cv) STK.files[kind] = new File([b], "Inte-Run " + STK_LABEL[kind] + ".png", { type: "image/png" }); }, "image/png");
+  } catch (e) {}
+}
+function stickersHtml() {
+  return '<div class="stk-sheet"><div class="sheet-h">Stickers</div>' +
+    '<p class="mp-note">Save one to your phone, then add it to a story or a post.</p>' +
+    '<div class="stk-track" id="stkTrack">' + STK.kinds.map((k, i) =>
+      '<button type="button" class="stk-slide" data-stki="' + i + '" aria-label="' + STK_LABEL[k] + ' sticker. Tap to change its style.">' +
+      '<canvas class="stk-cv" id="stkCv' + i + '"></canvas></button>').join("") + '</div>' +
+    '<div class="stk-dots" aria-hidden="true">' + STK.kinds.map((k, i) => '<span class="stk-dot' + (i ? "" : " on") + '"></span>').join("") + '</div>' +
+    '<p class="sst-note stk-tip">Tap a sticker to change its style</p>' +
+    '<button class="primary" id="stkSave" type="button">' + (stkNative() ? "Save to Photos" : "Save sticker") + '</button>' +
+    '<button class="bk-btn2" id="stkDone" type="button">Done</button></div>';
+}
+function openStickers() {
+  const f = stickerFacts();
+  if (!f) { toast("Stickers are made from your own plan — set one up first."); return; }
+  STK = { f: f, kinds: ["plan", "overview", "estimate", "week"].filter((k) => k !== "estimate" || f.est), at: 0, style: {}, files: {}, canvases: {}, pending: "" };
+  ensureSheet(); SHEET_CTX = null;
+  $("sheetBody").innerHTML = stickersHtml();
+  $("sheetOv").classList.add("on");
+  STK.kinds.forEach((k, i) => stkPaint(i));
+  const track = $("stkTrack");
+  if (track) {
+    let raf = 0;
+    track.addEventListener("scroll", () => {
+      if (raf) return;
+      raf = requestAnimationFrame(() => {
+        raf = 0;
+        const slide = track.querySelector(".stk-slide");
+        const step = slide ? slide.offsetWidth + 12 : track.clientWidth;
+        STK.at = Math.max(0, Math.min(STK.kinds.length - 1, Math.round(track.scrollLeft / Math.max(1, step))));
+        track.parentElement.querySelectorAll(".stk-dot").forEach((d, j) => d.classList.toggle("on", j === STK.at));
+      });
+    }, { passive: true });
+    track.querySelectorAll("[data-stki]").forEach((b) => { b.onclick = () => {
+      const i = Number(b.getAttribute("data-stki")), kind = STK.kinds[i];
+      STK.style[kind] = STK_STYLES[(STK_STYLES.indexOf(STK.style[kind] || "light") + 1) % STK_STYLES.length];
+      STK.at = i;
+      stkPaint(i);
+    }; });
+  }
+  const save = $("stkSave"); if (save) save.onclick = stkSave;
+  const done = $("stkDone"); if (done) done.onclick = () => closeSheet();
+}
+function stkSave() {
+  if (!STK) return;
+  const kind = STK.kinds[STK.at], cv = STK.canvases[kind], file = STK.files[kind];
+  if (!cv) return;
+  if (stkNative()) {
+    let data = "";
+    try { data = cv.toDataURL("image/png").split(",")[1] || ""; } catch (e) { data = ""; }
+    if (!data) { toast("That sticker couldn’t be saved — try again."); return; }
+    STK.pending = "stk" + Date.now();
+    window.webkit.messageHandlers.interunSticker.postMessage({ action: "save", data: data, token: STK.pending });
+    return;
+  }
+  if (file && navigator.canShare && navigator.canShare({ files: [file] })) { navigator.share({ files: [file] }).catch(() => {}); return; }
+  const go = (fl) => {
+    const url = URL.createObjectURL(fl), a = document.createElement("a");
+    a.href = url; a.download = fl.name; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
+  if (file) { go(file); return; }
+  cv.toBlob((b) => { if (b) go(new File([b], "Inte-Run sticker.png", { type: "image/png" })); }, "image/png");
+}
+/** The native app's answer to a save (StickerService.report). */
+window.__interunStickerReply = function (r) {
+  if (!STK || !r || r.token !== STK.pending) return;
+  STK.pending = "";
+  toast(r.ok ? "Saved to Photos." : r.detail === "denied"
+    ? "Inte-Run can’t add to your photos. Allow it in Settings › Inte-Run › Photos."
+    : "That sticker couldn’t be saved — try again.");
+};
+/**
+ * The iPhone app saw a screenshot (StickerService). Stickers are offered only on the Plan screen, with nothing else open
+ * and no run going — a screenshot anywhere else is the runner's own business.
+ */
+window.__interunScreenshot = function () {
+  try {
+    const onPlan = state.tab === "plan" && !state.support && !!document.querySelector("#view .plan-head");
+    const sheetUp = !!($("sheetOv") && $("sheetOv").classList.contains("on"));
+    if (!onPlan || sheetUp || LIVE) return;
+    setTimeout(() => { if (state.tab === "plan" && !($("sheetOv") && $("sheetOv").classList.contains("on"))) openStickers(); }, 450);
+  } catch (e) {}
+};
 function planActionsHtml() {
   const tile = (id, icon, label) =>
     '<button class="pa-tile" data-pact="' + id + '"><span class="pa-ico" aria-hidden="true">' + icon +
@@ -18274,6 +18628,8 @@ function planActionsHtml() {
     tile("move", ICON.cal, "Move a<br>workout") +
     tile("apps", ICON.devices, "Connected<br>apps") +
     tile("manage", ICON.clip, "Manage<br>plan") +
+    // The plan stickers (2026-12-01): also opened by a screenshot of this screen in the iPhone app.
+    tile("stickers", ICON.sticker, "Share<br>stickers") +
     '</div>';
 }
 
@@ -18722,6 +19078,7 @@ function applyPause(kind) {
 // defect this app has shipped three times (rdMore, the profile confirm button clicking a #saveSetup
 // that was nowhere in the app, and the recap's Share button losing its handler to a duplicate id).
 function planAction(id) {
+  if (id === "stickers") { openStickers(); return; }
   if (id === "overview") {
     // The block chart IS the overview, and it is on this screen -- so bring it into view rather than
     // opening a second screen that says the same thing.

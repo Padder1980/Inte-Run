@@ -1105,3 +1105,37 @@ reloaded, the shared run not offered again. `test/share-offer.test.ts` (10). Web
   accents, white-text verdict pill, credit bottom right — and the dark map is unchanged. `test/share-map-background.test.ts`
   holds the choice, the redraw, the inverted route, the palette pins and the swap (driven). ⚠️ Not yet seen with real
   light-v11 tiles on the phone.
+
+## Plan stickers: a screenshot of the Plan screen offers them (owner, 2026-12-01)
+
+*"when a user screenshots their plan page it should give them the option to save stickers to their device so that they can
+then share them on socials"* (four of Runna's as the picture). `openStickers` → the app's bottom sheet "Stickers": a swipeable
+row (`.stk-track`, scroll-snap) of four stickers over a story-like backdrop, dots, "Tap a sticker to change its style", **Save
+to Photos** (native) / **Save sticker** (elsewhere), Done.
+- **The four** (`stkDraw(kind, style, facts)`, canvas 1080 wide, card inset 40 so its shadow is inside the PNG, transparent
+  outside): **plan** (its name — the race's plan name when one was picked — race day, a tick per week: done teal, this week
+  ink, the rest track; Weeks done/total; Distance logged/planned; the wordmark), **overview** (weekly km bars with a dashed
+  0/half/max scale, Week N · sessions done, Plan distance), **estimate** (the engine's own `PLAN.feasibility.currentPredicted`
+  as "Your fitness today", the runner's own target as "Your goal", the verdict and weeks to race day — **not offered** for a
+  plan with no race or no prediction), **week** (dates, Week N, a segment per session, sessions · km, each session with its
+  effort colour square, day and "title · km/min"). **Three styles each** (tap to cycle): light card, dark card, no card (text
+  with a shadow, for laying over a photo). `STK_PAL` = the light/dark theme tokens as literals (canvas cannot read var()),
+  pinned by the test; effort squares from `sessionEffort` (strength is amber, as everywhere).
+- ⚠️ **Every figure is the plan's own or the runner's logged running** (`stickerFacts`: weeks from `firstShownWeek`, done =
+  week ended before today, logged km since the block's first week, this week's sessions done from `state.done`), and the
+  example plan makes none (`profile.personalized`).
+- ⚠️ **The PNG is encoded when the sticker is drawn** (`stkPaint` → `toBlob` → `STK.files`), because iOS honours
+  `navigator.share` only inside the tap (the share card's own rule).
+- **Opened by** the Plan screen's fifth tile, "Share stickers" (`ICON.sticker`, a peeling corner), and in the iPhone app by a
+  **screenshot**: `StickerService.swift` observes `UIApplication.userDidTakeScreenshotNotification` and calls
+  `window.__interunScreenshot()`; the page opens the sheet only when the Plan screen is showing (`#view .plan-head`), no sheet
+  is up and no run is going. iOS gives the app nothing of the screenshot itself and none is asked for.
+- **Save:** with `window.__interunStickerNative` (set by `StickerService.capabilityJS`, never inferred from the handler) the
+  PNG goes as base64 to `interunSticker` → `PHPhotoLibrary.requestAuthorization(for: .addOnly)` →
+  `PHAssetCreationRequest.addResource(.photo, data, UTI public.png)` (keeps the transparency a JPEG round trip would flatten)
+  → `window.__interunStickerReply({ token, ok, detail })` → a toast ("Saved to Photos." / denied → where to allow it). Without
+  it: the share sheet with the ready file, else a download. The Info.plist add-only sentence now names plan stickers.
+- Seen in the browser at 375×812: the screenshot hook opening the sheet on the Plan screen, all 12 sticker variants, the tile
+  row of five, the header's race plan name. ⚠️ **The screenshot trigger and Save to Photos need the next native build** and
+  have not been on a phone. `test/plan-stickers.test.ts` (reachability both ways, the sheet's wiring, file-before-tap, no
+  estimate without one, the palette pins, the session line, and the page/Swift names held to each other; 1 re-break caught).

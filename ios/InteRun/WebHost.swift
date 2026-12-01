@@ -88,6 +88,9 @@ struct WebHost: UIViewRepresentable {
                   // Swift predates this file would show an empty grid with no way back to the system
                   // sheet that does work there.
                   + PhotoBridge.capabilityJS()
+                  // Whether this build can tell the page about a screenshot and save a sticker to Photos (the plan
+                  // stickers, 2026-12-01). Same rule: never inferred from the handler existing.
+                  + StickerService.capabilityJS()
                   + WebUpdateService.shared.diagnosticJS
                   + tokenJS
                   + healthIconJS,
@@ -169,6 +172,9 @@ struct WebHost: UIViewRepresentable {
         // picker and a grid are different things.
         PhotoBridge.shared.attach(webView)
         config.userContentController.add(PhotoBridge.shared, name: PhotoBridge.messageName)
+        // The plan stickers: a screenshot of the Plan screen offers them, and Save writes the PNG to Photos.
+        StickerService.shared.attach(webView)
+        config.userContentController.add(StickerService.shared, name: StickerService.messageName)
         WebUpdateService.shared.checkForUpdate()
         webView.allowsBackForwardNavigationGestures = false
         webView.scrollView.contentInsetAdjustmentBehavior = .never

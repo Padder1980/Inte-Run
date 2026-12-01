@@ -35,7 +35,7 @@
 	<key>NSCameraUsageDescription</key>
 	<string>Inte-Run uses your camera only when you choose Take Photo, for a share card, an Inte-Club post or your profile picture. Photos stay on your phone and are never sent anywhere by Inte-Run unless you share them yourself.</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>
-	<string>Inte-Run saves a share card to your photo library when you tap Save to device. It only ever adds the card you made.</string>
+	<string>Inte-Run saves a share card or a plan sticker to your photo library when you tap Save. It only ever adds the picture you made.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>Inte-Run lets you pick your own photos and videos for a share card, or for a post or story in Inte-Club. They are used on this device and are never uploaded by Inte-Run.</string>
 	<key>LSApplicationQueriesSchemes</key>

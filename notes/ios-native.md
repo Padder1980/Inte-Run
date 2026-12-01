@@ -733,3 +733,11 @@ build has to go on TestFlight, or TestFlight can put the old one back again.
   2660, `iphoneos26.5`), 633 on all three bundles, the new clips and the `why_*` / `keep_going_*` clips present, `pk.` token,
   no personal pack, and `keepSlotSpoken` (a property only that change adds) in the watch binary. Archive kept beside 628 in
   `~/Library/Developer/Xcode/Archives/2026-11-29/`. TestFlight will offer 633 over 628; install the newest one it shows.
+
+## StickerService (2026-12-01): the screenshot and Save to Photos for the plan stickers
+
+`ios/InteRun/StickerService.swift` (`@MainActor`, handler `interunSticker`, flag `window.__interunStickerNative = 1`), registered
+in `WebHost` beside `PhotoBridge` (capability JS, `attach(webView)`, the message handler). It observes
+`userDidTakeScreenshotNotification` → `window.__interunScreenshot()`, and saves a sticker PNG with **add-only** Photos access
+(`PHAssetCreationRequest`, UTI `public.png`), answering every action, unknown ones included. Details:
+`notes/share-studio-outputs.md` (Plan stickers). Compiled for the simulator 2026-12-01; not yet on his phone.

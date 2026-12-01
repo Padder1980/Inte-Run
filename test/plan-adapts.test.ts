@@ -173,6 +173,10 @@ test("BLOCKER: a habit-builder may set a time goal or leave it off, and blank is
     (/const GOAL_BY_STATUS = \{[\s\S]*?\n\};/.exec(PAGE) || [""])[0] + "\n" +
     nocomment(fn("currentAgeAnswer")) + "\n" +
     nocomment(fn("goalsForAge")) + "\n" +
+    // the target time is a time wheel (2026-12-01): the real component, not a stub
+    (/const TW_KINDS = \{[\s\S]*?\n\};/.exec(PAGE) || [""])[0] + "\n" +
+    (/const WIZ_REC_EG = \{[^\n]*\};/.exec(PAGE) || [""])[0] + "\n" +
+    ["esc", "twParse", "twFormat", "twSayHtml", "timeWheelHtml", "goalWheelStart"].map((n) => nocomment(fn(n))).join("\n") + "\n" +
     nocomment(fn("goalCardInner")) + "\nreturn goalCardInner;")({ youthGoalsFrom, ageAnswer });
   const at = (st: string) => card(st, { dist: "10k", date: "2026-12-06", target: "" });
   // The habit-builder is asked, and told that blank is a real answer.

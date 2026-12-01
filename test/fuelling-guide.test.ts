@@ -81,9 +81,10 @@ function appScript(): string {
   const stripped = src.replace(/^\s*\/\*[\s\S]*?\*\//gm, "").replace(/^\s*\/\/.*$/gm, "");
   // ⚠️ ASSERTED ON A LANDMARK FROM INSIDE THE OLD BLIND WINDOW, not on how much was removed. A length
   // threshold here is the taste-based-number trap: this file is 276 KB of legitimate comments, so any
-  // ceiling loose enough to pass is far too loose to catch a 10 KB bite. `id="s_easypace"` is live markup
-  // that sat inside the deleted span, so its presence is direct evidence the bug has not returned.
-  for (const landmark of ['id="s_easypace"', 'id="s_startdate"', "function viewSetup("])
+  // ceiling loose enough to pass is far too loose to catch a 10 KB bite. The easy-pace field is live markup
+  // that sat inside the deleted span, so its presence is direct evidence the bug has not returned. (It is a time
+  // wheel now, 2026-12-01 — timeWheelHtml("s_easypace", … — in the same place in the form.)
+  for (const landmark of ['timeWheelHtml("s_easypace"', 'id="s_startdate"', "function viewSetup("])
     assert.ok(stripped.includes(landmark),
       "the comment stripper swallowed live code (" + landmark + ") — the blind-window bug is back");
   return stripped;

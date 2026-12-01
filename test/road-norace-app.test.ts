@@ -196,8 +196,11 @@ const APP_FNS = ["applyProfile", "planStartIso", "blockStartIso", "holdBeforeSta
   "experienceFor", "resolvedStatus", "trainingYearsFor", "typeCeilingFor", "isNoRace", "noRaceGoalRoad", ...ROAD_FNS,
   "wizFieldVal", "draftFromForm", "roadDaysEdited", "formStartIso", "isBeginnerStatus", "goalsForAge", "currentAgeAnswer", "derivedGoalS",
   "goalNoRaceNow", "goalKindAsked", "wizStepError", "goalCardInner", "seg", "planHeadHtml", "targetChosen", "esc",
+  // the goal card's target time is a time wheel (2026-12-01)
+  "timeWheelHtml", "twParse", "twFormat", "twSayHtml", "goalWheelStart",
   "roadProposalFor", "roadFromProposal", "noRaceShifted", "noRaceRoadFrom", "alfieRaceFacts", "planName", "wizAmbitionOf", "wizIntakeOf", "strengthToggleHtml", "strengthDaysOf"];
-const APP_CONSTS = ["ROAD_STAGE_LABEL", "ROAD_MIN_RACE_WEEKS", "ADJ_QUALITY", "GOAL_BY_STATUS", "RACE_LABEL", "FINISH_LABEL", "DIST_M"];
+const APP_CONSTS = ["ROAD_STAGE_LABEL", "ROAD_MIN_RACE_WEEKS", "ADJ_QUALITY", "GOAL_BY_STATUS", "RACE_LABEL", "FINISH_LABEL", "DIST_M",
+  "TW_KINDS", "WIZ_REC_EG"];
 const TODAY = "2026-11-25";
 function app(pf: Record<string, any>, screen = "setup", draftIn: Record<string, any> = {}) {
   const els: Record<string, any> = {};

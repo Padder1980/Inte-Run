@@ -6073,6 +6073,40 @@ html.kbup .club-txc { bottom: var(--kbh, 0px); }
    glance — and it is what the profile will actually show, which is the thing the runner is deciding. */
 .ce-pb-v { flex: none; width: 4.6em; text-align: right; font-size: var(--t-card); font-weight: 500;
   color: var(--ink); }
+/* ── THE TIME WHEEL (owner, 2026-12-01: "for any screens where we are asking the user to input a predicted time, I
+   want it to be as a scrollable window") ─────────────────────────────────────────────────────────────────────────
+   A race time or a pace is scrolled to, never typed. Each column is a REAL scroll container — the platform's own
+   momentum and scroll-snap — over a band that marks the chosen row; the rows above and below fade out. One row is
+   the tap size (--tap), so every number is a 44px target. Tokens only: the design ratchets count literal sizes. */
+.tw { display: flex; flex-direction: column; gap: var(--s2); }
+.tw-say { margin: 0; text-align: center; font-size: var(--t-meta); color: var(--ink-soft); }
+.tw-say b { color: var(--ink); font-weight: 700; }
+.tw-cols { display: flex; align-items: center; justify-content: center; gap: var(--s1); }
+.tw-cw { position: relative; flex: 1 1 0; min-width: 0; max-width: 116px; }
+/* The band sits behind the middle row, outside the column's fade, so it never fades with the numbers. */
+.tw-cw::before { content: ""; position: absolute; left: 0; right: 0; top: calc(var(--tap) * 2); height: var(--tap);
+  border-radius: var(--r-ctl); background: var(--surface-2); border: 1px solid var(--line); pointer-events: none; }
+.tw-col { position: relative; z-index: 1; height: calc(var(--tap) * 5); overflow-y: auto; overflow-x: clip;
+  scroll-snap-type: y mandatory; overscroll-behavior: contain; scrollbar-width: none; touch-action: pan-y;
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 36%, #000 64%, transparent 100%);
+  mask-image: linear-gradient(to bottom, transparent 0, #000 36%, #000 64%, transparent 100%);
+  border-radius: var(--r-ctl); outline: none; }
+.tw-col::-webkit-scrollbar { display: none; }
+.tw-col:focus-visible { box-shadow: 0 0 0 2px var(--accent) inset; }
+.tw-list { padding: calc(var(--tap) * 2) 0; }
+.tw-i { height: var(--tap); display: flex; align-items: baseline; justify-content: center; gap: 3px; padding-top: 11px;
+  box-sizing: border-box; scroll-snap-align: center; cursor: pointer; user-select: none; -webkit-user-select: none;
+  font-size: var(--t-card); font-variant-numeric: tabular-nums; color: var(--ink-faint);
+  transition: color .15s ease, transform .15s ease; }
+.tw-i small { font-size: var(--t-label); font-weight: 600; color: inherit; opacity: .8; }
+.tw-i.nb { color: var(--ink-soft); }
+.tw-i.on { color: var(--ink); font-weight: 700; transform: scale(1.12); }
+.tw-sep { flex: none; font-size: var(--t-card); font-weight: 700; color: var(--ink-faint); }
+.tw-opt { display: flex; flex-direction: column; align-items: center; gap: var(--s2); }
+.tw-clear { font: inherit; font-size: var(--t-meta); color: var(--ink-soft); background: none; border: 0;
+  min-height: var(--tap); padding: 0 var(--s3); cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+.tw-blank .tw-cols, .tw-blank .tw-say, .tw-blank .tw-clear { display: none; }
+.tw:not(.tw-blank) .tw-add { display: none; }
 
 /* ---- Manage plan ------------------------------------------------------------------------ */
 /* The action row on the Plan screen. Four tiles, evenly spread, every one leading somewhere real. */
@@ -6498,10 +6532,191 @@ function fmtDigitsToTime(raw) {
   return rest.length <= 2 ? rest + ":" + ss : rest.slice(0, -2) + ":" + rest.slice(-2) + ":" + ss;
 }
 function bindTimeInput(el) {
-  if (!el || el._tbound) return;
+  // A time-wheel field (timeWheelHtml) is a hidden input the wheels write; there is nothing to type into.
+  if (!el || el._tbound || el.type === "hidden") return;
   el._tbound = true;
   el.setAttribute("inputmode", "numeric");
   el.addEventListener("input", () => { const f = fmtDigitsToTime(el.value); el.value = f; try { el.setSelectionRange(f.length, f.length); } catch (e) {} });
+}
+/**
+ * THE TIME WHEEL — a race time or a pace picked by scrolling, never typed (owner, 2026-12-01: "for any screens where we
+ * are asking the user to input a predicted time, I want it to be as a scrollable window", with Runna's H : M : S
+ * wheels as the picture).
+ *
+ * ⚠️ THE FIELD IS STILL AN INPUT WITH ITS OLD ID, hidden, and the wheels write "m:ss" / "h:mm:ss" into it and fire input
+ * and change on it. So everything that reads the answer — wizFieldVal, captureSetupFields, the form's save, every
+ * validator and the listeners that repaint "What this means" — reads exactly what it read when the runner typed it.
+ * ⚠️ A REQUIRED TIME STARTS ON A REAL VALUE (o.start: the stored answer, else the field's own example) and holds it, as
+ * the reference does; the sentence above the wheels says it in words, so accepting it is a choice. An OPTIONAL time
+ * starts blank behind an "Add" button and can be cleared, because an optional answer the runner never gave must stay
+ * absent (the app's rule: absent is absent). A wheel at nothing (0:00) is blank, so a required step still asks.
+ * ⚠️ A REAL SCROLLER, NOT A FAKE ONE: native momentum and scroll-snap, role="spinbutton" with its value, min and max,
+ * and the arrow keys — the accessibility the old comment on clubPbRowHtml feared a hand-made wheel would lack.
+ */
+const TW_KINDS = {
+  race: [["h", 0, 9, "h", "Hours"], ["m", 0, 59, "min", "Minutes"], ["s", 0, 59, "sec", "Seconds"]],
+  pace: [["m", 2, 15, "min", "Minutes"], ["s", 0, 59, "sec", "Seconds"]],
+  short: [["m", 0, 59, "min", "Minutes"], ["s", 0, 59, "sec", "Seconds"]],
+};
+/** "25:00" / "1:55:00" (a race) or "6:30" (a pace) → its parts; null for anything else. */
+function twParse(v, kind) {
+  const m = /^(\\d{1,2}):(\\d{2})(?::(\\d{2}))?$/.exec(String(v == null ? "" : v).trim());
+  if (!m) return null;
+  const a = Number(m[1]), b = Number(m[2]), c = m[3] != null ? Number(m[3]) : null;
+  if (b > 59 || (c != null && c > 59)) return null;
+  if (kind === "race") return c != null ? { h: Math.min(9, a), m: b, s: c } : { h: Math.min(9, Math.floor(a / 60)), m: a % 60, s: b };
+  return c != null ? { m: Math.min(59, a * 60 + b), s: c } : { m: a, s: b };
+}
+/** The parts → the field's text, as the old typed boxes wrote it. Nothing at all is "" — no time, never 0:00. */
+function twFormat(v, kind) {
+  const p2 = (n) => String(n).padStart(2, "0");
+  const h = Number(v.h) || 0, m = Number(v.m) || 0, sec = Number(v.s) || 0;
+  if (!(h || m || sec)) return "";
+  if (kind === "race" && h > 0) return h + ":" + p2(m) + ":" + p2(sec);
+  return m + ":" + p2(sec);
+}
+function twSayHtml(say, t) {
+  const at = String(say || "").indexOf("{t}");
+  if (at < 0) return esc(say || "");
+  return esc(say.slice(0, at)) + '<b class="num">' + esc(t || "\\u2014") + '</b>' + esc(say.slice(at + 3));
+}
+/**
+ * The wheels for one time field. o = { kind: "race" | "pace" | "short", start: "25:00" (where a blank required wheel
+ * starts), say: "I can run a 5K in {t}", label: for the screen reader, optional: true (blank until "Add"), add, clear }.
+ */
+function timeWheelHtml(id, value, o) {
+  o = o || {};
+  const kind = TW_KINDS[o.kind] ? o.kind : "race";
+  const cur = twParse(value, kind);
+  const blank = !cur && !!o.optional;
+  const v = Object.assign({ h: 0, m: 0, s: 0 }, cur || twParse(o.start, kind) || {});
+  const stored = blank ? "" : twFormat(v, kind);
+  const cols = TW_KINDS[kind].map((c, i) => {
+    const part = c[0], lo = c[1], hi = c[2];
+    const at = Math.max(lo, Math.min(hi, Number(v[part]) || 0));
+    let items = "";
+    for (let n = lo; n <= hi; n++) {
+      items += '<div class="tw-i' + (n === at ? " on" : Math.abs(n - at) === 1 ? " nb" : "") + '" data-n="' + n + '">' +
+        (part === "h" ? String(n) : String(n).padStart(2, "0")) + '<small>' + c[3] + '</small></div>';
+    }
+    return (i ? '<span class="tw-sep" aria-hidden="true">:</span>' : "") +
+      '<div class="tw-cw"><div class="tw-col" role="spinbutton" tabindex="0" data-twp="' + part + '" data-lo="' + lo +
+      '" data-hi="' + hi + '" aria-label="' + esc((o.label ? o.label + ", " : "") + c[4]) + '" aria-valuemin="' + lo +
+      '" aria-valuemax="' + hi + '" aria-valuenow="' + at + '"><div class="tw-list">' + items + '</div></div></div>';
+  }).join("");
+  return '<div class="tw' + (blank ? " tw-blank" : "") + '" data-twk="' + kind + '" data-twstart="' + esc(o.start || "") + '"' +
+      (o.say ? ' data-twsay="' + esc(o.say) + '"' : "") + '>' +
+    '<input type="hidden" id="' + esc(id) + '" value="' + esc(stored) + '">' +
+    (o.say ? '<p class="tw-say" aria-live="polite">' + twSayHtml(o.say, stored) + '</p>' : "") +
+    '<div class="tw-cols">' + cols + '</div>' +
+    (o.optional ? '<div class="tw-opt"><button type="button" class="mini-btn wide-btn tw-add" data-twadd>' + esc(o.add || "Add a time") +
+      '</button><button type="button" class="tw-clear" data-twclear>' + esc(o.clear || "Remove this time") + '</button></div>' : "") +
+    '</div>';
+}
+/**
+ * Wire every wheel on the page that is not wired yet. Called from wire() (every render), so it is idempotent per node.
+ * ⚠️ A WHEEL CAN BE BUILT HIDDEN (a callout shown only for one status, a blank optional wheel) and a hidden scroller has
+ * no height to scroll by, so it is placed when it first gets a size (ResizeObserver) and again each time it is shown —
+ * reading the field at that moment, which is after restoreSetupFields has put a captured answer back.
+ * ⚠️ PROGRAMMATIC SCROLLING IS NOT AN ANSWER: placing the wheels fires scroll events, and those inside the quiet window
+ * only move the highlight. A runner's scroll is committed 120 ms after it settles (the snap included).
+ */
+// ⚠️ NOT ONLY AFTER A RENDER. Some screens fill a part of themselves after wire() has run — the plan form redraws its goal
+// section when the runner's status changes — and a wheel drawn there was never wired: it showed its value and ignored
+// every scroll (seen on the form's target time, 2026-12-01). So one observer wires any wheel the moment it is added.
+let TW_MO = null;
+function twWatch() {
+  if (TW_MO || typeof MutationObserver !== "function" || !document.body) return;
+  TW_MO = new MutationObserver((recs) => {
+    for (const r of recs) {
+      for (const n of r.addedNodes) {
+        if (n.nodeType === 1 && ((n.classList && n.classList.contains("tw")) || (n.querySelector && n.querySelector(".tw")))) {
+          bindTimeWheels(document);
+          return;
+        }
+      }
+    }
+  });
+  TW_MO.observe(document.body, { childList: true, subtree: true });
+}
+function bindTimeWheels(root) {
+  twWatch();
+  (root || document).querySelectorAll(".tw").forEach((w) => {
+    if (w._twBound) return;
+    w._twBound = true;
+    const kind = w.getAttribute("data-twk") || "race";
+    const input = w.querySelector('input[type="hidden"]');
+    const cols = Array.prototype.slice.call(w.querySelectorAll(".tw-col"));
+    if (!input || !cols.length) return;
+    const say = w.querySelector(".tw-say");
+    let quietUntil = 0;
+    const rowOf = (c) => { const it = c.querySelector(".tw-i"); return (it && it.offsetHeight) || 44; };
+    const idxOf = (c) => Math.max(0, Math.min(Number(c.dataset.hi) - Number(c.dataset.lo), Math.round(c.scrollTop / rowOf(c))));
+    const mark = (c, i) => {
+      c.querySelectorAll(".tw-i").forEach((it, k) => { it.classList.toggle("on", k === i); it.classList.toggle("nb", Math.abs(k - i) === 1); });
+      const n = Number(c.dataset.lo) + i;
+      c.setAttribute("aria-valuenow", String(n));
+      c.setAttribute("aria-valuetext", n + " " + String(c.getAttribute("aria-label") || "").split(", ").pop().toLowerCase());
+    };
+    const parts = () => { const v = { h: 0, m: 0, s: 0 }; cols.forEach((c) => { v[c.dataset.twp] = Number(c.dataset.lo) + idxOf(c); }); return v; };
+    const put = (txt) => {
+      if (say) say.innerHTML = twSayHtml(w.getAttribute("data-twsay") || "", txt);
+      if (input.value === txt) return;
+      input.value = txt;
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+      input.dispatchEvent(new Event("change", { bubbles: true }));
+    };
+    const place = (v) => {
+      quietUntil = performance.now() + 300;
+      cols.forEach((c) => {
+        const lo = Number(c.dataset.lo), hi = Number(c.dataset.hi);
+        const i = Math.max(lo, Math.min(hi, Number(v[c.dataset.twp]) || 0)) - lo;
+        c.scrollTop = i * rowOf(c);
+        mark(c, i);
+      });
+    };
+    const start = () => Object.assign({ h: 0, m: 0, s: 0 }, twParse(input.value, kind) || twParse(w.getAttribute("data-twstart"), kind) || {});
+    cols.forEach((c) => {
+      let t = 0, raf = 0;
+      c.addEventListener("scroll", () => {
+        if (!raf) raf = requestAnimationFrame(() => { raf = 0; mark(c, idxOf(c)); });
+        clearTimeout(t);
+        if (performance.now() < quietUntil) return;
+        t = setTimeout(() => { if (!w.classList.contains("tw-blank")) put(twFormat(parts(), kind)); }, 120);
+      }, { passive: true });
+      c.addEventListener("click", (e) => {
+        const it = e.target && e.target.closest ? e.target.closest(".tw-i") : null;
+        if (!it) return;
+        c.scrollTo({ top: (Number(it.dataset.n) - Number(c.dataset.lo)) * rowOf(c), behavior: "smooth" });
+      });
+      c.addEventListener("keydown", (e) => {
+        const d = e.key === "ArrowUp" ? -1 : e.key === "ArrowDown" ? 1 : 0;
+        if (!d) return;
+        e.preventDefault();
+        c.scrollTo({ top: Math.max(0, idxOf(c) + d) * rowOf(c), behavior: "smooth" });
+      });
+    });
+    let shown = false;
+    const show = () => {
+      if (!w.isConnected) { if (w._twRo) w._twRo.disconnect(); return; }
+      const vis = cols[0].offsetHeight > 0;
+      if (vis && !shown) { shown = true; place(start()); }
+      else if (!vis) shown = false;
+    };
+    if (typeof ResizeObserver === "function") { w._twRo = new ResizeObserver(show); w._twRo.observe(cols[0]); }
+    else show();
+    const add = w.querySelector("[data-twadd]"), clr = w.querySelector("[data-twclear]");
+    if (add) add.addEventListener("click", () => { w.classList.remove("tw-blank"); const v = start(); put(twFormat(v, kind)); shown = false; show(); });
+    if (clr) clr.addEventListener("click", () => { w.classList.add("tw-blank"); put(""); });
+    w._twSet = (txt) => { const v = twParse(txt, kind); if (!v) return; w.classList.remove("tw-blank"); put(twFormat(v, kind)); shown = false; show(); };
+  });
+}
+/** Set a wheel's time from code (the wizard's "Use 1:52:00 instead"), moving the wheels with it. */
+function timeWheelSet(id, txt) {
+  const el = $(id);
+  const w = el && el.closest ? el.closest(".tw") : null;
+  if (w && w._twSet) w._twSet(txt);
+  else if (el) el.value = txt;
 }
 const BRAND_SVG = ${JSON.stringify(BRAND_MARK)};
 const EX_ANIM = ${JSON.stringify(exAnimData)};
@@ -30202,13 +30417,17 @@ function viewSetup() {
     '<div id="buildingCalib" class="callout"' + (p.status === "building" ? "" : ' style="display:none"') + '>' +
     '<div class="callout-h"><span class="ic">' + ICON.gauge + '</span>Set your easy pace<span class="callout-badge">optional</span></div>' +
     '<p>Already fairly fit? Enter a pace you can comfortably <b>chat at</b> and every training pace scales to you. Leave it blank and we\\u2019ll start gently and learn as you run.</p>' +
-    '<input class="sel num" id="s_easypace" value="' + (p.easyPaceS ? fmtTimeFull(p.easyPaceS) : "") + '" placeholder="e.g. 6:00 / km" inputmode="numeric"></div>' +
+    timeWheelHtml("s_easypace", p.easyPaceS ? fmtTimeFull(p.easyPaceS) : "", { kind: "pace", start: "6:00", optional: true, label: "Easy pace",
+      say: "I can chat at {t} per km", add: "Add my easy pace" }) + '</div>' +
     '<div id="statusRunnerBlock"' + (isBeginnerStatus(p.status) ? ' style="display:none"' : '') + '>' +
     '<div class="q"><label>Your 5 km time — a recent result or an estimate?</label>' + seg("fitsrc", [["recent","Recent"],["predicted","Predicted"]], p.fitSrc === "predicted" ? "predicted" : "recent") + '</div>' +
-    '<div class="q" id="fitTimeWrap"><label id="fitTimeLbl"><span class="lblmain">' + (p.fitSrc === "predicted" ? "Your predicted 5 km time" : "Your recent 5 km time") + '</span> <span class="q-hint">just type the numbers</span></label><input class="sel num" id="s_rectime" value="' + (p.noRecent ? "" : fmtTimeFull(p.recentTimeS)) + '" placeholder="e.g. 25:00" inputmode="numeric"></div>' +
+    '<div class="q" id="fitTimeWrap"><label id="fitTimeLbl"><span class="lblmain">' + (p.fitSrc === "predicted" ? "Your predicted 5 km time" : "Your recent 5 km time") + '</span> </label>' +
+      timeWheelHtml("s_rectime", p.noRecent ? "" : fmtTimeFull(p.recentTimeS), { kind: "race", start: "25:00", label: "5 km time",
+        say: "5 km in {t}" }) + '</div>' +
     '<div class="callout"><div class="callout-h"><span class="ic">' + ICON.timer + '</span>2 km time-trial<span class="callout-badge">optional</span></div>' +
     '<p>A hard, evenly paced 2 km is the most useful thing you can give us: it calibrates every pace in your plan, and repeating it every month or so shows what has actually changed.</p>' +
-    '<input class="sel num" id="s_2km" value="' + (p.twoKmS ? fmtTimeFull(p.twoKmS) : "") + '" placeholder="e.g. 8:00" inputmode="numeric"><div class="mas-hint" id="masHint"></div>' +
+    timeWheelHtml("s_2km", p.twoKmS ? fmtTimeFull(p.twoKmS) : "", { kind: "short", start: "8:00", optional: true, label: "2 km time",
+      say: "2 km in {t}", add: "Add my 2 km time" }) + '<div class="mas-hint" id="masHint"></div>' +
     '<p class="q-hint" style="margin:10px 0 4px">Haven\\'t done one?</p>' +
     '<button class="mini-btn wide-btn" id="s_trial_sched" type="button">Schedule one now</button>' +
     '<div id="trialSchedPick" style="' + (draft.trialWant === "1" ? "" : "display:none;") + 'margin-top:10px"><div class="q" style="margin:0"><label>Which day?</label><input class="sel" id="s_trialday" type="date" style="max-width:200px" value="' + (draft.trialIso || todayIso()) + '" min="' + todayIso() + '" max="' + trialMaxIso() + '"></div></div>' +
@@ -31222,11 +31441,13 @@ function goalCardInner(status, cur) {
     // note reads as a question you have to answer — which is the pressure the old copy existed to
     // remove. It keeps that reassurance and adds the choice, rather than trading one for the other.
     h += '<div class="q"><label>Target time <span class="ui-pill" style="--pc: var(--accent)">OPTIONAL</span></label>' +
-      '<input class="sel num" id="s_target" value="' + cur.target + '" inputmode="numeric" placeholder="\u2014"></div>' +
+      timeWheelHtml("s_target", cur.target, { kind: "race", start: goalWheelStart(dist), optional: true, label: "Target time",
+        say: "I\\u2019m aiming for {t}", add: "Add a target time" }) + '</div>' +
       '<div class="q"><div class="mas-hint">No time pressure needed \u2014 leave this blank and we\u2019ll ' +
       'build you up to comfortably finish it. Put a time in if you have one in mind and the plan will aim at it.</div></div>';
   } else if (cfg.time) {
-    h += '<div class="q"><label>Target time <span class="q-hint">just type the numbers</span></label><input class="sel num" id="s_target" value="' + cur.target + '" inputmode="numeric"></div>';
+    h += '<div class="q"><label>Target time</label>' +
+      timeWheelHtml("s_target", cur.target, { kind: "race", start: goalWheelStart(dist), label: "Target time", say: "I\\u2019m aiming for {t}" }) + '</div>';
   } else {
     h += '<div class="q"><div class="mas-hint">No time pressure \— we\\u2019ll build you up to comfortably finish it. You can set a time goal once you\\u2019re there.</div></div>';
   }
@@ -31411,6 +31632,24 @@ const WIZ_DIST_NAME = { "5k": "5K", "10k": "10K", half: "half marathon", maratho
 const WIZ_DIST_A = { "5k": "a 5K", "10k": "a 10K", half: "a half marathon", marathon: "a marathon" };
 const WIZ_UPTO = { "5k": "5K", "10k": "10K", half: "a half marathon", marathon: "a marathon" };
 const WIZ_REC_EG = { "5k": "25:00", "10k": "52:00", half: "1:55:00", marathon: "4:05:00" };
+/**
+ * Where the fitness step's time wheel stands: the runner's own answer, or the example for this distance.
+ * ⚠️ AN UNTOUCHED WHEEL FOLLOWS THE DISTANCE. The wheel starts on the 5K example; if the runner then taps "Half" without
+ * moving it, "25:00" would stand as a half marathon time. So a value that is still the example this step put there
+ * (draft.__recAuto) is replaced by the new distance's example; a time the runner scrolled to is theirs and stays.
+ */
+function wizRecTimeVal(rd) {
+  const raw = wizFieldVal("s_rectime").trim();
+  if (raw && raw !== draft.__recAuto) return raw;
+  draft.__recAuto = WIZ_REC_EG[rd] || "25:00";
+  return draft.__recAuto;
+}
+/** Where a target-time wheel starts when no target is set: the time the plan would aim at anyway, else the example. */
+function goalWheelStart(dist) {
+  let t = "";
+  try { t = (wizTargetFallback(dist) || {}).s_target || ""; } catch (e) { t = ""; }
+  return t || WIZ_REC_EG[dist] || "25:00";
+}
 // The level cards' "Pick this if…" lines: the cards' own descriptions, as the question the runner answers.
 const WIZ_LEVEL_PICK = {
   new: "Pick this if you can’t yet run 20 minutes without stopping",
@@ -31892,14 +32131,17 @@ function wizBody(id, p, st) {
   if (id === "fitness") {
     if (st === "building") {
       return wzSec(wzWhy("if you know a pace you can chat at, your sessions fit you from day one. Leave it blank and the app learns your pace from your first runs.") +
-          '<div class="q"><label>Your easy pace <span class="q-hint">minutes:seconds per km — optional</span></label><input class="sel num" id="s_easypace" value="' + esc(wizFieldVal("s_easypace")) + '" placeholder="e.g. 6:30" inputmode="numeric"></div>') +
+          '<div class="q"><label>Your easy pace <span class="q-hint">per km — optional</span></label>' +
+          timeWheelHtml("s_easypace", wizFieldVal("s_easypace"), { kind: "pace", start: "6:30", optional: true, label: "Easy pace",
+            say: "I can chat at {t} per km", add: "Add my easy pace" }) + '</div>') +
         wzSec(wizTrialOfferHtml());
     }
     const rd = DIST_M[draft.recdist] ? draft.recdist : "5k", fs = draft.fitsrc || "recent";
     return wzSec(wzWhy("every pace in your plan comes from this — easy runs, long runs and faster sessions.") +
         '<div class="q"><label>Your most recent race or parkrun</label>' + seg("recdist", [["5k", "5K"], ["10k", "10K"], ["half", "Half"], ["marathon", "Marathon"]], rd) + '</div>' +
-        '<div class="q" id="fitTimeWrap"><label id="fitTimeLbl"><span class="lblmain">Your ' + WIZ_DIST_NAME[rd] + ' time</span> <span class="q-hint">just type the numbers</span></label>' +
-        '<input class="sel num" id="s_rectime" value="' + esc(wizFieldVal("s_rectime")) + '" placeholder="e.g. ' + WIZ_REC_EG[rd] + '" inputmode="numeric"></div>' +
+        '<div class="q" id="fitTimeWrap"><label id="fitTimeLbl"><span class="lblmain">Your ' + WIZ_DIST_NAME[rd] + ' time</span></label>' +
+        timeWheelHtml("s_rectime", wizRecTimeVal(rd), { kind: "race", start: WIZ_REC_EG[rd], label: "Your " + WIZ_DIST_NAME[rd] + " time",
+          say: (fs === "predicted" ? "I think I could run a " : "I can run a ") + WIZ_DIST_NAME[rd] + " in {t}" }) + '</div>' +
         '<div class="q"><label>Is that a real time or a guess?</label>' + seg("fitsrc", [["recent", "A real time"], ["predicted", "A guess"]], fs) +
         '<div class="q-hint wz-q-note">No race? Use a parkrun, or a 5 km you timed on your watch. A guess is fine — add the 2 km test below and your paces are corrected from it.</div></div>' +
         wzMeans(wizPaceMeans(), "wizPaceMeans")) +
@@ -31920,7 +32162,9 @@ function wizBody(id, p, st) {
         wzOpts("amb", opts, k, "wz-opts-grid") + wzMeans(wizDreamMeans())) +
       (k === "faster"
         ? wzSec('<div class="q"><label>Which distance?</label>' + seg("ambdist", allowed.map((d) => [d, WIZ_DIST_BTN[d]]), draft.ambdist || "") + '</div>' +
-          '<div class="q"><label>Your dream time <span class="q-hint">optional</span></label><input class="sel num" id="s_ambtime" value="' + esc(wizFieldVal("s_ambtime")) + '" placeholder="e.g. 24:59" inputmode="numeric" style="max-width:160px"></div>')
+          '<div class="q"><label>Your dream time <span class="q-hint">optional</span></label>' +
+          timeWheelHtml("s_ambtime", wizFieldVal("s_ambtime"), { kind: "race", start: WIZ_REC_EG[draft.ambdist] || "24:59", optional: true,
+            label: "Dream time", say: "My dream time is {t}", add: "Add a dream time" }) + '</div>')
         : "") +
       (k && k !== "unsure" && k !== "fit"
         ? wzSec('<div class="q"><label>Roughly when? <span class="q-hint">optional</span></label>' +
@@ -32226,7 +32470,7 @@ function wizGoalInfoPaint() {
 }
 function wireWizUseTarget() {
   const b = $("wizUseTarget"), t = $("s_target");
-  if (b && t) b.onclick = () => { t.value = b.dataset.t; wizGoalInfoPaint(); };
+  if (b && t) b.onclick = () => { timeWheelSet("s_target", b.dataset.t); wizGoalInfoPaint(); };
   const u = $("wizUseDate"), d = $("s_date");
   if (u && d) u.onclick = () => { d.value = u.dataset.d; wizGoalInfoPaint(); };
 }
@@ -48478,6 +48722,8 @@ function wireHeatControls() {
 function wire() {
   tourReflow();
   wireHeatControls();
+  // The time wheels on whatever was just drawn (the wizard, the plan form, a sheet holding the form).
+  bindTimeWheels(document);
   document.querySelectorAll("[data-seg]").forEach((seg) => seg.querySelectorAll("button").forEach((b) => b.onclick = () => {
     const f = seg.dataset.seg; const v = b.dataset.v;
     if (f === "dayType") { state.dayType = v; render(); return; }

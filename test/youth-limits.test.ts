@@ -174,6 +174,10 @@ test("BLOCKER: the goal picker asks the engine for the ceiling rather than keepi
     "const $ = () => null, draft = {}, profile = { age: " + (age == null ? "0" : age) + " };\n" +
     (/const GOAL_BY_STATUS = \{[\s\S]*?\n\};/.exec(APP) || [""])[0] + "\n" +
     nocomment(fn("currentAgeAnswer")) + "\n" + nocomment(fn("goalsForAge")) + "\n" +
+    // the target time is a time wheel (2026-12-01): the real component, not a stub
+    (/const TW_KINDS = \{[\s\S]*?\n\};/.exec(APP) || [""])[0] + "\n" +
+    (/const WIZ_REC_EG = \{[^\n]*\};/.exec(APP) || [""])[0] + "\n" +
+    ["esc", "twParse", "twFormat", "twSayHtml", "timeWheelHtml", "goalWheelStart"].map((n) => nocomment(fn(n))).join("\n") + "\n" +
     nocomment(fn("goalCardInner")) + "\nreturn goalCardInner;")({ youthGoalsFrom, ageAnswer })(
       "regular", { dist: "marathon", date: "2027-05-16", target: "" });
   const at13 = build(13);

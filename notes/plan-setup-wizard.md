@@ -102,3 +102,32 @@ saving one would end the first run), an `rm-switch` with role="switch"; `setStre
 step (applyProfile → undo snapshot → planMoment → adoptPlan → seedDone/restoreTicks/saveProfileStore → toastUndo). Off keeps the
 count in `profile.strengthDaysLast` (carried by `draftFromForm`), so On brings it back. ⚠️ Measured on 48 plans and guarded on the
 engine: strength off changes NO run — the strength day becomes a rest placeholder; mobility sessions stay. The toast says so.
+
+## Times are scrolled to, not typed: the time wheel (owner, 2026-12-01)
+
+*"for any screens where we are asking the user to input a predicted time, I want it to be as a scrollable window"* (with
+Runna's H : M : S wheels as the picture). `timeWheelHtml(id, value, o)` + `bindTimeWheels` (near the top of the runtime
+script, beside `bindTimeInput`) now draw: the wizard's recent/guessed race time (`s_rectime`), target (`s_target`, both
+the required and the optional goal card), dream time (`s_ambtime`), easy pace (`s_easypace`, two wheels, 2–15 min), and
+the plan form's `s_rectime`, `s_easypace`, `s_2km`. The pace calculator's three boxes and the PB/"Add a run" selects
+(already the platform's own picker) are unchanged.
+- ⚠️ **The field is still an input with its OLD ID, now `type="hidden"`**, and the wheels write "m:ss"/"h:mm:ss" into it and
+  dispatch `input` and `change`. So `wizFieldVal`, `captureSetupFields`, `draftFromForm`, every validator and the repaint
+  listeners read exactly what they read when the runner typed. `bindTimeInput` skips a hidden field.
+- **Required** wheels start on a real value and hold it (the stored answer, else the field's example; the target starts on
+  `goalWheelStart` = the time the plan would aim at anyway via `wizTargetFallback`), with a sentence saying it in words
+  ("I can run a 5K in 25:30"). **Optional** wheels start BLANK behind "Add …" and can be removed (absent stays absent). A
+  wheel at nothing writes "" (never "0:00"), so a required step still asks. An untouched fitness wheel FOLLOWS the
+  distance (`wizRecTimeVal`, `draft.__recAuto`); a time the runner scrolled to stays.
+- ⚠️ **A wheel built hidden is placed when it is shown** (ResizeObserver per wheel, re-placed on each show — a hidden scroller
+  has no height and loses its scrollTop), and ⚠️ **a wheel inserted AFTER `wire()` is wired by a MutationObserver**
+  (`twWatch`): the plan form fills its goal section in a second pass (`gb.innerHTML = goalCardInner(...)`), and that
+  target wheel showed its value and ignored every scroll until this. Placing the wheels fires scroll events; inside the
+  300 ms quiet window they only move the highlight, and a runner's scroll commits 120 ms after it settles.
+- ⚠️ **The regex lost its backslashes on the way in** (written from a Python patch with `\\d` in a normal string, so app.ts
+  got `\d` and the template literal ate it): `twParse("25:00")` returned null and every required wheel started at 0:00.
+  The new test caught it on its first run. Write runtime regexes into app.ts with `\\d`, and from Python use raw strings.
+- Seen at 375×812, dark and light: the wizard fitness step (scroll 25 → 30 min changed the field, the sentence and
+  aria-valuenow), the dream step's Add, the goal step, the profile form's goal card. `test/time-wheel.test.ts` (driven
+  parser/formatter/markup, every field derived as a wheel and never a text box, the wiring, the follow-the-distance rule);
+  four goal-card lifts (`plan-adapts`, `road-norace-app`, `youth-limits`, and `fuelling-guide`'s landmark) now carry it.

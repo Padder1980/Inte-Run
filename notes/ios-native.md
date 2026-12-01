@@ -741,3 +741,14 @@ in `WebHost` beside `PhotoBridge` (capability JS, `attach(webView)`, the message
 `userDidTakeScreenshotNotification` → `window.__interunScreenshot()`, and saves a sticker PNG with **add-only** Photos access
 (`PHAssetCreationRequest`, UTI `public.png`), answering every action, unknown ones included. Details:
 `notes/share-studio-outputs.md` (Plan stickers). Compiled for the simulator 2026-12-01; not yet on his phone.
+
+## BUILD 647: ARCHIVED, WAITING FOR HIS YES TO UPLOAD (2026-12-01)
+
+Carries the watch effort screen's crown fix, the nine re-recorded `frag_kilometre` clips, and `StickerService` (the Plan
+screen's screenshot → stickers, and Save to Photos). Archived with the RELEASE Xcode (`DTXcode` 2660, SDK `iphoneos26.5`;
+the iOS and watchOS 26.5 runtimes are still installed) at `~/Library/Developer/Xcode/Archives/2026-12-01/InteRun 647.xcarchive`.
+Checked inside: 647 on the phone app, watch app and widget; the new clips (guide 11,995 bytes, pacer 6,939 — the same as
+`docs/voices`); `goalCardWithFinder`, `openStickers`, `bindTimeWheels`, `MAP_STYLE_SHARE_LIGHT`, `RACE_DIRECTORY` in the page;
+the sticker bridge's strings in the phone binary; the effort screen's new "Easier"/"Harder" labels in the watch binary; a `pk.`
+token; no `voices-personal`; the new Photos add-only sentence. **Not uploaded** — an upload sends a build to Apple, so it waits
+for his yes. Upload = the export with `destination upload` (see "Getting a build onto TestFlight" above), release Xcode.

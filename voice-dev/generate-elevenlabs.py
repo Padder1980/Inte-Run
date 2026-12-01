@@ -31,7 +31,7 @@ import urllib.request
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-from generate import trim_silence, normalize, clip_hash  # stdlib-only at import time
+from generate import trim_silence, normalize, clip_hash, FRAGMENT_PAD_MS  # stdlib-only at import time
 
 ROOT = os.path.dirname(HERE)
 OUT_ROOT = os.path.join(ROOT, "web", "voices")
@@ -121,27 +121,49 @@ def pref_note(coach: str) -> str:
     return CASTING_PREFS.get(coach, {}).get("note", "")
 
 
-def tts(voice_id: str, text: str) -> bytes:
-    return api(
-        f"/text-to-speech/{voice_id}?output_format={OUTPUT_FORMAT}",
-        {
-            "text": text,
-            "model_id": MODEL,
-            "voice_settings": {"stability": 0.5, "similarity_boost": 0.75},
-        },
-        raw=True,
-    )
+# ⚠️ A FRAGMENT READ ON ITS OWN IS READ AS A WHOLE SENTENCE. "Kilometre" alone came back as a
+# finished statement — the pitch falling into a low creak at the end (guide 196 → 70 Hz, pacer
+# 145 → 89 Hz) and, for the Guide, a 0.2 s hole before "-tre" — and then "four" followed it, so the
+# readout opened with a full stop in the middle of a sentence. The owner heard it on his first run
+# with the readout (2026-12-01): "the first pronunciation of kilometre sounded very strange", while
+# "Last kilometre," (a comma, so a voice that carries on) sounded right. ElevenLabs' `next_text` /
+# `previous_text` give the model the sentence around a fragment WITHOUT speaking it, so the word is
+# performed as the opening of the real readout. The context is part of the clip's hash, so adding or
+# changing one regenerates exactly that clip and nothing else.
+FRAGMENT_CONTEXT = {
+    "frag_kilometre": {"next_text": "four. Last kilometre, five minutes forty-three. Average pace, five minutes fifty."},
+}
 
 
-def polish_and_write(mp3_bytes: bytes, path_noext: str) -> str:
-    """Trim silence and normalise like the Kokoro path; fall back to raw bytes if decode fails."""
+def hash_text(prompt_id: str, text: str) -> str:
+    ctx = FRAGMENT_CONTEXT.get(prompt_id)
+    return text if not ctx else text + "\x1e" + json.dumps(ctx, sort_keys=True)
+
+
+def tts(voice_id: str, text: str, context: dict | None = None) -> bytes:
+    body = {
+        "text": text,
+        "model_id": MODEL,
+        "voice_settings": {"stability": 0.5, "similarity_boost": 0.75},
+    }
+    if context:
+        body.update(context)
+    return api(f"/text-to-speech/{voice_id}?output_format={OUTPUT_FORMAT}", body, raw=True)
+
+
+def polish_and_write(mp3_bytes: bytes, path_noext: str, pad_ms: int = 55) -> str:
+    """Trim silence and normalise like the Kokoro path; fall back to raw bytes if decode fails.
+
+    A fragment (`trigger: "fragment"`, the pieces a stitched sentence is built from) is trimmed to
+    FRAGMENT_PAD_MS, as generate.py does: 55 ms each end is right for a line said on its own and
+    leaves a 110 ms hole between two fragments. New fragments used to need re-trimming by hand."""
     try:
         import numpy as np
         import soundfile as sf
         audio, sr = sf.read(io.BytesIO(mp3_bytes), dtype="float32")
         if audio.ndim > 1:
             audio = audio.mean(axis=1)
-        audio = normalize(trim_silence(audio, sr))
+        audio = normalize(trim_silence(audio, sr, pad_ms=pad_ms))
         out = path_noext + ".mp3"
         sf.write(out, audio, sr, format="MP3")
         return out
@@ -171,6 +193,8 @@ def main() -> None:
     # a second copy of a fact that has to agree with coach-prompts.ts and silently did not.
     ap.add_argument("--coach")
     ap.add_argument("--force", action="store_true", help="regenerate even when the hash matches")
+    ap.add_argument("--dry-run", action="store_true",
+                    help="list the clips that would be generated, spend nothing, write nothing")
     ap.add_argument("--force-hand", action="store_true",
                     help="also re-record the HAND_AUTHORED clips, discarding their approved "
                          "delivery (--force deliberately does NOT)")
@@ -211,7 +235,7 @@ def main() -> None:
                 protected.append(f'{c["id"]}/{p["id"]}')
                 continue
             text = (p.get("byCoach") or {}).get(c["id"], p["text"])
-            h = clip_hash(text, "el:" + vid, VERSION)
+            h = clip_hash(hash_text(p["id"], text), "el:" + vid, VERSION)
             if args.force or old.get((c["id"], p["id"])) != h:
                 todo.append((c, p, vid, h, text))
     if protected:
@@ -236,12 +260,17 @@ def main() -> None:
     chars = sum(len(t) for _, _, _, _, t in todo)
     print(f"{len(todo)} clips to generate ({chars} characters). Voices: "
           + ", ".join(f'{c["id"]}={casting[c["id"]]["name"]}' for c in coaches))
+    if args.dry_run:
+        for c, p, _, _, text in todo:
+            print(f'  would generate {c["id"]}/{p["id"]}: {text!r}')
+        return
 
     clips, done = [], 0
     for c, p, vid, h, text in todo:
         cdir = os.path.join(OUT_ROOT, c["id"])
         os.makedirs(cdir, exist_ok=True)
-        out = polish_and_write(tts(vid, text), os.path.join(cdir, p["id"]))
+        pad = FRAGMENT_PAD_MS if p.get("trigger") == "fragment" else 55
+        out = polish_and_write(tts(vid, text, FRAGMENT_CONTEXT.get(p["id"])), os.path.join(cdir, p["id"]), pad)
         done += 1
         print(f'  [{done}/{len(todo)}] {c["id"]}/{p["id"]}')
 
@@ -262,7 +291,8 @@ def main() -> None:
                 "id": p["id"], "coach": c["id"], "voice": casting[c["id"]]["name"],
                 "trigger": p["trigger"], "file": f"voices/{c['id']}/{p['id']}.mp3",
                 "duration": round(info.frames / info.samplerate, 2), "bytes": size,
-                "hash": clip_hash((p.get("byCoach") or {}).get(c["id"], p["text"]), "el:" + vid, VERSION),
+                "hash": clip_hash(hash_text(p["id"], (p.get("byCoach") or {}).get(c["id"], p["text"])),
+                                  "el:" + vid, VERSION),
             })
         manifest["coaches"].append({"id": c["id"], "name": c["name"], "voice": casting[c["id"]]["name"], "bytes": coach_bytes})
         manifest["totalBytes"] += coach_bytes

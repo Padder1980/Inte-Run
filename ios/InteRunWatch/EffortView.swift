@@ -18,6 +18,13 @@ struct EffortView: View {
 
     @State private var value: Int = 4
 
+    /// ⚠️ The crown only turns what has FOCUS. The number was focusable but nothing ever focused it,
+    /// so the ScrollView around it took the crown and scrolled the screen up and down instead of
+    /// changing the rating — the owner, on his Ultra after a run, 2026-12-01. Focus now starts on the
+    /// number (`defaultFocus` plus `onAppear`, because a screen swapped in by a `switch` can miss the
+    /// first), and the − / + buttons beside it still work for anyone who taps instead.
+    @FocusState private var numberFocused: Bool
+
     private var intended: String? {
         guard let lo = workout.plan?.rpeMin, let hi = workout.plan?.rpeMax else { return nil }
         return lo == hi ? "\(lo)" : "\(lo)–\(hi)"
@@ -45,17 +52,35 @@ struct EffortView: View {
                     .foregroundStyle(Brand.inkSoft)
                     .multilineTextAlignment(.center)
 
-                // Coloured by the app's own effort scale, so the number carries meaning before
-                // you have read the word underneath it.
-                Text("\(value)")
-                    .font(.system(size: 44, weight: .semibold, design: .rounded))
-                    .foregroundStyle(Brand.effort(value))
-                    // The crown is the natural way to pick a number on a watch — no tiny targets.
-                    .focusable()
-                    .digitalCrownRotation(
-                        Binding(get: { Double(value) }, set: { value = min(10, max(1, Int($0.rounded()))) }),
-                        from: 1, through: 10, by: 1, sensitivity: .low,
-                        isContinuous: false, isHapticFeedbackEnabled: true)
+                HStack(spacing: 6) {
+                    stepButton(-1)
+                    // Coloured by the app's own effort scale, so the number carries meaning before
+                    // you have read the word underneath it.
+                    Text("\(value)")
+                        .font(.system(size: 44, weight: .semibold, design: .rounded))
+                        .monospacedDigit()
+                        .foregroundStyle(Brand.effort(value))
+                        .contentTransition(.numericText())
+                        .animation(.snappy(duration: 0.2), value: value)
+                        .frame(minWidth: 62)
+                        // The crown is the natural way to pick a number on a watch — no tiny targets.
+                        .focusable()
+                        .focused($numberFocused)
+                        .digitalCrownRotation(
+                            Binding(get: { Double(value) }, set: { value = min(10, max(1, Int($0.rounded()))) }),
+                            from: 1, through: 10, by: 1, sensitivity: .low,
+                            isContinuous: false, isHapticFeedbackEnabled: true)
+                        .accessibilityLabel("Effort")
+                        .accessibilityValue("\(value) out of 10, \(Self.labels[value])")
+                        .accessibilityAdjustableAction { direction in
+                            switch direction {
+                            case .increment: value = min(10, value + 1)
+                            case .decrement: value = max(1, value - 1)
+                            @unknown default: break
+                            }
+                        }
+                    stepButton(1)
+                }
 
                 Text(Self.labels[value])
                     .font(.system(size: 13, weight: .semibold))
@@ -101,9 +126,31 @@ struct EffortView: View {
             .padding(.horizontal, 2)
         }
         .navigationBarBackButtonHidden(true)
+        .defaultFocus($numberFocused, true)
         .onAppear {
             // Start on the middle of the intended band, so agreeing with the plan is one tap.
             if let lo = workout.plan?.rpeMin, let hi = workout.plan?.rpeMax { value = (lo + hi) / 2 }
+            numberFocused = true
         }
+    }
+
+    /// − or + beside the number: one step per tap, for a runner who taps rather than turns.
+    /// Handing focus back to the number afterwards keeps the crown on the rating.
+    private func stepButton(_ delta: Int) -> some View {
+        let next = min(10, max(1, value + delta))
+        return Button {
+            value = next
+            numberFocused = true
+        } label: {
+            Image(systemName: delta < 0 ? "minus" : "plus")
+                .font(.system(size: 13, weight: .bold))
+                .foregroundStyle(next == value ? Brand.inkFaint : Brand.ink)
+                .frame(width: 30, height: 30)
+                .background(Circle().fill(Brand.surface2))
+                .contentShape(Circle().inset(by: -6))
+        }
+        .buttonStyle(.plain)
+        .disabled(next == value)
+        .accessibilityLabel(delta < 0 ? "Easier" : "Harder")
     }
 }

@@ -782,3 +782,21 @@ Those three lines time themselves from `LIVE.session.estimatedDurationSeconds`, 
 easy runs, race day) all three came far too early ("6 × 1 km cruise": halfway at 20′ of 72; race day's reason 23′ into a
 marathon). The total now counts every step (`sessionStepSecs`). Nothing else in the coach reads it: the 30-second warning,
 step cues and "session complete" are placed per step. Full reader list and the guard: notes/plan-sessions.md, last section.
+
+## "Kilometre" said on its own sounded strange — re-recorded with the sentence that follows (owner, 2026-12-01)
+
+*"The pace voice cues worked well - However the first pronunciation of kilometre sounded very strange"*. The first is
+`frag_kilometre` (the readout's opening word); "Last kilometre," was fine. Measured on the shipped clips: read alone, the
+word was performed as a finished sentence — the pitch falling into a creak at the end (Guide 196 → 70 Hz, Pacer 145 →
+89, Motivator down to 78) and, for the Guide, a 0.22 s hole before "-tre" — and then "four" followed it.
+- **The fix changes what the model is asked to perform, never the audio** (this file's rule): `FRAGMENT_CONTEXT` in
+  `generate-elevenlabs.py` passes ElevenLabs' `next_text` ("four. Last kilometre, five minutes forty-three. …"), which
+  conditions the read without being spoken. Re-recorded for all nine coaches: no fall into creak, the longest pause
+  inside the word now 20–100 ms. ⚠️ Not heard by anyone in this session — his ear is the test; if one coach still
+  sounds wrong, regenerate that one (`--coach` is unsafe for the manifest: delete its clip and run with no `--coach`).
+- **The context is part of the clip's hash** (`hash_text`), in the gate AND the manifest rebuild, so adding a context
+  regenerates exactly that clip; `--dry-run` lists what a run would generate without spending anything (it said 9).
+- **New fragments are now trimmed to `FRAGMENT_PAD_MS` by the generator itself** (`polish_and_write(..., pad_ms)` for
+  `trigger: "fragment"`), so the hand re-trim recorded above is no longer a manual step.
+- `test/watch-crown-focus.test.ts` holds each coach's shipped hash to the context hash, so a plain re-read fails there.
+- ⚠️ Voices ship in the native bundle: the phone hears the new clip only after a native build.

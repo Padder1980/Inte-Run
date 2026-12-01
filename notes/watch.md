@@ -594,3 +594,15 @@ BEFORE SAYING SO.** An optimised release inlines a `static let` and strips priva
 Swift stores literals of ≤15 UTF-8 bytes inline rather than in the strings table — so a zero count
 proves nothing. **Verify instead that the build compiled the file and that the embedded page is
 byte-identical to the committed one.**
+
+## The effort screen's crown scrolled the page instead of the number (owner, 2026-12-01)
+
+*"at the end of the run, the RPE screen on my apple watch doesnt allow me to change the rating using the scroll wheel,
+it just scrolls the screen up and down"* (Ultra). ⚠️ **The crown only turns what has FOCUS.** `EffortView`'s number had
+`.focusable()` + `.digitalCrownRotation`, but nothing focused it, so the `ScrollView` around it kept the crown. Now a
+`@FocusState numberFocused` is bound with `.focused($numberFocused)`, given focus by `.defaultFocus($numberFocused, true)`
+AND set in `onAppear` (the screen is swapped in by `WorkoutView`'s `switch`, not pushed, and can miss the default), and
+− / + buttons sit either side of the number (one step per tap, handing focus back to the number). The ScrollView stays
+so a 40 mm watch can still reach Save with a finger. `test/watch-crown-focus.test.ts` holds the invariant for EVERY
+`.digitalCrownRotation(` in the watch target (a focused state in its chain, a default focus for that state); 2 of 2
+re-breaks caught. Compiled for the watchOS simulator; ⚠️ not yet on his wrist — needs a native build.

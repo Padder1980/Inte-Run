@@ -6,55 +6,55 @@
    "id": "guide",
    "name": "The Guide",
    "voice": "Holly",
-   "bytes": 4089190
+   "bytes": 4091170
   },
   {
    "id": "pacer",
    "name": "The Pacer",
    "voice": "Philip",
-   "bytes": 2978408
+   "bytes": 2976270
   },
   {
    "id": "motivator",
    "name": "The Motivator",
    "voice": "Hope",
-   "bytes": 2873542
+   "bytes": 2871562
   },
   {
    "id": "technician",
    "name": "The Technician",
    "voice": "Lucy",
-   "bytes": 2922577
+   "bytes": 2919786
   },
   {
    "id": "spark",
    "name": "The Spark",
    "voice": "Axell",
-   "bytes": 3280893
+   "bytes": 3277239
   },
   {
    "id": "steady",
    "name": "The Steady",
    "voice": "Robert Mitchell",
-   "bytes": 2674119
+   "bytes": 2669686
   },
   {
    "id": "storyteller",
    "name": "The Storyteller",
    "voice": "Nathaniel C",
-   "bytes": 3068258
+   "bytes": 3067580
   },
   {
    "id": "commentator",
    "name": "The Commentator",
    "voice": "British Football Announcer",
-   "bytes": 2867191
+   "bytes": 2866906
   },
   {
    "id": "sportsman",
    "name": "The Sportsman",
    "voice": "Irish Sportsman",
-   "bytes": 2674572
+   "bytes": 2670979
   }
  ],
  "clips": [
@@ -1564,9 +1564,9 @@
    "voice": "Holly",
    "trigger": "fragment",
    "file": "voices/guide/frag_kilometre.mp3",
-   "duration": 0.76,
-   "bytes": 10015,
-   "hash": "a724e47efa428739"
+   "duration": 0.96,
+   "bytes": 11995,
+   "hash": "951b0d3f2565b4cd"
   },
   {
    "id": "frag_last_km",
@@ -3094,9 +3094,9 @@
    "voice": "Philip",
    "trigger": "fragment",
    "file": "voices/pacer/frag_kilometre.mp3",
-   "duration": 0.63,
-   "bytes": 9077,
-   "hash": "e0242607d99b88b1"
+   "duration": 0.49,
+   "bytes": 6939,
+   "hash": "05c1cb551d7e56e5"
   },
   {
    "id": "frag_last_km",
@@ -4624,9 +4624,9 @@
    "voice": "Hope",
    "trigger": "fragment",
    "file": "voices/motivator/frag_kilometre.mp3",
-   "duration": 0.72,
-   "bytes": 9649,
-   "hash": "246e32ef27e5dfb1"
+   "duration": 0.53,
+   "bytes": 7669,
+   "hash": "4da19dec93ab9ddb"
   },
   {
    "id": "frag_last_km",
@@ -6154,9 +6154,9 @@
    "voice": "Lucy",
    "trigger": "fragment",
    "file": "voices/technician/frag_kilometre.mp3",
-   "duration": 0.7,
-   "bytes": 8999,
-   "hash": "f6e1bc6ff3c8995d"
+   "duration": 0.45,
+   "bytes": 6208,
+   "hash": "abd5dd2149dce3e5"
   },
   {
    "id": "frag_last_km",
@@ -7684,9 +7684,9 @@
    "voice": "Axell",
    "trigger": "fragment",
    "file": "voices/spark/frag_kilometre.mp3",
-   "duration": 0.77,
-   "bytes": 13096,
-   "hash": "740891bbd6a7d278"
+   "duration": 0.59,
+   "bytes": 9442,
+   "hash": "224d018816cc396d"
   },
   {
    "id": "frag_last_km",
@@ -9214,9 +9214,9 @@
    "voice": "Robert Mitchell",
    "trigger": "fragment",
    "file": "voices/steady/frag_kilometre.mp3",
-   "duration": 0.79,
-   "bytes": 10484,
-   "hash": "b95215e4f13762a4"
+   "duration": 0.44,
+   "bytes": 6051,
+   "hash": "506d5e9e78e1135e"
   },
   {
    "id": "frag_last_km",
@@ -10744,9 +10744,9 @@
    "voice": "Nathaniel C",
    "trigger": "fragment",
    "file": "voices/storyteller/frag_kilometre.mp3",
-   "duration": 0.66,
-   "bytes": 8451,
-   "hash": "a40c1775ed5c4bc7"
+   "duration": 0.6,
+   "bytes": 7773,
+   "hash": "d955b4525770f9fc"
   },
   {
    "id": "frag_last_km",
@@ -12274,9 +12274,9 @@
    "voice": "British Football Announcer",
    "trigger": "fragment",
    "file": "voices/commentator/frag_kilometre.mp3",
-   "duration": 0.53,
-   "bytes": 7118,
-   "hash": "8a050cadb04c47ce"
+   "duration": 0.48,
+   "bytes": 6833,
+   "hash": "acffd13a44ae8ed7"
   },
   {
    "id": "frag_last_km",
@@ -13804,9 +13804,9 @@
    "voice": "Irish Sportsman",
    "trigger": "fragment",
    "file": "voices/sportsman/frag_kilometre.mp3",
-   "duration": 0.95,
-   "bytes": 10007,
-   "hash": "e3d646192719e642"
+   "duration": 0.46,
+   "bytes": 6414,
+   "hash": "fa2600006fff1cc9"
   },
   {
    "id": "frag_last_km",
@@ -13829,5 +13829,5 @@
    "hash": "0b471753ff7be53f"
   }
  ],
- "totalBytes": 27428750
+ "totalBytes": 27411178
 }

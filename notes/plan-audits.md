@@ -704,3 +704,61 @@ are skipped and counted (948). First run: 0 weeks changed outside the fortnight,
 under the intensity floor 21 → 18. It found the eased week's long-run inversion (148 → 217, now 140 with
 `keepLongRunLongest`): the B7 chapter of `notes/plan-engine-models.md`. The baseline sections above it are unchanged
 byte for byte.
+
+## ENOUGH SPEED WORK FOR THE TARGET TIME? — AUDITED 2026-12-01 (owner's question, no code changed)
+
+*"check all the plan mapping to see if according to research we have built enough speed type sessions in to allow the user
+to meet their target time"*. Measured by a sweep of **960 plans / 17,328 weeks** through the real `generatePlan` (4 distances ×
+beginner/recreational/competitive × 3–6 days × current 5K 20/25/30 min × goal 2% or 7% faster × Hudson or full length × volume
+given or blank; Monday starts, race week excluded, intensity from `computeDistribution`, race pace = work steps at the plan's own
+goal pace only; two plans probed by hand to the minute; the quality count agreed with `qualitySessionCount` in all 16,368 weeks).
+Scripts and data were kept in the session scratchpad only (`sweep.mjs`, `analyse*.mjs`) — rebuild from this description.
+
+**Verdict: the QUANTITY is right; the gaps are RACE-SPECIFIC.** Build/peak weeks hold 15–23% of running time above easy (the
+80/20 shape; good amateurs in Esteve-Lanao 2005/2007 sit 20–29%, elites ≤20% — Haugen 2022). 5–6-day runners get 1 → ~1.7 → 2 → 1
+quality sessions through base/build/peak/taper; 3–4-day runners 1 plus a harder long run. Faster-than-threshold in 5K/10K peak
+weeks 13–15% (research 8–15%); marathon ~0% (correct). A bigger goal never changes HOW MUCH speed work there is (correct).
+
+| | quality/wk 3–4d · 5–6d (base·build·peak·taper) | % above easy (base·build·peak) | race pace, last 8 weeks |
+|---|---|---|---|
+| 5K | 1·1·1.2·1 · 1·1.6·2·1 | 10–13 · 15 · 18–19 | ~13 km in ~2.5 sessions (practice: 4.4–6.4 km at 5K pace weekly for 4–6 weeks) |
+| 10K | 1·1·1.3·1 · 1·1.7·2·1 | 9–10 · 15 · 17–19 | 14–15 km, ~2.5 sessions (practice 6.4–9.7 km weekly) |
+| Half | 1·1·1+LR·1 · 1·1.6·2+LR·1 | 9–11 · 13–16 · 20–23 | 40–52 km; biggest session 7–8 km; longest unbroken 4–6 km (Hansons 3→6 mi) |
+| Marathon | 0.9·1·1+LR·1 · 0.8·1.8·2+LR·1 | 6–8 · 13–15 · 19–22 | 45–62 km; biggest session 7–9 km; longest unbroken 4.5–7.4 km (Pfitzinger MP runs to 22.5 km) |
+| Beginner | 0.3–0.5·1·1·1 | 1–2 · 3–4 · 5–7 | 3–5 km in 1–3′ reps (Hudson: 0 → 1 Q) |
+
+**Gaps, most important first (each awaiting the owner's decision — engine logic, every plan):**
+1. **Marathon has no marathon-pace long run.** MP is 11–13% of running time in the last 8 weeks; biggest MP session 15–17% of its
+   week (Pfitzinger/Daniels 20–25%); the long run caps MP at 40′ (30′ on ≤4 days); the midweek race session is "3 × 10′" about
+   half the time. Proposed: 3–4 MP long runs in the last ~12 weeks for 4+ days, MP part 15% → 25% of the week (cap Daniels' 110′/
+   29 km), that week's midweek session a short threshold. `longRunFor` + the peak branch of `qualityContentsFor`. Re-run both audit
+   tools: MP on long runs counts "moderate", so peak weeks move toward the 68% easy floor.
+2. **Goal pace never builds up.** 2% and 7% goals gave identical session schedules in 479/480 pairs; at 7% the app calls 72/96
+   recreational runners "ambitious" yet reachable, while their goal pace is: 5K inside their current MILE pace (100% of plans —
+   "3 × 10′ at goal pace" is three reps each longer than an all-out mile), 10K ≈ current 3 km pace, half between current 5 and
+   8 km pace, marathon faster than current threshold. Proposed: race-pace work starts at the pace current fitness predicts and
+   steps to the goal, reaching it only in the last 3–4 weeks, re-derived after each 28-day retest (Daniels ~10 s/mile slower until
+   the last 6 of 18 weeks; McMillan, Canova use current fitness). A week-by-week goal pace in `buildAll`/`WeekContext` instead of
+   the single `paces.goalRace` (`src/science/paces.ts`).
+3. **5K/10K race-pace sessions are badly built.** 156/192 5K plans get "3 × 10′ at goal race pace / 2′ jog" = 30′ at 5K pace
+   (7.5 km for a 20:00 runner; practice 4.4–6.4 km — Gaudette 2014; Daniels 3–5′ reps). Still in peak (taken out of build/taper
+   earlier). The cut-down and sandwich finish at THRESHOLD, slower than 5K/10K goal pace though described as "quicker". All say
+   RPE 4–5 and count "moderate", so an honest 8/10 reads "harder than intended" and can trip the ease-off flag. Proposed: own 5K
+   (5–6 × 1 km, 2–3′ jog) and 10K (4–5 × 2 km or 3 × 3 km, 2′ jog) formats in `RACE_FORMATS`, finishes at CV/VO2 pace, RPE 8–9 /
+   7–8; `race-3x10`, `race-cutdown`, `race-sandwich` limited to `minEventKm: 21`.
+4. **5K/10K race pace only in the 2–3 peak weeks** (~2.5 sessions in the last 8 weeks; practice weekly for 4–6). After 3: alternate
+   late-build weeks (`introRace`) and 3–4 × 1 km in the first taper week.
+5. Smaller: half's longest unbroken race-pace stretch 4–6 km vs Hansons 9.7 (`finishCap` 35/25′ → ~45/35′; its race sessions say
+   4–5/10 while its long runs say 5–6); on 4 days a 10′ steady finish on a 5K/10K long run counts as a hard day and removes the
+   second peak session in 56%/38% of peak weeks (`longCarriesWork`); no easy-day strides in the taper or race-week shakeout
+   (`canStride`, add 4–6 × 20″).
+
+**Already right — leave alone:** the 80/20 split (Seiler 2010; Rosenblat 2025: pyramidal at least as good for recreational
+runners); hard sessions per week (lifting the 3–4-day cap was measured to leave 41× more weeks under the easy floor); fewer in
+build with a modest stated mileage; the beginner ladder (hill sprints → fartlek → short race-pace reps); strides ~1.2/wk + every
+warm-up; threshold ~27′ (already above Daniels' 10% in 55–83% of threshold sessions), VO2 15–18′; the taper (−35–40%, one hard
+session kept — Bosquet 2007); `feasibility.ts` (recreational projected 5.5–10.6%, competitive 2.9–5.7% vs 3.6–5% in 10 weeks —
+Muñoz 2014; beyond that "unrealistic" + "Use X instead"; the plan is still built for the runner's own goal by product decision).
+Sources: Esteve-Lanao 2005/2007, Muñoz 2014, Stöggl & Sperlich 2014, Seiler 2010, Seiler & Tønnessen 2009, Haugen 2022, Rosenblat
+2019/2025, Daniels' Running Formula, Pfitzinger Advanced Marathoning, Hansons, Hudson & Fitzgerald Run Faster, Gaudette/McMillan
+2014, Davis 2011 (Canova), Bosquet 2007, Paavolainen 1999, Llanos-Lagos 2024.

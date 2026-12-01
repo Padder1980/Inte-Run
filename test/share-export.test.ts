@@ -425,8 +425,11 @@ test("BLOCKER: no photograph means no scrim, which is not the same test as an un
   }
   // ⚠️ AND THE WORDMARK'S TREATMENT IS GATED ON THE SAME FACT, resolved once in shareDrawBody: a card with
   // no photograph gets no edge, because on the family's own grounds the wordmark measures 11.0 to 19.4:1.
-  assert.match(code(lift("shareDrawBody")), /shareWordmarkPlan\(g, gm, probe \? S : 0\)/,
+  // (The light map, owner 2026-12-01, is the one picture with no edge either: its type is deep ink. Still one decision.)
+  assert.match(code(lift("shareDrawBody")), /const edge = probe && !\(m\.photo\.map && m\.photo\.mapTone === "light"\) \? S : 0;/,
     "the wordmark's edge is no longer decided from the presence of a photograph");
+  assert.match(code(lift("shareDrawBody")), /shareWordmarkPlan\(g, gm, edge\)/,
+    "the wordmark's edge is not the one decided from the presence of a photograph");
   // and the fail-towards-white rule is intact for a photograph that cannot be READ
   assert.match(code(lift("shareGroundUnder")), /if \(!probe \|\| !probe\.data\) return \[255, 255, 255\]/,
     "the sampler no longer fails towards the strongest treatment when it cannot see the photograph");
@@ -438,7 +441,7 @@ test("BLOCKER: no photograph means no scrim, which is not the same test as an un
   assert.equal((bodyOnce.match(/shareLumaProbe\(/g) || []).length, 1,
     "the probe is resolved more than once in the dispatch, so two answers to 'is there a photograph' " +
     "can disagree");
-  assert.match(bodyOnce, /shareTextEdgeArm\(g, probe \? S : 0\)/,
+  assert.match(bodyOnce, /shareTextEdgeArm\(g, edge\)/,
     "the copy's edge is no longer decided from that one probe");
   // and the topographic ground is what the poster keeps when there is no picture
   const bodyFn = code(lift("shareDrawBody"));

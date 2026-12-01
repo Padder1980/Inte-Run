@@ -752,3 +752,8 @@ Checked inside: 647 on the phone app, watch app and widget; the new clips (guide
 the sticker bridge's strings in the phone binary; the effort screen's new "Easier"/"Harder" labels in the watch binary; a `pk.`
 token; no `voices-personal`; the new Photos add-only sentence. **Not uploaded** — an upload sends a build to Apple, so it waits
 for his yes. Upload = the export with `destination upload` (see "Getting a build onto TestFlight" above), release Xcode.
+- ✅ **BUILD 647 UPLOADED, 2026-12-01 23:06** after his "Yes, upload it": the export with `destination upload` (release Xcode,
+  `-allowProvisioningUpdates`, Xcode's signed-in account) → *"Upload succeeded … Uploaded package is processing."* It reaches
+  him through Internal Testers once Apple has processed it; install the newest build TestFlight shows. Proof on the phone:
+  Support › Your data → this version 647; on the watch, the effort screen's number turns with the crown; on a run, the new
+  "Kilometre"; a screenshot of the Plan screen opens the stickers and Save to Photos adds one.

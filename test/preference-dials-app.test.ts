@@ -63,7 +63,7 @@ const FNS = ["isoAdd", "dmon", "runDateLabelIso", "esc", "applyProfile", "planSt
   "legacySid", "sidKeys",
   // B8
   "longMaxRange", "longMaxQHtml", "syncLongMaxQ", "hardDialWhy", "formAgeNow", "hardQHtml", "syncHardQ", "growthQHtml",
-  "syncGrowthQ", "seg", "wizFieldVal", "draftFromForm", "wizAmbitionOf", "wizIntakeOf", "formStartIso", "isBeginnerStatus", "goalsForAge",
+  "syncGrowthQ", "seg", "wizFieldVal", "draftFromForm", "raceEventFor", "raceEventOf", "wizAmbitionOf", "wizIntakeOf", "formStartIso", "isBeginnerStatus", "goalsForAge",
   "currentAgeAnswer", "derivedGoalS", "longMaxKept", "experienceFor", "resolvedStatus", "trainingYearsFor", "typeCeilingFor"];
 const CONSTS = ["MONTHS", "MON_SHORT", "ADJ_QUALITY", "PRIMARY_TYPES", "B_RACE_NAME", "B_RACE_IN_A_SENTENCE", "ADJUST_KEY",
   "SKIP_KEEP_DAYS", "GROWTH_OPTS", "HARD_OPTS", "LONG_RANGE_MEMO", "GOAL_BY_STATUS", "SETUP_TOPICS", "PLAN_PROF_FIELDS", "DIST_M", "RACE_LABEL"];

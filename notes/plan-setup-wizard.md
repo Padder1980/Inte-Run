@@ -131,3 +131,45 @@ the plan form's `s_rectime`, `s_easypace`, `s_2km`. The pace calculator's three 
   aria-valuenow), the dream step's Add, the goal step, the profile form's goal card. `test/time-wheel.test.ts` (driven
   parser/formatter/markup, every field derived as a wheel and never a text box, the wiring, the follow-the-distance rule);
   four goal-card lifts (`plan-adapts`, `road-norace-app`, `youth-limits`, and `fuelling-guide`'s landmark) now carry it.
+
+## Find your race: a searchable race list, and the plan named after the race (owner, 2026-12-01)
+
+*"when it asks if they're training for a race, I want the app to pull up a list of all the races from a source and for the
+user to be able to search for their race … This is what the training plan will then be called"* (Runna's race search as the
+picture). In the wizard's goal step AND the plan form's goal card ("Manage plan" → your goal).
+- ⚠️ **THE SOURCE IS OUR OWN CHECKED LIST.** No free public race API exists for UK road races (runABC, Find a Race, Let's Do
+  This keep theirs private; RunDida covers ~300 marathons only). `tools/race-directory.json` is the source of truth: **261
+  races** (180 UK — 36 in the North East, Hartlepool Half 23 May 2027 among them — and 81 international), each with the
+  organiser's page that states its date (`src`); compiled 2026-12-01 by two research passes that re-fetched every page. A race
+  whose next date was not published was LEFT OUT, never guessed (lists in the research: Abingdon, Redcar Half, Darlington
+  10K, Athens, Paris (site refused), …). `node tools/build-race-directory.mjs` validates (real dates, a source, not past,
+  2-letter country, one of four distances) and writes `src/plan/race-directory.ts` (no `src`; bundled into RC, so it
+  reaches the phone over the air with the web layer and no search leaves the phone). **It needs refreshing as races publish
+  2027–28 dates** — re-check the same `src` pages.
+- `src/plan/races.ts`: `searchRaces` (every typed word must START a word of the name, town, region, country name or a
+  distance word; names starting with the query first, then soonest), `racePlanName` ("… Plan", a trailing "(Sunday)"-style
+  note in brackets left off), `raceFlag`, `raceCountryName`, `raceId` (slug of name + distance + date).
+- **On screen:** `goalCardInner` stays the plain builder the guards lift — it only emits `<!--rf-->` after the race question
+  and marks the distance and date questions `rf-field`; **`goalCardWithFinder` is what the three screens draw** (viewSetup,
+  refreshGoalBlock, the wizard's goal step). Search box = the help search's own `.sup-search`; distance chips (short words,
+  one line at 375); results repaint only `#rfList` on input (never the step); only the distances the card offers (level and
+  age) are searched. A pick fills `s_dist` and `s_date` (hidden by `rf-hide` while the race is chosen), writes the hidden
+  `s_raceevent` (JSON), and redraws; "Change race" clears it. Listeners are delegated on `document`, added once
+  (`wireRaceFinder`), because the plan form rebuilds the card after `wire()`.
+- **Saved** as `profile.raceEvent` (`draftFromForm` → `raceEventFor`: only while the goal is still that race's distance and
+  date, null with no race) and kept by stored plans (`PLAN_PROF_FIELDS`). **Named:** `planName` (Your plans, the queue, the
+  rename sheet's default) and the Plan screen's header (`planHeadHtml`: the race's plan name, the distance · time moved to
+  the line below).
+- ⚠️ **Three traps found on screen, all fixed and guarded:** (1) picking a race at another distance kept the old target (a
+  half's 1:57:18 on a marathon) — `racePick` clears a target set for another distance, and an untouched target wheel follows
+  the distance (`goalWheelStart` records `draft.__tgtAuto`; `wizGoalTarget`); (2) **`restoreSetupFields` puts the captured
+  answers back after every render**, which silently undid both "follow the distance" rules in the real flow while their unit
+  tests passed — the builders now move the captured value too; (3) the goal's help is built before the new card exists, so
+  after a pick it judged the cleared target ("Set a target time…") — `raceFinderRedraw` repaints it (`wizGoalInfoPaint`).
+  Also: `goalWheelStart` derives the start itself (`wiz5kEquivalent` → `derivedGoalS`) because `wizTargetFallback` stands
+  down whenever any time is on screen; a wheel's sentence is re-said from its field whenever it is placed.
+- ⚠️ A guard (`onboarding-wizard`) finds render()'s wizard branch by the FIRST `if (state.screen === "wizard") {` in the
+  build — new code must not use that exact text (`raceFinderRedraw` uses `const inWizard = …`).
+- Tests: `test/race-search.test.ts` (the search, names, every directory row well-formed, the shipped list = the sourced list),
+  `test/race-finder-app.test.ts` (results from the real directory with real pick ids, distance limits, the chosen card, the
+  wiring, save-only-while-matching, the name). Five draftFromForm lifts now carry `raceEventFor`/`raceEventOf`.

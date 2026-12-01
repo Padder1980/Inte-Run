@@ -1,0 +1,2351 @@
+[
+ {
+  "name": "California International Marathon",
+  "dist": "marathon",
+  "date": "2026-12-06",
+  "city": "Sacramento",
+  "region": "CA",
+  "country": "US",
+  "src": "https://www.runcim.org/"
+ },
+ {
+  "name": "Darlington Half Marathon",
+  "dist": "half",
+  "date": "2026-12-06",
+  "city": "Darlington",
+  "region": "North East",
+  "country": "GB",
+  "src": "https://www.runthrough.co.uk/event/darlington-half-marathon-december-2026"
+ },
+ {
+  "name": "Maratón Valencia Trinidad Alfonso Zurich",
+  "dist": "marathon",
+  "date": "2026-12-06",
+  "city": "Valencia",
+  "region": "",
+  "country": "ES",
+  "src": "https://www.valenciaciudaddelrunning.com/maraton/maraton/en/"
+ },
+ {
+  "name": "ADNOC Abu Dhabi Marathon",
+  "dist": "marathon",
+  "date": "2026-12-12",
+  "city": "Abu Dhabi",
+  "region": "",
+  "country": "AE",
+  "src": "https://www.adnocabudhabimarathon.com/"
+ },
+ {
+  "name": "ADNOC Abu Dhabi Marathon 10km",
+  "dist": "10k",
+  "date": "2026-12-12",
+  "city": "Abu Dhabi",
+  "region": "",
+  "country": "AE",
+  "src": "https://www.adnocabudhabimarathon.com/"
+ },
+ {
+  "name": "ADNOC Abu Dhabi Marathon 5km",
+  "dist": "5k",
+  "date": "2026-12-12",
+  "city": "Abu Dhabi",
+  "region": "",
+  "country": "AE",
+  "src": "https://www.adnocabudhabimarathon.com/"
+ },
+ {
+  "name": "Honolulu Marathon",
+  "dist": "marathon",
+  "date": "2026-12-13",
+  "city": "Honolulu",
+  "region": "HI",
+  "country": "US",
+  "src": "https://www.honolulumarathon.org/"
+ },
+ {
+  "name": "Start to Park 10k",
+  "dist": "10k",
+  "date": "2026-12-13",
+  "city": "Honolulu",
+  "region": "HI",
+  "country": "US",
+  "src": "https://www.honolulumarathon.org/"
+ },
+ {
+  "name": "Telford 10K",
+  "dist": "10k",
+  "date": "2026-12-13",
+  "city": "Telford",
+  "region": "West Midlands",
+  "country": "GB",
+  "src": "https://www.eventrac.co.uk/e/telford-10k-2026-9928"
+ },
+ {
+  "name": "Saltwell 10K Road Race",
+  "dist": "10k",
+  "date": "2026-12-19",
+  "city": "Gateshead",
+  "region": "North East",
+  "country": "GB",
+  "src": "https://saltwellharriers.org.uk/"
+ },
+ {
+  "name": "Rothbury Winter 10K",
+  "dist": "10k",
+  "date": "2026-12-27",
+  "city": "Rothbury",
+  "region": "North East",
+  "country": "GB",
+  "src": "https://runnation.co.uk/r/Rothbury-winter10k-2026"
+ },
+ {
+  "name": "HogmanHoway 5K",
+  "dist": "5k",
+  "date": "2026-12-31",
+  "city": "Newcastle",
+  "region": "North East",
+  "country": "GB",
+  "src": "https://eventsofthenorth.com/event/hogmanhoway-5k/"
+ },
+ {
+  "name": "Nationale-Nederlanden San Silvestre Vallecana",
+  "dist": "10k",
+  "date": "2026-12-31",
+  "city": "Madrid",
+  "region": "",
+  "country": "ES",
+  "src": "https://www.sansilvestrevallecana.com/reglamento_popular.php"
+ },
+ {
+  "name": "10K Valencia Ibercaja by Kiprun",
+  "dist": "10k",
+  "date": "2027-01-10",
+  "city": "Valencia",
+  "region": "",
+  "country": "ES",
+  "src": "https://10kvalencia.com/en/reglamento-10k/"
+ },
+ {
+  "name": "We Are Houston 5K",
+  "dist": "5k",
+  "date": "2027-01-16",
+  "city": "Houston",
+  "region": "TX",
+  "country": "US",
+  "src": "https://www.chevronhoustonmarathon.com/registration/"
+ },
+ {
+  "name": "Aramco Houston Half Marathon",
+  "dist": "half",
+  "date": "2027-01-17",
+  "city": "Houston",
+  "region": "TX",
+  "country": "US",
+  "src": "https://www.chevronhoustonmarathon.com/registration/"
+ },
+ {
+  "name": "Brass Monkey Half Marathon",
+  "dist": "half",
+  "date": "2027-01-17",
+  "city": "York",
+  "region": "Yorkshire and the Humber",
+  "country": "GB",
+  "src": "https://www.yorkknavesmireharriers.co.uk/brass-monkey/"
+ },
+ {
+  "name": "Chevron Houston Marathon",
+  "dist": "marathon",
+  "date": "2027-01-17",
+  "city": "Houston",
+  "region": "TX",
+  "country": "US",
+  "src": "https://www.chevronhoustonmarathon.com/registration/"
+ },
+ {
+  "name": "Dubai Marathon",
+  "dist": "marathon",
+  "date": "2027-01-17",
+  "city": "Dubai",
+  "region": "",
+  "country": "AE",
+  "src": "https://www.dubaimarathon.org/"
+ },
+ {
+  "name": "Standard Chartered Hong Kong 10km",
+  "dist": "10k",
+  "date": "2027-01-17",
+  "city": "Hong Kong",
+  "region": "",
+  "country": "HK",
+  "src": "https://www.hkmarathon.com/important-dates/"
+ },
+ {
+  "name": "Standard Chartered Hong Kong Half Marathon",
+  "dist": "half",
+  "date": "2027-01-17",
+  "city": "Hong Kong",
+  "region": "",
+  "country": "HK",
+  "src": "https://www.hkmarathon.com/important-dates/"
+ },
+ {
+  "name": "Standard Chartered Hong Kong Marathon",
+  "dist": "marathon",
+  "date": "2027-01-17",
+  "city": "Hong Kong",
+  "region": "",
+  "country": "HK",
+  "src": "https://www.hkmarathon.com/important-dates/"
+ },
+ {
+  "name": "Tata Mumbai Marathon",
+  "dist": "marathon",
+  "date": "2027-01-17",
+  "city": "Mumbai",
+  "region": "",
+  "country": "IN",
+  "src": "https://tatamumbaimarathon.procam.in/"
+ },
+ {
+  "name": "Newcastle 10K (January)",
+  "dist": "10k",
+  "date": "2027-01-23",
+  "city": "Newcastle",
+  "region": "North East",
+  "country": "GB",
+  "src": "https://www.runthrough.co.uk/event/newcastle-10k-january-2027"
+ },
+ {
+  "name": "Congleton Half Marathon",
+  "dist": "half",
+  "date": "2027-01-24",
+  "city": "Congleton",
+  "region": "North West",
+  "country": "GB",
+  "src": "https://www.runthrough.co.uk/event/congleton-half-marathon-january-2027"
+ },
+ {
+  "name": "Marrakech Half Marathon",
+  "dist": "half",
+  "date": "2027-01-31",
+  "city": "Marrakech",
+  "region": "",
+  "country": "MA",
+  "src": "https://www.marathon-marrakech.com/"
+ },
+ {
+  "name": "Marrakech Marathon",
+  "dist": "marathon",
+  "date": "2027-01-31",
+  "city": "Marrakech",
+  "region": "",
+  "country": "MA",
+  "src": "https://www.marathon-marrakech.com/"
+ },
+ {
+  "name": "Warwick Half Marathon",
+  "dist": "half",
+  "date": "2027-01-31",
+  "city": "Warwick",
+  "region": "West Midlands",
+  "country": "GB",
+  "src": "https://www.runthrough.co.uk/event/warwick-half-marathon-january-2027"
+ },
+ {
+  "name": "Leicester 10K",
+  "dist": "10k",
+  "date": "2027-02-07",
+  "city": "Leicester",
+  "region": "East Midlands",
+  "country": "GB",
+  "src": "https://www.runforall.com/events/10k/leicester-10k/"
+ },
+ {
+  "name": "Watford 10K",
+  "dist": "10k",
+  "date": "2027-02-07",
+  "city": "Watford",
+  "region": "East of England",
+  "country": "GB",
+  "src": "https://www.atwevents.co.uk/e/atw-watford-half-marathon-and-10k-8841"
+ },
+ {
+  "name": "Watford Half Marathon",
+  "dist": "half",
+  "date": "2027-02-07",
+  "city": "Watford",
+  "region": "East of England",
+  "country": "GB",
+  "src": "https://www.atwevents.co.uk/e/atw-watford-half-marathon-and-10k-8841"
+ },
+ {
+  "name": "Hyundai Mitja Marató Barcelona by Brooks",
+  "dist": "half",
+  "date": "2027-02-14",
+  "city": "Barcelona",
+  "region": "",
+  "country": "ES",
+  "src": "https://mitjamarato.barcelona/"
+ },
+ {
+  "name": "Bedford Half Marathon",
+  "dist": "half",
+  "date": "2027-02-21",
+  "city": "Bedford",
+  "region": "East of England",
+  "country": "GB",
+  "src": "https://atwevents.co.uk/e/atw-bedford-half-marathon-and-10k-8923"
+ },
+ {
+  "name": "London Winter Run",
+  "dist": "10k",
+  "date": "2027-02-21",
+  "city": "London",
+  "region": "London",
+  "country": "GB",
+  "src": "https://www.cancerresearchuk.org/get-involved/find-an-event/cancer-research-uk-winter-run"
+ },
+ {
+  "name": "Zurich Maratón de Sevilla",
+  "dist": "marathon",
+  "date": "2027-02-21",
+  "city": "Seville",
+  "region": "",
+  "country": "ES",
+  "src": "https://www.zurichmaratonsevilla.es/en/"
+ },
+ {
+  "name": "Bradford 10K",
+  "dist": "10k",
+  "date": "2027-02-28",
+  "city": "Bradford",
+  "region": "Yorkshire and the Humber",
+  "country": "GB",
+  "src": "https://www.runforall.com/events/10k/bradford-10k/"
+ },
+ {
+  "name": "Brighton Half Marathon",
+  "dist": "half",
+  "date": "2027-02-28",
+  "city": "Brighton",
+  "region": "South East",
+  "country": "GB",
+  "src": "https://brightonhalfmarathon.com/"
+ },
+ {
+  "name": "LifeStar Malta Marathon",
+  "dist": "marathon",
+  "date": "2027-02-28",
+  "city": "Malta",
+  "region": "",
+  "country": "MT",
+  "src": "https://maltamarathon.com/malta-marathon/"
+ },
+ {
+  "name": "Malta Half Marathon",
+  "dist": "half",
+  "date": "2027-02-28",
+  "city": "Malta",
+  "region": "",
+  "country": "MT",
+  "src": "https://maltamarathon.com/malta-marathon/"
+ },
+ {
+  "name": "Osaka Marathon",
+  "dist": "marathon",
+  "date": "2027-02-28",
+  "city": "Osaka",
+  "region": "",
+  "country": "JP",
+  "src": "https://www.osaka-marathon.com/"
+ },
+ {
+  "name": "Tunbridge Wells Half Marathon",
+  "dist": "half",
+  "date": "2027-02-28",
+  "city": "Tunbridge Wells",
+  "region": "South East",
+  "country": "GB",
+  "src": "https://www.eventrac.co.uk/e/the-hendy-tunbridge-wells-half-marathon-9201"
+ },
+ {
+  "name": "ASICS Los Angeles Marathon",
+  "dist": "marathon",
+  "date": "2027-03-07",
+  "city": "Los Angeles",
+  "region": "CA",
+  "country": "US",
+  "src": "https://www.mccourtfoundation.org/event/los-angeles-marathon/"
+ },
+ {
+  "name": "EDP Meia Maratona de Lisboa",
+  "dist": "half",
+  "date": "2027-03-07",
+  "city": "Lisbon",
+  "region": "",
+  "country": "PT",
+  "src": "https://www.maratonaclubedeportugal.com/"
+ },
+ {
+  "name": "Middlesbrough Half Marathon",
+  "dist": "half",
+  "date": "2027-03-07",
+  "city": "Middlesbrough",
+  "region": "North East",
+  "country": "GB",
+  "src": "https://www.runthrough.co.uk/event/middlesbrough-half-marathon-presented-by-science-in-sport-march-2027"
+ },
+ {
+  "name": "Tokyo Marathon",
+  "dist": "marathon",
+  "date": "2027-03-07",
+  "city": "Tokyo",
+  "region": "",
+  "country": "JP",
+  "src": "https://www.marathon.tokyo/en/"
+ },
+ {
+  "name": "Trafford 10K",
+  "dist": "10k",
+  "date": "2027-03-07",
+  "city": "Partington",
+  "region": "North West",
+  "country": "GB",
+  "src": "https://www.runnorthwest.co.uk/pages/trafford-10k-2027"
+ },
+ {
+  "name": "Vodafone 10k",
+  "dist": "10k",
+  "date": "2027-03-07",
+  "city": "Lisbon",
+  "region": "",
+  "country": "PT",
+  "src": "https://www.maratonaclubedeportugal.com/"
+ },
+ {
+  "name": "Bath Half",
+  "dist": "half",
+  "date": "2027-03-14",
+  "city": "Bath",
+  "region": "South West",
+  "country": "GB",
+  "src": "https://www.londonmarathonevents.co.uk/bath-half"
+ },
+ {
+  "name": "Cambridge Half Marathon",
+  "dist": "half",
+  "date": "2027-03-14",
+  "city": "Cambridge",
+  "region": "East of England",
+  "country": "GB",
+  "src": "https://cambridgehalfmarathon.com/"
+ },
+ {
+  "name": "Chester 10K",
+  "dist": "10k",
+  "date": "2027-03-14",
+  "city": "Chester",
+  "region": "North West",
+  "country": "GB",
+  "src": "https://www.runthrough.co.uk/event/chester-10k-march-2027"
+ },
+ {
+  "name": "Colchester Half Marathon",
+  "dist": "half",
+  "date": "2027-03-14",
+  "city": "Colchester",
+  "region": "East of England",
+  "country": "GB",
+  "src": "https://www.eventrac.co.uk/e/colchester-half-marathon-9598"
+ },
+ {
+  "name": "Fleet Half Marathon",
+  "dist": "half",
+  "date": "2027-03-14",
+  "city": "Fleet",
+  "region": "South East",
+  "country": "GB",
+  "src": "https://fleethalfmarathon.com/"
+ },
+ {
+  "name": "Hampton Court Palace Half Marathon",
+  "dist": "half",
+  "date": "2027-03-14",
+  "city": "East Molesey",
+  "region": "South East",
+  "country": "GB",
+  "src": "https://www.runthrough.co.uk/event/hampton-court-palace-half-marathon-march-2027"
+ },
+ {
+  "name": "Inverness Half Marathon",
+  "dist": "half",
+  "date": "2027-03-14",
+  "city": "Inverness",
+  "region": "Scotland",
+  "country": "GB",
+  "src": "https://caledoniangroupevents.co.uk/inverness-half-marathon"
+ },
+ {
+  "name": "Liverpool 10K",
+  "dist": "10k",
+  "date": "2027-03-14",
+  "city": "Liverpool",
+  "region": "North West",
+  "country": "GB",
+  "src": "https://www.btrliverpool.com/events/liverpool-10k/"
+ },
+ {
+  "name": "Liverpool Half Marathon",
+  "dist": "half",
+  "date": "2027-03-14",
+  "city": "Liverpool",
+  "region": "North West",
+  "country": "GB",
+  "src": "https://www.btrliverpool.com/events/liverpool-half-marathon/"
+ },
+ {
+  "name": "Paddock Wood Half Marathon",
+  "dist": "half",
+  "date": "2027-03-14",
+  "city": "Paddock Wood",
+  "region": "South East",
+  "country": "GB",
+  "src": "https://www.paddockwoodhalfmarathon.co.uk/"
+ },
+ {
+  "name": "Run Rome The Marathon",
+  "dist": "marathon",
+  "date": "2027-03-14",
+  "city": "Rome",
+  "region": "",
+  "country": "IT",
+  "src": "https://www.runromethemarathon.com/en/"
+ },
+ {
+  "name": "Zurich Marató de Barcelona",
+  "dist": "marathon",
+  "date": "2027-03-14",
+  "city": "Barcelona",
+  "region": "",
+  "country": "ES",
+  "src": "https://www.zurichmaratobarcelona.es/en/"
+ },
+ {
+  "name": "Bournemouth Bay Run 10K",
+  "dist": "10k",
+  "date": "2027-03-21",
+  "city": "Bournemouth",
+  "region": "South West",
+  "country": "GB",
+  "src": "https://www.bournemouthbayrun.co.uk/"
+ },
+ {
+  "name": "Bournemouth Bay Run Half Marathon",
+  "dist": "half",
+  "date": "2027-03-21",
+  "city": "Bournemouth",
+  "region": "South West",
+  "country": "GB",
+  "src": "https://www.bournemouthbayrun.co.uk/"
+ },
+ {
+  "name": "Gloucester Half Marathon",
+  "dist": "half",
+  "date": "2027-03-21",
+  "city": "Gloucester",
+  "region": "South West",
+  "country": "GB",
+  "src": "https://www.runthrough.co.uk/event/gloucester-half-marathon-10k-presented-by-trek-march-2027"
+ },
+ {
+  "name": "Hastings Half Marathon",
+  "dist": "half",
+  "date": "2027-03-21",
+  "city": "Hastings",
+  "region": "South East",
+  "country": "GB",
+  "src": "https://www.hastings-half.co.uk/"
+ },
+ {
+  "name": "Llandudno Half Marathon",
+  "dist": "half",
+  "date": "2027-03-21",
+  "city": "Llandudno",
+  "region": "Wales",
+  "country": "GB",
+  "src": "https://www.runwales.com/e/llandudno-half-marathon-and-10-mile-9601"
+ },
+ {
+  "name": "Reading Half Marathon",
+  "dist": "half",
+  "date": "2027-03-21",
+  "city": "Reading",
+  "region": "South East",
+  "country": "GB",
+  "src": "https://www.readinghalfmarathon.com/"
+ },
+ {
+  "name": "Run Northumberland Morpeth 10K",
+  "dist": "10k",
+  "date": "2027-03-21",
+  "city": "Morpeth",
+  "region": "North East",
+  "country": "GB",
+  "src": "https://runnation.co.uk/r/morpeth-10k-2027"
+ },
+ {
+  "name": "Run Northumberland Morpeth Half Marathon",
+  "dist": "half",
+  "date": "2027-03-21",
+  "city": "Morpeth",
+  "region": "North East",
+  "country": "GB",
+  "src": "https://runnation.co.uk/r/morpeth-half-2027"
+ },
+ {
+  "name": "Surrey Half Marathon",
+  "dist": "half",
+  "date": "2027-03-21",
+  "city": "Woking",
+  "region": "South East",
+  "country": "GB",
+  "src": "https://www.runthrough.co.uk/event/surrey-half-marathon-march-2027"
+ },
+ {
+  "name": "Swansea Half Marathon",
+  "dist": "half",
+  "date": "2027-03-21",
+  "city": "Swansea",
+  "region": "Wales",
+  "country": "GB",
+  "src": "https://www.swanseahalfmarathon.co.uk/"
+ },
+ {
+  "name": "United Airlines NYC Half",
+  "dist": "half",
+  "date": "2027-03-21",
+  "city": "New York",
+  "region": "NY",
+  "country": "US",
+  "src": "https://www.nyrr.org/races-and-events/2027/2027-united-airlines-nyc-half"
+ },
+ {
+  "name": "Wilmslow 10K",
+  "dist": "10k",
+  "date": "2027-03-21",
+  "city": "Wilmslow",
+  "region": "North West",
+  "country": "GB",
+  "src": "https://wilmslowrunningfestival.org.uk/"
+ },
+ {
+  "name": "Wilmslow Half Marathon",
+  "dist": "half",
+  "date": "2027-03-21",
+  "city": "Wilmslow",
+  "region": "North West",
+  "country": "GB",
+  "src": "https://wilmslowrunningfestival.org.uk/half-marathon"
+ },
+ {
+  "name": "Generali Prague Half Marathon",
+  "dist": "half",
+  "date": "2027-04-03",
+  "city": "Prague",
+  "region": "",
+  "country": "CZ",
+  "src": "https://www.runczech.com/en/events/generali-prague-half-marathon-2027/"
+ },
+ {
+  "name": "Totalsports Two Oceans Half Marathon",
+  "dist": "half",
+  "date": "2027-04-03",
+  "city": "Cape Town",
+  "region": "",
+  "country": "ZA",
+  "src": "https://www.twooceansmarathon.org.za/half-marathon/"
+ },
+ {
+  "name": "Brighton & Hove 10K",
+  "dist": "10k",
+  "date": "2027-04-04",
+  "city": "Brighton",
+  "region": "South East",
+  "country": "GB",
+  "src": "https://www.londonmarathonevents.co.uk/brighton-marathon-weekend/brighton-hove-10k"
+ },
+ {
+  "name": "Brighton Marathon",
+  "dist": "marathon",
+  "date": "2027-04-04",
+  "city": "Brighton",
+  "region": "South East",
+  "country": "GB",
+  "src": "https://www.londonmarathonevents.co.uk/brighton-marathon-weekend/brighton-marathon"
+ },
+ {
+  "name": "City of Lincoln 10K",
+  "dist": "10k",
+  "date": "2027-04-04",
+  "city": "Lincoln",
+  "region": "East Midlands",
+  "country": "GB",
+  "src": "https://www.runforall.com/events/10k/city-of-lincoln-10k/"
+ },
+ {
+  "name": "Generali Berlin Half Marathon",
+  "dist": "half",
+  "date": "2027-04-04",
+  "city": "Berlin",
+  "region": "",
+  "country": "DE",
+  "src": "https://www.generali-berliner-halbmarathon.de/en/"
+ },
+ {
+  "name": "London Landmarks Half Marathon",
+  "dist": "half",
+  "date": "2027-04-04",
+  "city": "London",
+  "region": "London",
+  "country": "GB",
+  "src": "https://www.llhm.co.uk/"
+ },
+ {
+  "name": "Moray Marathon",
+  "dist": "marathon",
+  "date": "2027-04-04",
+  "city": "Elgin",
+  "region": "Scotland",
+  "country": "GB",
+  "src": "https://www.entrycentral.com/moraymarathon"
+ },
+ {
+  "name": "Norwich Half Marathon",
+  "dist": "half",
+  "date": "2027-04-04",
+  "city": "Norwich",
+  "region": "East of England",
+  "country": "GB",
+  "src": "https://www.norwichhalfmarathon.co.uk/"
+ },
+ {
+  "name": "Sheffield Half Marathon",
+  "dist": "half",
+  "date": "2027-04-04",
+  "city": "Sheffield",
+  "region": "Yorkshire and the Humber",
+  "country": "GB",
+  "src": "https://www.runforall.com/events/half-marathon/sheffield-half-marathon/"
+ },
+ {
+  "name": "Wizz Air Milano Marathon",
+  "dist": "marathon",
+  "date": "2027-04-04",
+  "city": "Milan",
+  "region": "",
+  "country": "IT",
+  "src": "https://www.milanomarathon.it/en/"
+ },
+ {
+  "name": "Boston Marathon (UK)",
+  "dist": "marathon",
+  "date": "2027-04-11",
+  "city": "Boston",
+  "region": "East Midlands",
+  "country": "GB",
+  "src": "https://www.bostonmarathon.co.uk/"
+ },
+ {
+  "name": "Coventry 10K",
+  "dist": "10k",
+  "date": "2027-04-11",
+  "city": "Coventry",
+  "region": "West Midlands",
+  "country": "GB",
+  "src": "https://www.runforall.com/events/10k/coventry-10k/"
+ },
+ {
+  "name": "Coventry Half Marathon",
+  "dist": "half",
+  "date": "2027-04-11",
+  "city": "Coventry",
+  "region": "West Midlands",
+  "country": "GB",
+  "src": "https://www.runforall.com/events/half-marathon/coventry-half-marathon/"
+ },
+ {
+  "name": "Mersey Tunnel 10K",
+  "dist": "10k",
+  "date": "2027-04-11",
+  "city": "Liverpool",
+  "region": "North West",
+  "country": "GB",
+  "src": "https://www.btrliverpool.com/events/mersey-tunnel-10k/"
+ },
+ {
+  "name": "NN Marathon Rotterdam",
+  "dist": "marathon",
+  "date": "2027-04-11",
+  "city": "Rotterdam",
+  "region": "",
+  "country": "NL",
+  "src": "https://www.nnmarathonrotterdam.nl/en/"
+ },
+ {
+  "name": "Revive Active Great Ireland Run",
+  "dist": "10k",
+  "date": "2027-04-11",
+  "city": "Dublin",
+  "region": "",
+  "country": "IE",
+  "src": "https://www.greatirelandrun.ie/"
+ },
+ {
+  "name": "Southampton 10K",
+  "dist": "10k",
+  "date": "2027-04-11",
+  "city": "Southampton",
+  "region": "South East",
+  "country": "GB",
+  "src": "https://www.southamptonmarathon.co.uk/"
+ },
+ {
+  "name": "Southampton Half Marathon",
+  "dist": "half",
+  "date": "2027-04-11",
+  "city": "Southampton",
+  "region": "South East",
+  "country": "GB",
+  "src": "https://www.southamptonmarathon.co.uk/"
+ },
+ {
+  "name": "Southampton Marathon",
+  "dist": "marathon",
+  "date": "2027-04-11",
+  "city": "Southampton",
+  "region": "South East",
+  "country": "GB",
+  "src": "https://www.southamptonmarathon.co.uk/abp-southampton-marathon-festival"
+ },
+ {
+  "name": "Kent Spring Marathon",
+  "dist": "marathon",
+  "date": "2027-04-18",
+  "city": "Ashford",
+  "region": "South East",
+  "country": "GB",
+  "src": "https://www.nice-work.org.uk/e/kent-spring-marathon-and-half-marathon-9124"
+ },
+ {
+  "name": "Manchester Marathon",
+  "dist": "marathon",
+  "date": "2027-04-18",
+  "city": "Manchester",
+  "region": "North West",
+  "country": "GB",
+  "src": "https://www.manchestermarathon.co.uk/"
+ },
+ {
+  "name": "Newport 10K",
+  "dist": "10k",
+  "date": "2027-04-18",
+  "city": "Newport",
+  "region": "Wales",
+  "country": "GB",
+  "src": "https://newportwalesmarathon.co.uk/"
+ },
+ {
+  "name": "Newport Half Marathon",
+  "dist": "half",
+  "date": "2027-04-18",
+  "city": "Newport",
+  "region": "Wales",
+  "country": "GB",
+  "src": "https://newportwalesmarathon.co.uk/"
+ },
+ {
+  "name": "Newport Marathon",
+  "dist": "marathon",
+  "date": "2027-04-18",
+  "city": "Newport",
+  "region": "Wales",
+  "country": "GB",
+  "src": "https://newportwalesmarathon.co.uk/"
+ },
+ {
+  "name": "Tchibo Coffee Run 10K",
+  "dist": "10k",
+  "date": "2027-04-18",
+  "city": "Vienna",
+  "region": "",
+  "country": "AT",
+  "src": "https://www.vienna-marathon.com/"
+ },
+ {
+  "name": "Vienna City Marathon",
+  "dist": "marathon",
+  "date": "2027-04-18",
+  "city": "Vienna",
+  "region": "",
+  "country": "AT",
+  "src": "https://www.vienna-marathon.com/"
+ },
+ {
+  "name": "Wiener Städtische Halbmarathon",
+  "dist": "half",
+  "date": "2027-04-18",
+  "city": "Vienna",
+  "region": "",
+  "country": "AT",
+  "src": "https://www.vienna-marathon.com/"
+ },
+ {
+  "name": "Boston Marathon",
+  "dist": "marathon",
+  "date": "2027-04-19",
+  "city": "Boston",
+  "region": "MA",
+  "country": "US",
+  "src": "https://www.baa.org/races/boston-marathon"
+ },
+ {
+  "name": "Quayside 5K (April)",
+  "dist": "5k",
+  "date": "2027-04-21",
+  "city": "Gateshead",
+  "region": "North East",
+  "country": "GB",
+  "src": "https://www.runthrough.co.uk/event/quayside-5k-junior-races-april-2027"
+ },
+ {
+  "name": "London Marathon (Saturday)",
+  "dist": "marathon",
+  "date": "2027-04-24",
+  "city": "London",
+  "region": "London",
+  "country": "GB",
+  "src": "https://www.londonmarathonevents.co.uk/london-marathon"
+ },
+ {
+  "name": "Haspa Marathon Hamburg",
+  "dist": "marathon",
+  "date": "2027-04-25",
+  "city": "Hamburg",
+  "region": "",
+  "country": "DE",
+  "src": "https://haspa-marathon-hamburg.de/en/"
+ },
+ {
+  "name": "London Marathon (Sunday)",
+  "dist": "marathon",
+  "date": "2027-04-25",
+  "city": "London",
+  "region": "London",
+  "country": "GB",
+  "src": "https://www.londonmarathonevents.co.uk/london-marathon"
+ },
+ {
+  "name": "Shakespeare Half Marathon",
+  "dist": "half",
+  "date": "2027-04-25",
+  "city": "Stratford-upon-Avon",
+  "region": "West Midlands",
+  "country": "GB",
+  "src": "https://www.runthrough.co.uk/event/shakespeare-marathon-half-marathon-april-2027"
+ },
+ {
+  "name": "Shakespeare Marathon",
+  "dist": "marathon",
+  "date": "2027-04-25",
+  "city": "Stratford-upon-Avon",
+  "region": "West Midlands",
+  "country": "GB",
+  "src": "https://www.runthrough.co.uk/event/shakespeare-marathon-half-marathon-april-2027"
+ },
+ {
+  "name": "Zurich Rock 'n' Roll Running Series Madrid Half Marathon",
+  "dist": "half",
+  "date": "2027-04-25",
+  "city": "Madrid",
+  "region": "",
+  "country": "ES",
+  "src": "https://rocknrollmadridrun.com/official-rules/?lang=en"
+ },
+ {
+  "name": "Zurich Rock 'n' Roll Running Series Madrid Marathon",
+  "dist": "marathon",
+  "date": "2027-04-25",
+  "city": "Madrid",
+  "region": "",
+  "country": "ES",
+  "src": "https://rocknrollmadridrun.com/official-rules/?lang=en"
+ },
+ {
+  "name": "Belfast City Marathon",
+  "dist": "marathon",
+  "date": "2027-05-02",
+  "city": "Belfast",
+  "region": "Northern Ireland",
+  "country": "GB",
+  "src": "https://belfastcitymarathon.com/"
+ },
+ {
+  "name": "GEAR 10K",
+  "dist": "10k",
+  "date": "2027-05-02",
+  "city": "King's Lynn",
+  "region": "East of England",
+  "country": "GB",
+  "src": "https://www.runforall.com/events/10k/gear-10k/"
+ },
+ {
+  "name": "Great Birmingham Run 10K",
+  "dist": "10k",
+  "date": "2027-05-02",
+  "city": "Birmingham",
+  "region": "West Midlands",
+  "country": "GB",
+  "src": "https://www.greatrun.org/events/great-birmingham-run/"
+ },
+ {
+  "name": "Great Birmingham Run Half Marathon",
+  "dist": "half",
+  "date": "2027-05-02",
+  "city": "Birmingham",
+  "region": "West Midlands",
+  "country": "GB",
+  "src": "https://www.greatrun.org/events/great-birmingham-run/"
+ },
+ {
+  "name": "MK Rocket 5K",
+  "dist": "5k",
+  "date": "2027-05-02",
+  "city": "Milton Keynes",
+  "region": "South East",
+  "country": "GB",
+  "src": "https://mkmarathon.com/"
+ },
+ {
+  "name": "Newcastle-Gateshead 10K",
+  "dist": "10k",
+  "date": "2027-05-02",
+  "city": "Gateshead",
+  "region": "North East",
+  "country": "GB",
+  "src": "https://www.runthrough.co.uk/event/newcastle-gateshead-marathon-half-marathon-10k-may-2027"
+ },
+ {
+  "name": "Newcastle-Gateshead Half Marathon",
+  "dist": "half",
+  "date": "2027-05-02",
+  "city": "Gateshead",
+  "region": "North East",
+  "country": "GB",
+  "src": "https://www.runthrough.co.uk/event/newcastle-gateshead-marathon-half-marathon-10k-may-2027"
+ },
+ {
+  "name": "Newcastle-Gateshead Marathon",
+  "dist": "marathon",
+  "date": "2027-05-02",
+  "city": "Gateshead",
+  "region": "North East",
+  "country": "GB",
+  "src": "https://www.runthrough.co.uk/event/newcastle-gateshead-marathon-half-marathon-10k-may-2027"
+ },
+ {
+  "name": "Vodafone Prague Marathon",
+  "dist": "marathon",
+  "date": "2027-05-02",
+  "city": "Prague",
+  "region": "",
+  "country": "CZ",
+  "src": "https://www.runczech.com/en/events/vodafone-prague-marathon-2027/"
+ },
+ {
+  "name": "MK Half Marathon",
+  "dist": "half",
+  "date": "2027-05-03",
+  "city": "Milton Keynes",
+  "region": "South East",
+  "country": "GB",
+  "src": "https://mkmarathon.com/"
+ },
+ {
+  "name": "MK Marathon",
+  "dist": "marathon",
+  "date": "2027-05-03",
+  "city": "Milton Keynes",
+  "region": "South East",
+  "country": "GB",
+  "src": "https://mkmarathon.com/"
+ },
+ {
+  "name": "Sunderland City 5K",
+  "dist": "5k",
+  "date": "2027-05-08",
+  "city": "Sunderland",
+  "region": "North East",
+  "country": "GB",
+  "src": "https://eventsofthenorth.com/event/run-sunderland/"
+ },
+ {
+  "name": "Copenhagen Marathon",
+  "dist": "marathon",
+  "date": "2027-05-09",
+  "city": "Copenhagen",
+  "region": "",
+  "country": "DK",
+  "src": "https://www.copenhagenmarathon.dk/en/"
+ },
+ {
+  "name": "Great Bristol Run 10K",
+  "dist": "10k",
+  "date": "2027-05-09",
+  "city": "Bristol",
+  "region": "South West",
+  "country": "GB",
+  "src": "https://www.greatrun.org/events/great-bristol-run/"
+ },
+ {
+  "name": "Great Bristol Run Half Marathon",
+  "dist": "half",
+  "date": "2027-05-09",
+  "city": "Bristol",
+  "region": "South West",
+  "country": "GB",
+  "src": "https://www.greatrun.org/events/great-bristol-run/"
+ },
+ {
+  "name": "Halstead & Essex Marathon",
+  "dist": "marathon",
+  "date": "2027-05-09",
+  "city": "Halstead",
+  "region": "East of England",
+  "country": "GB",
+  "src": "https://halsteadroadrunners.eventrac.co.uk/e/halstead-and-essex-marathon-12398"
+ },
+ {
+  "name": "Leeds Half Marathon",
+  "dist": "half",
+  "date": "2027-05-09",
+  "city": "Leeds",
+  "region": "Yorkshire and the Humber",
+  "country": "GB",
+  "src": "https://www.runforall.com/events/half-marathon/leeds-half-marathon/"
+ },
+ {
+  "name": "Rob Burrow Leeds Marathon",
+  "dist": "marathon",
+  "date": "2027-05-09",
+  "city": "Leeds",
+  "region": "Yorkshire and the Humber",
+  "country": "GB",
+  "src": "https://www.runforall.com/events/marathon/leeds-marathon/"
+ },
+ {
+  "name": "Sunderland City 10K",
+  "dist": "10k",
+  "date": "2027-05-09",
+  "city": "Sunderland",
+  "region": "North East",
+  "country": "GB",
+  "src": "https://eventsofthenorth.com/event/run-sunderland/"
+ },
+ {
+  "name": "Sunderland City Half Marathon",
+  "dist": "half",
+  "date": "2027-05-09",
+  "city": "Sunderland",
+  "region": "North East",
+  "country": "GB",
+  "src": "https://eventsofthenorth.com/event/run-sunderland/"
+ },
+ {
+  "name": "Hackney 10K",
+  "dist": "10k",
+  "date": "2027-05-14",
+  "city": "London",
+  "region": "London",
+  "country": "GB",
+  "src": "https://www.hackneymoves.com/"
+ },
+ {
+  "name": "Barry Island 10K",
+  "dist": "10k",
+  "date": "2027-05-16",
+  "city": "Barry",
+  "region": "Wales",
+  "country": "GB",
+  "src": "https://barryisland10k.co.uk/"
+ },
+ {
+  "name": "Chester Half Marathon",
+  "dist": "half",
+  "date": "2027-05-16",
+  "city": "Chester",
+  "region": "North West",
+  "country": "GB",
+  "src": "https://www.runthrough.co.uk/event/chester-half-marathon-may-2027"
+ },
+ {
+  "name": "Hackney Half",
+  "dist": "half",
+  "date": "2027-05-16",
+  "city": "London",
+  "region": "London",
+  "country": "GB",
+  "src": "https://www.hackneymoves.com/"
+ },
+ {
+  "name": "Plymouth 10K",
+  "dist": "10k",
+  "date": "2027-05-16",
+  "city": "Plymouth",
+  "region": "South West",
+  "country": "GB",
+  "src": "https://runplymouth.co.uk/plymouth-10k/"
+ },
+ {
+  "name": "Plymouth Half Marathon",
+  "dist": "half",
+  "date": "2027-05-16",
+  "city": "Plymouth",
+  "region": "South West",
+  "country": "GB",
+  "src": "https://runplymouth.co.uk/plymouth-half/"
+ },
+ {
+  "name": "Rimi Riga Half Marathon",
+  "dist": "half",
+  "date": "2027-05-16",
+  "city": "Riga",
+  "region": "",
+  "country": "LV",
+  "src": "https://www.rimirigamarathon.com/en/"
+ },
+ {
+  "name": "Rimi Riga Marathon",
+  "dist": "marathon",
+  "date": "2027-05-16",
+  "city": "Riga",
+  "region": "",
+  "country": "LV",
+  "src": "https://www.rimirigamarathon.com/en/"
+ },
+ {
+  "name": "Rimi Riga Marathon 10 km",
+  "dist": "10k",
+  "date": "2027-05-16",
+  "city": "Riga",
+  "region": "",
+  "country": "LV",
+  "src": "https://www.rimirigamarathon.com/en/"
+ },
+ {
+  "name": "Stirling Half Marathon",
+  "dist": "half",
+  "date": "2027-05-16",
+  "city": "Stirling",
+  "region": "Scotland",
+  "country": "GB",
+  "src": "https://www.londonmarathonevents.co.uk/london-marathon-events/introducing-stirling-half-marathon"
+ },
+ {
+  "name": "Great Manchester Run 10K",
+  "dist": "10k",
+  "date": "2027-05-23",
+  "city": "Manchester",
+  "region": "North West",
+  "country": "GB",
+  "src": "https://www.greatrun.org/events/great-manchester-run/"
+ },
+ {
+  "name": "Great Manchester Run Half Marathon",
+  "dist": "half",
+  "date": "2027-05-23",
+  "city": "Manchester",
+  "region": "North West",
+  "country": "GB",
+  "src": "https://www.greatrun.org/events/great-manchester-run/"
+ },
+ {
+  "name": "Hartlepool Half Marathon",
+  "dist": "half",
+  "date": "2027-05-23",
+  "city": "Hartlepool",
+  "region": "North East",
+  "country": "GB",
+  "src": "https://www.wilddeerevents.co.uk/e/hartlepool-half-marathon-14522"
+ },
+ {
+  "name": "Llanelli 10K",
+  "dist": "10k",
+  "date": "2027-05-23",
+  "city": "Llanelli",
+  "region": "Wales",
+  "country": "GB",
+  "src": "https://www.llanellihalf.co.uk/"
+ },
+ {
+  "name": "Llanelli Half Marathon",
+  "dist": "half",
+  "date": "2027-05-23",
+  "city": "Llanelli",
+  "region": "Wales",
+  "country": "GB",
+  "src": "https://www.llanellihalf.co.uk/"
+ },
+ {
+  "name": "Nottingham 10K",
+  "dist": "10k",
+  "date": "2027-05-23",
+  "city": "Nottingham",
+  "region": "East Midlands",
+  "country": "GB",
+  "src": "https://www.runforall.com/events/10k/nottingham-10k/"
+ },
+ {
+  "name": "Sanlam Cape Town Marathon",
+  "dist": "marathon",
+  "date": "2027-05-23",
+  "city": "Cape Town",
+  "region": "",
+  "country": "ZA",
+  "src": "https://capetownmarathon.com/FAQ/"
+ },
+ {
+  "name": "Edinburgh Marathon Festival 10K",
+  "dist": "10k",
+  "date": "2027-05-29",
+  "city": "Edinburgh",
+  "region": "Scotland",
+  "country": "GB",
+  "src": "https://www.edinburghmarathon.com/"
+ },
+ {
+  "name": "Edinburgh Marathon Festival 5K",
+  "dist": "5k",
+  "date": "2027-05-29",
+  "city": "Edinburgh",
+  "region": "Scotland",
+  "country": "GB",
+  "src": "https://www.edinburghmarathon.com/"
+ },
+ {
+  "name": "adidas Stockholm Marathon",
+  "dist": "marathon",
+  "date": "2027-05-29",
+  "city": "Stockholm",
+  "region": "",
+  "country": "SE",
+  "src": "https://www.stockholmmarathon.se/en/"
+ },
+ {
+  "name": "Edinburgh Half Marathon",
+  "dist": "half",
+  "date": "2027-05-30",
+  "city": "Edinburgh",
+  "region": "Scotland",
+  "country": "GB",
+  "src": "https://www.edinburghmarathon.com/"
+ },
+ {
+  "name": "Edinburgh Marathon",
+  "dist": "marathon",
+  "date": "2027-05-30",
+  "city": "Edinburgh",
+  "region": "Scotland",
+  "country": "GB",
+  "src": "https://www.edinburghmarathon.com/"
+ },
+ {
+  "name": "Analog Devices Cork City Marathon",
+  "dist": "marathon",
+  "date": "2027-06-06",
+  "city": "Cork",
+  "region": "",
+  "country": "IE",
+  "src": "https://eventmaster.ie/custom/event/Cork-City-Marathon-2027"
+ },
+ {
+  "name": "Cork City 10K",
+  "dist": "10k",
+  "date": "2027-06-06",
+  "city": "Cork",
+  "region": "",
+  "country": "IE",
+  "src": "https://eventmaster.ie/custom/event/Cork-City-Marathon-2027"
+ },
+ {
+  "name": "Cork City Half Marathon",
+  "dist": "half",
+  "date": "2027-06-06",
+  "city": "Cork",
+  "region": "",
+  "country": "IE",
+  "src": "https://eventmaster.ie/custom/event/Cork-City-Marathon-2027"
+ },
+ {
+  "name": "Solway Half Marathon",
+  "dist": "half",
+  "date": "2027-06-06",
+  "city": "Anthorn",
+  "region": "North West",
+  "country": "GB",
+  "src": "https://runnation.co.uk/r/solway-half-2027"
+ },
+ {
+  "name": "Solway Marathon",
+  "dist": "marathon",
+  "date": "2027-06-06",
+  "city": "Anthorn",
+  "region": "North West",
+  "country": "GB",
+  "src": "https://runnation.co.uk/r/Solway-marathon-2027"
+ },
+ {
+  "name": "Isle of Skye Half Marathon",
+  "dist": "half",
+  "date": "2027-06-12",
+  "city": "Portree",
+  "region": "Scotland",
+  "country": "GB",
+  "src": "https://register.enthuse.com/ps/event/TheIsleofSkyeHalfMarathon10KandFunRun2027"
+ },
+ {
+  "name": "Leeds 10K",
+  "dist": "10k",
+  "date": "2027-06-13",
+  "city": "Leeds",
+  "region": "Yorkshire and the Humber",
+  "country": "GB",
+  "src": "https://www.runforall.com/events/10k/leeds-10k/"
+ },
+ {
+  "name": "Ramathon",
+  "dist": "half",
+  "date": "2027-06-13",
+  "city": "Derby",
+  "region": "East Midlands",
+  "country": "GB",
+  "src": "https://www.runforall.com/events/half-marathon/ramathon/"
+ },
+ {
+  "name": "Windermere Marathon",
+  "dist": "marathon",
+  "date": "2027-06-13",
+  "city": "Windermere",
+  "region": "North West",
+  "country": "GB",
+  "src": "https://www.windermeremarathon.co.uk/"
+ },
+ {
+  "name": "Bamburgh 10K",
+  "dist": "10k",
+  "date": "2027-06-20",
+  "city": "Bamburgh",
+  "region": "North East",
+  "country": "GB",
+  "src": "https://runnation.co.uk/r/bamburgh-10k-2027"
+ },
+ {
+  "name": "Belfast City Women's 10K",
+  "dist": "10k",
+  "date": "2027-06-20",
+  "city": "Belfast",
+  "region": "Northern Ireland",
+  "country": "GB",
+  "src": "https://belfastcitymarathon.com/"
+ },
+ {
+  "name": "Men's 10K Glasgow",
+  "dist": "10k",
+  "date": "2027-06-20",
+  "city": "Glasgow",
+  "region": "Scotland",
+  "country": "GB",
+  "src": "https://www.mens10k.com/glasgow/"
+ },
+ {
+  "name": "Women's 10K Glasgow",
+  "dist": "10k",
+  "date": "2027-06-20",
+  "city": "Glasgow",
+  "region": "Scotland",
+  "country": "GB",
+  "src": "https://www.womens10k.co.uk/"
+ },
+ {
+  "name": "Morpeth 10K",
+  "dist": "10k",
+  "date": "2027-06-27",
+  "city": "Morpeth",
+  "region": "North East",
+  "country": "GB",
+  "src": "https://www.runthrough.co.uk/event/morpeth10k-june-2027"
+ },
+ {
+  "name": "Porthcawl 10K",
+  "dist": "10k",
+  "date": "2027-06-27",
+  "city": "Porthcawl",
+  "region": "Wales",
+  "country": "GB",
+  "src": "https://www.porthcawl10k.co.uk/"
+ },
+ {
+  "name": "China Airlines Half Marathon",
+  "dist": "half",
+  "date": "2027-07-03",
+  "city": "Gold Coast",
+  "region": "QLD",
+  "country": "AU",
+  "src": "https://goldcoastmarathon.com.au/races/china-airlines-half-marathon/"
+ },
+ {
+  "name": "Gold Coast Airport 5km",
+  "dist": "5k",
+  "date": "2027-07-03",
+  "city": "Gold Coast",
+  "region": "QLD",
+  "country": "AU",
+  "src": "https://goldcoastmarathon.com.au/races/marathon/"
+ },
+ {
+  "name": "Southern Cross University 10km Run",
+  "dist": "10k",
+  "date": "2027-07-03",
+  "city": "Gold Coast",
+  "region": "QLD",
+  "country": "AU",
+  "src": "https://goldcoastmarathon.com.au/races/10km-run/"
+ },
+ {
+  "name": "ASICS Gold Coast Marathon",
+  "dist": "marathon",
+  "date": "2027-07-04",
+  "city": "Gold Coast",
+  "region": "QLD",
+  "country": "AU",
+  "src": "https://goldcoastmarathon.com.au/races/marathon/"
+ },
+ {
+  "name": "Great North 10K",
+  "dist": "10k",
+  "date": "2027-07-04",
+  "city": "Newcastle",
+  "region": "North East",
+  "country": "GB",
+  "src": "https://www.greatrun.org/events/great-north-10k/"
+ },
+ {
+  "name": "Wales Marathon (Long Course Weekend)",
+  "dist": "marathon",
+  "date": "2027-07-04",
+  "city": "Tenby",
+  "region": "Wales",
+  "country": "GB",
+  "src": "https://www.lcwwales.com/"
+ },
+ {
+  "name": "Irish Life Fingal 10K",
+  "dist": "10k",
+  "date": "2027-07-11",
+  "city": "Dublin",
+  "region": "",
+  "country": "IE",
+  "src": "https://irishlifedublinmarathon.ie/2027-event-dates-entry-information/"
+ },
+ {
+  "name": "London 10K",
+  "dist": "10k",
+  "date": "2027-07-11",
+  "city": "London",
+  "region": "London",
+  "country": "GB",
+  "src": "https://www.thelondon10k.com/"
+ },
+ {
+  "name": "Newcastle 10K (July)",
+  "dist": "10k",
+  "date": "2027-07-11",
+  "city": "Newcastle",
+  "region": "North East",
+  "country": "GB",
+  "src": "https://www.runthrough.co.uk/event/newcastle-half-marathon-10k-july-2027"
+ },
+ {
+  "name": "Newcastle Half Marathon",
+  "dist": "half",
+  "date": "2027-07-11",
+  "city": "Newcastle",
+  "region": "North East",
+  "country": "GB",
+  "src": "https://www.runthrough.co.uk/event/newcastle-half-marathon-10k-july-2027"
+ },
+ {
+  "name": "Durham City 10K",
+  "dist": "10k",
+  "date": "2027-07-15",
+  "city": "Durham",
+  "region": "North East",
+  "country": "GB",
+  "src": "https://eventsofthenorth.com/event/durhamcityrun/"
+ },
+ {
+  "name": "Durham City 5K",
+  "dist": "5k",
+  "date": "2027-07-15",
+  "city": "Durham",
+  "region": "North East",
+  "country": "GB",
+  "src": "https://eventsofthenorth.com/event/durhamcityrun/"
+ },
+ {
+  "name": "Aberdeen Half Marathon",
+  "dist": "half",
+  "date": "2027-07-17",
+  "city": "Aberdeen",
+  "region": "Scotland",
+  "country": "GB",
+  "src": "https://register.enthuse.com/ps/event/AberdeenMarathon2027"
+ },
+ {
+  "name": "Aberdeen Marathon",
+  "dist": "marathon",
+  "date": "2027-07-17",
+  "city": "Aberdeen",
+  "region": "Scotland",
+  "country": "GB",
+  "src": "https://register.enthuse.com/ps/event/AberdeenMarathon2027"
+ },
+ {
+  "name": "Hexham 10K",
+  "dist": "10k",
+  "date": "2027-07-18",
+  "city": "Hexham",
+  "region": "North East",
+  "country": "GB",
+  "src": "https://runnation.co.uk/r/hexham-10k-2027"
+ },
+ {
+  "name": "Hexham 5K",
+  "dist": "5k",
+  "date": "2027-07-18",
+  "city": "Hexham",
+  "region": "North East",
+  "country": "GB",
+  "src": "https://runnation.co.uk/r/hexham-5k-2027"
+ },
+ {
+  "name": "York 10K",
+  "dist": "10k",
+  "date": "2027-08-01",
+  "city": "York",
+  "region": "Yorkshire and the Humber",
+  "country": "GB",
+  "src": "https://www.runforall.com/events/10k/york-10k/"
+ },
+ {
+  "name": "Quayside 10K",
+  "dist": "10k",
+  "date": "2027-08-04",
+  "city": "Newcastle",
+  "region": "North East",
+  "country": "GB",
+  "src": "https://www.runthrough.co.uk/event/quayside-10k-august-august-2027"
+ },
+ {
+  "name": "Quayside 5K (August)",
+  "dist": "5k",
+  "date": "2027-08-04",
+  "city": "Newcastle",
+  "region": "North East",
+  "country": "GB",
+  "src": "https://www.runthrough.co.uk/event/quayside-10k-august-august-2027"
+ },
+ {
+  "name": "Ali Brownlee 5K",
+  "dist": "5k",
+  "date": "2027-08-29",
+  "city": "Middlesbrough",
+  "region": "North East",
+  "country": "GB",
+  "src": "https://eventsofthenorth.com/event/middlesbrough-runs/"
+ },
+ {
+  "name": "Antrim Coast Half Marathon",
+  "dist": "half",
+  "date": "2027-08-29",
+  "city": "Larne",
+  "region": "Northern Ireland",
+  "country": "GB",
+  "src": "https://www.antrimcoasthalfmarathon.com/half-marathon"
+ },
+ {
+  "name": "Middlesbrough 10K",
+  "dist": "10k",
+  "date": "2027-08-29",
+  "city": "Middlesbrough",
+  "region": "North East",
+  "country": "GB",
+  "src": "https://eventsofthenorth.com/event/middlesbrough-runs/"
+ },
+ {
+  "name": "TCS Sydney Marathon",
+  "dist": "marathon",
+  "date": "2027-08-29",
+  "city": "Sydney",
+  "region": "NSW",
+  "country": "AU",
+  "src": "https://www.tcssydneymarathon.com/marathon"
+ },
+ {
+  "name": "CDF 10K (Cardiff 10K)",
+  "dist": "10k",
+  "date": "2027-09-05",
+  "city": "Cardiff",
+  "region": "Wales",
+  "country": "GB",
+  "src": "https://www.cardiff10k.cymru/"
+ },
+ {
+  "name": "Caernarfon Half Marathon",
+  "dist": "half",
+  "date": "2027-09-05",
+  "city": "Caernarfon",
+  "region": "Wales",
+  "country": "GB",
+  "src": "https://www.runwales.com/e/caernarfon-half-marathon-8668"
+ },
+ {
+  "name": "Liverpool Women's 10K",
+  "dist": "10k",
+  "date": "2027-09-05",
+  "city": "Liverpool",
+  "region": "North West",
+  "country": "GB",
+  "src": "https://www.btrliverpool.com/events/womens-10k/"
+ },
+ {
+  "name": "The Big Half",
+  "dist": "half",
+  "date": "2027-09-05",
+  "city": "London",
+  "region": "London",
+  "country": "GB",
+  "src": "https://www.londonmarathonevents.co.uk/big-half"
+ },
+ {
+  "name": "Wizz Air Budapest Half Marathon",
+  "dist": "half",
+  "date": "2027-09-05",
+  "city": "Budapest",
+  "region": "",
+  "country": "HU",
+  "src": "https://www.runinbudapest.com/"
+ },
+ {
+  "name": "Great North 5K",
+  "dist": "5k",
+  "date": "2027-09-10",
+  "city": "Newcastle",
+  "region": "North East",
+  "country": "GB",
+  "src": "https://www.greatrun.org/events/great-north-5k/"
+ },
+ {
+  "name": "Great North Run",
+  "dist": "half",
+  "date": "2027-09-12",
+  "city": "Newcastle",
+  "region": "North East",
+  "country": "GB",
+  "src": "https://www.greatrun.org/events/great-north-run/"
+ },
+ {
+  "name": "Worcester City 10K",
+  "dist": "10k",
+  "date": "2027-09-12",
+  "city": "Worcester",
+  "region": "West Midlands",
+  "country": "GB",
+  "src": "https://eventsofthenorth.com/event/worcester-city-run/"
+ },
+ {
+  "name": "Worcester City Half Marathon",
+  "dist": "half",
+  "date": "2027-09-12",
+  "city": "Worcester",
+  "region": "West Midlands",
+  "country": "GB",
+  "src": "https://eventsofthenorth.com/event/worcester-city-run/"
+ },
+ {
+  "name": "10 for Grete",
+  "dist": "10k",
+  "date": "2027-09-18",
+  "city": "Oslo",
+  "region": "",
+  "country": "NO",
+  "src": "https://oslomaraton.no/en/deltagerinfo/"
+ },
+ {
+  "name": "DNB Oslo Half Marathon",
+  "dist": "half",
+  "date": "2027-09-18",
+  "city": "Oslo",
+  "region": "",
+  "country": "NO",
+  "src": "https://oslomaraton.no/en/deltagerinfo/"
+ },
+ {
+  "name": "DNB Oslo Marathon",
+  "dist": "marathon",
+  "date": "2027-09-18",
+  "city": "Oslo",
+  "region": "",
+  "country": "NO",
+  "src": "https://oslomaraton.no/en/distanser/"
+ },
+ {
+  "name": "Belfast City Half Marathon",
+  "dist": "half",
+  "date": "2027-09-19",
+  "city": "Belfast",
+  "region": "Northern Ireland",
+  "country": "GB",
+  "src": "https://belfastcitymarathon.com/"
+ },
+ {
+  "name": "Copenhagen Half Marathon",
+  "dist": "half",
+  "date": "2027-09-19",
+  "city": "Copenhagen",
+  "region": "",
+  "country": "DK",
+  "src": "https://cphhalf.dk/en/"
+ },
+ {
+  "name": "Irish Life Dublin Half Marathon",
+  "dist": "half",
+  "date": "2027-09-19",
+  "city": "Dublin",
+  "region": "",
+  "country": "IE",
+  "src": "https://irishlifedublinmarathon.ie/2027-event-dates-entry-information/"
+ },
+ {
+  "name": "Matfen 10K",
+  "dist": "10k",
+  "date": "2027-09-19",
+  "city": "Matfen",
+  "region": "North East",
+  "country": "GB",
+  "src": "https://runnation.co.uk/r/Run-Northumberland-Matfen-10k-2027"
+ },
+ {
+  "name": "Men's 10K Edinburgh",
+  "dist": "10k",
+  "date": "2027-09-19",
+  "city": "Edinburgh",
+  "region": "Scotland",
+  "country": "GB",
+  "src": "https://www.mens10k.com/edinburgh/"
+ },
+ {
+  "name": "Run Shoreditch Half",
+  "dist": "half",
+  "date": "2027-09-19",
+  "city": "London",
+  "region": "London",
+  "country": "GB",
+  "src": "https://www.runshoreditch.com/"
+ },
+ {
+  "name": "Women's 10K Edinburgh",
+  "dist": "10k",
+  "date": "2027-09-19",
+  "city": "Edinburgh",
+  "region": "Scotland",
+  "country": "GB",
+  "src": "https://www.womens10k.co.uk/"
+ },
+ {
+  "name": "Ealing Half Marathon",
+  "dist": "half",
+  "date": "2027-09-26",
+  "city": "London",
+  "region": "London",
+  "country": "GB",
+  "src": "https://ealinghalfmarathon.com/"
+ },
+ {
+  "name": "Generali Berlin Marathon",
+  "dist": "marathon",
+  "date": "2027-09-26",
+  "city": "Berlin",
+  "region": "",
+  "country": "DE",
+  "src": "https://www.bmw-berlin-marathon.com/en/"
+ },
+ {
+  "name": "Ipswich Half Marathon",
+  "dist": "half",
+  "date": "2027-09-26",
+  "city": "Ipswich",
+  "region": "East of England",
+  "country": "GB",
+  "src": "https://www.runforall.com/events/half-marathon/ipswich-half-marathon/"
+ },
+ {
+  "name": "Loch Ness Marathon",
+  "dist": "marathon",
+  "date": "2027-09-26",
+  "city": "Inverness",
+  "region": "Scotland",
+  "country": "GB",
+  "src": "https://caledoniangroupevents.co.uk/loch-ness-marathon"
+ },
+ {
+  "name": "River Ness 10K",
+  "dist": "10k",
+  "date": "2027-09-26",
+  "city": "Inverness",
+  "region": "Scotland",
+  "country": "GB",
+  "src": "https://caledoniangroupevents.co.uk/loch-ness-marathon/event/river-ness-10k"
+ },
+ {
+  "name": "River Ness 5K",
+  "dist": "5k",
+  "date": "2027-09-26",
+  "city": "Inverness",
+  "region": "Scotland",
+  "country": "GB",
+  "src": "https://caledoniangroupevents.co.uk/loch-ness-marathon/event/river-ness-5k"
+ },
+ {
+  "name": "Robin Hood Half Marathon",
+  "dist": "half",
+  "date": "2027-09-26",
+  "city": "Nottingham",
+  "region": "East Midlands",
+  "country": "GB",
+  "src": "https://www.robinhoodhalfmarathon.co.uk/"
+ },
+ {
+  "name": "Sheffield 10K",
+  "dist": "10k",
+  "date": "2027-09-26",
+  "city": "Sheffield",
+  "region": "Yorkshire and the Humber",
+  "country": "GB",
+  "src": "https://www.runforall.com/events/10k/sheffield-10k/"
+ },
+ {
+  "name": "Vitality London 10,000",
+  "dist": "10k",
+  "date": "2027-09-26",
+  "city": "London",
+  "region": "London",
+  "country": "GB",
+  "src": "https://www.londonmarathonevents.co.uk/london-10000"
+ },
+ {
+  "name": "Windsor Half Marathon",
+  "dist": "half",
+  "date": "2027-09-26",
+  "city": "Windsor",
+  "region": "South East",
+  "country": "GB",
+  "src": "https://runwindsor.com/"
+ },
+ {
+  "name": "Cardiff Half Marathon",
+  "dist": "half",
+  "date": "2027-10-03",
+  "city": "Cardiff",
+  "region": "Wales",
+  "country": "GB",
+  "src": "https://www.cardiffhalfmarathon.co.uk/"
+ },
+ {
+  "name": "Great Scottish Run 10K",
+  "dist": "10k",
+  "date": "2027-10-03",
+  "city": "Glasgow",
+  "region": "Scotland",
+  "country": "GB",
+  "src": "https://www.greatrun.org/events/great-scottish-run/"
+ },
+ {
+  "name": "Great Scottish Run Half Marathon",
+  "dist": "half",
+  "date": "2027-10-03",
+  "city": "Glasgow",
+  "region": "Scotland",
+  "country": "GB",
+  "src": "https://www.greatrun.org/events/great-scottish-run/"
+ },
+ {
+  "name": "Isle of Wight Marathon",
+  "dist": "marathon",
+  "date": "2027-10-03",
+  "city": "Cowes",
+  "region": "South East",
+  "country": "GB",
+  "src": "https://rydeharriers.eventrac.co.uk/e/the-isle-of-wight-marathon-10323"
+ },
+ {
+  "name": "Lincoln Half Marathon",
+  "dist": "half",
+  "date": "2027-10-03",
+  "city": "Lincoln",
+  "region": "East Midlands",
+  "country": "GB",
+  "src": "https://www.runforall.com/events/half-marathon/lincoln-half-marathon/"
+ },
+ {
+  "name": "Manchester Half Marathon",
+  "dist": "half",
+  "date": "2027-10-03",
+  "city": "Manchester",
+  "region": "North West",
+  "country": "GB",
+  "src": "https://www.manchestermarathon.co.uk/"
+ },
+ {
+  "name": "Bank of America Chicago Marathon",
+  "dist": "marathon",
+  "date": "2027-10-10",
+  "city": "Chicago",
+  "region": "IL",
+  "country": "US",
+  "src": "https://www.chicagomarathon.com/"
+ },
+ {
+  "name": "Bournemouth Half Marathon",
+  "dist": "half",
+  "date": "2027-10-10",
+  "city": "Bournemouth",
+  "region": "South West",
+  "country": "GB",
+  "src": "https://www.runbournemouth.com/"
+ },
+ {
+  "name": "Chester Marathon",
+  "dist": "marathon",
+  "date": "2027-10-10",
+  "city": "Chester",
+  "region": "North West",
+  "country": "GB",
+  "src": "https://www.runthrough.co.uk/event/chester-marathon-october-2027"
+ },
+ {
+  "name": "Oxford Half",
+  "dist": "half",
+  "date": "2027-10-10",
+  "city": "Oxford",
+  "region": "South East",
+  "country": "GB",
+  "src": "https://www.oxfordhalf.com/"
+ },
+ {
+  "name": "Rannoch Half Marathon",
+  "dist": "half",
+  "date": "2027-10-10",
+  "city": "Kinloch Rannoch",
+  "region": "Scotland",
+  "country": "GB",
+  "src": "https://runnation.co.uk/r/rannoch-half-marathon-2027"
+ },
+ {
+  "name": "Rannoch Marathon",
+  "dist": "marathon",
+  "date": "2027-10-10",
+  "city": "Kinloch Rannoch",
+  "region": "Scotland",
+  "country": "GB",
+  "src": "https://runnation.co.uk/r/Rannoch-marathon-2027"
+ },
+ {
+  "name": "Royal Parks Half",
+  "dist": "half",
+  "date": "2027-10-10",
+  "city": "London",
+  "region": "London",
+  "country": "GB",
+  "src": "https://www.royalparkshalf.com/"
+ },
+ {
+  "name": "Run Bournemouth Supersonic 10K",
+  "dist": "10k",
+  "date": "2027-10-10",
+  "city": "Bournemouth",
+  "region": "South West",
+  "country": "GB",
+  "src": "https://www.runbournemouth.com/"
+ },
+ {
+  "name": "Run Leicester 10K",
+  "dist": "10k",
+  "date": "2027-10-10",
+  "city": "Leicester",
+  "region": "East Midlands",
+  "country": "GB",
+  "src": "https://runleicester.co.uk/"
+ },
+ {
+  "name": "Run Leicester Half Marathon",
+  "dist": "half",
+  "date": "2027-10-10",
+  "city": "Leicester",
+  "region": "East Midlands",
+  "country": "GB",
+  "src": "https://runleicester.co.uk/"
+ },
+ {
+  "name": "SPAR Budapest Marathon",
+  "dist": "marathon",
+  "date": "2027-10-10",
+  "city": "Budapest",
+  "region": "",
+  "country": "HU",
+  "src": "https://marathon.runinbudapest.com/"
+ },
+ {
+  "name": "Great South 5K",
+  "dist": "5k",
+  "date": "2027-10-16",
+  "city": "Portsmouth",
+  "region": "South East",
+  "country": "GB",
+  "src": "https://www.greatrun.org/events/great-south-5k/"
+ },
+ {
+  "name": "TCS Toronto Waterfront 5K",
+  "dist": "5k",
+  "date": "2027-10-16",
+  "city": "Toronto",
+  "region": "ON",
+  "country": "CA",
+  "src": "https://www.torontowaterfrontmarathon.com/"
+ },
+ {
+  "name": "Castles Half Marathon",
+  "dist": "half",
+  "date": "2027-10-17",
+  "city": "Bamburgh",
+  "region": "North East",
+  "country": "GB",
+  "src": "https://runnation.co.uk/r/castles-half-2027"
+ },
+ {
+  "name": "Castles Marathon",
+  "dist": "marathon",
+  "date": "2027-10-17",
+  "city": "Bamburgh",
+  "region": "North East",
+  "country": "GB",
+  "src": "https://runnation.co.uk/r/castles-marathon-2027"
+ },
+ {
+  "name": "Great Welsh Half Marathon",
+  "dist": "half",
+  "date": "2027-10-17",
+  "city": "Swansea",
+  "region": "Wales",
+  "country": "GB",
+  "src": "https://greatwelshmarathon.co.uk/"
+ },
+ {
+  "name": "Great Welsh Marathon",
+  "dist": "marathon",
+  "date": "2027-10-17",
+  "city": "Swansea",
+  "region": "Wales",
+  "country": "GB",
+  "src": "https://greatwelshmarathon.co.uk/"
+ },
+ {
+  "name": "Jarrow 10K",
+  "dist": "10k",
+  "date": "2027-10-17",
+  "city": "Jarrow",
+  "region": "North East",
+  "country": "GB",
+  "src": "https://www.runthrough.co.uk/event/jarrow-10k-october-2027"
+ },
+ {
+  "name": "TCS Toronto Waterfront Half Marathon",
+  "dist": "half",
+  "date": "2027-10-17",
+  "city": "Toronto",
+  "region": "ON",
+  "country": "CA",
+  "src": "https://www.torontowaterfrontmarathon.com/"
+ },
+ {
+  "name": "TCS Toronto Waterfront Marathon",
+  "dist": "marathon",
+  "date": "2027-10-17",
+  "city": "Toronto",
+  "region": "ON",
+  "country": "CA",
+  "src": "https://www.torontowaterfrontmarathon.com/"
+ },
+ {
+  "name": "Yorkshire Coast 10K",
+  "dist": "10k",
+  "date": "2027-10-17",
+  "city": "Scarborough",
+  "region": "Yorkshire and the Humber",
+  "country": "GB",
+  "src": "https://www.runforall.com/events/10k/yorkshire-coast-10k/"
+ },
+ {
+  "name": "Yorkshire Coast 5K",
+  "dist": "5k",
+  "date": "2027-10-17",
+  "city": "Scarborough",
+  "region": "Yorkshire and the Humber",
+  "country": "GB",
+  "src": "https://www.runforall.com/events/5k/yorkshire-coast-5k/"
+ },
+ {
+  "name": "Yorkshire Marathon",
+  "dist": "marathon",
+  "date": "2027-10-17",
+  "city": "York",
+  "region": "Yorkshire and the Humber",
+  "country": "GB",
+  "src": "https://www.runforall.com/events/marathon/yorkshire-marathon/"
+ },
+ {
+  "name": "Irish Life Dublin Marathon",
+  "dist": "marathon",
+  "date": "2027-10-24",
+  "city": "Dublin",
+  "region": "",
+  "country": "IE",
+  "src": "https://irishlifedublinmarathon.ie/2027-event-dates-entry-information/"
+ },
+ {
+  "name": "Valencia Half Marathon Trinidad Alfonso",
+  "dist": "half",
+  "date": "2027-10-24",
+  "city": "Valencia",
+  "region": "",
+  "country": "ES",
+  "src": "https://www.valenciaciudaddelrunning.com/en/half/"
+ },
+ {
+  "name": "Marathon Eryri (Snowdonia)",
+  "dist": "marathon",
+  "date": "2027-10-30",
+  "city": "Llanberis",
+  "region": "Wales",
+  "country": "GB",
+  "src": "https://www.marathoneryri.com/"
+ },
+ {
+  "name": "Mainova Frankfurt Marathon",
+  "dist": "marathon",
+  "date": "2027-10-31",
+  "city": "Frankfurt",
+  "region": "",
+  "country": "DE",
+  "src": "https://www.frankfurt-marathon.com/en/"
+ },
+ {
+  "name": "Marine Corps Marathon",
+  "dist": "marathon",
+  "date": "2027-10-31",
+  "city": "Arlington",
+  "region": "VA",
+  "country": "US",
+  "src": "https://www.marinemarathon.com/"
+ },
+ {
+  "name": "Mizuno Half Marathon",
+  "dist": "half",
+  "date": "2027-10-31",
+  "city": "Amsterdam",
+  "region": "",
+  "country": "NL",
+  "src": "https://www.tcsamsterdammarathon.eu/program"
+ },
+ {
+  "name": "TCS Amsterdam Marathon",
+  "dist": "marathon",
+  "date": "2027-10-31",
+  "city": "Amsterdam",
+  "region": "",
+  "country": "NL",
+  "src": "https://www.tcsamsterdammarathon.eu/program"
+ },
+ {
+  "name": "EDP Maratona do Porto",
+  "dist": "marathon",
+  "date": "2027-11-07",
+  "city": "Porto",
+  "region": "",
+  "country": "PT",
+  "src": "https://www.maratonadoporto.com/"
+ },
+ {
+  "name": "TCS New York City Marathon",
+  "dist": "marathon",
+  "date": "2027-11-07",
+  "city": "New York",
+  "region": "NY",
+  "country": "US",
+  "src": "https://www.nyrr.org/tcsnycmarathon"
+ },
+ {
+  "name": "Belfast City Festive 5K",
+  "dist": "5k",
+  "date": "2027-11-14",
+  "city": "Belfast",
+  "region": "Northern Ireland",
+  "country": "GB",
+  "src": "https://belfastcitymarathon.com/"
+ },
+ {
+  "name": "Conwy Half Marathon",
+  "dist": "half",
+  "date": "2027-11-21",
+  "city": "Conwy",
+  "region": "Wales",
+  "country": "GB",
+  "src": "https://www.runwales.com/e/conwy-half-marathon-8639"
+ },
+ {
+  "name": "Firenze Marathon",
+  "dist": "marathon",
+  "date": "2027-11-28",
+  "city": "Florence",
+  "region": "",
+  "country": "IT",
+  "src": "https://www.firenzemarathon.it/en/"
+ },
+ {
+  "name": "Leeds Abbey Dash",
+  "dist": "10k",
+  "date": "2027-11-28",
+  "city": "Leeds",
+  "region": "Yorkshire and the Humber",
+  "country": "GB",
+  "src": "https://www.runforall.com/events/10k/abbey-dash/"
+ },
+ {
+  "name": "Sunderland 10K",
+  "dist": "10k",
+  "date": "2027-11-28",
+  "city": "Sunderland",
+  "region": "North East",
+  "country": "GB",
+  "src": "https://www.runthrough.co.uk/event/sunderland-november-2027"
+ }
+]

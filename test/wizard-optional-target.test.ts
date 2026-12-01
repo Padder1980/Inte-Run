@@ -39,7 +39,7 @@ function constDecl(name: string): string {
   return SRC.slice(at, SRC.indexOf(";\n", at) + 1);
 }
 
-const FNS = ["wizStepError", "draftFromForm", "wizFieldVal", "isBeginnerStatus", "goalsForAge", "currentAgeAnswer",
+const FNS = ["wizStepError", "draftFromForm", "raceEventFor", "raceEventOf", "wizFieldVal", "isBeginnerStatus", "goalsForAge", "currentAgeAnswer",
   "derivedGoalS", "formStartIso", "strMinVal", "strLevelVal", "strGoalVal", "kitFromField", "kitToField", "strengthKitOf",
   "goalNoRaceNow", "isNoRace", "wizAmbitionOf", "wizIntakeOf"];
 const CONSTS = ["GOAL_BY_STATUS", "DIST_M", "RACE_LABEL", "STR_DEFAULT_MIN", "STR_DEFAULT_LEVEL", "STR_DEFAULT_GOAL"];

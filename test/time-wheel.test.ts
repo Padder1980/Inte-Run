@@ -100,7 +100,10 @@ test("an untouched fitness wheel follows the distance; a time the runner chose s
     "\nreturn wizRecTimeVal;")(draft, (id: string) => vals[id] || "");
   assert.equal(f("5k"), "25:00");
   vals.s_rectime = "25:00";
+  draft.__f = { s_rectime: "25:00" };
   assert.equal(f("half"), "1:55:00", "the 5K example stood as a half marathon time");
+  // ⚠️ restoreSetupFields puts draft.__f back after every render: the captured example must move with the field.
+  assert.equal(draft.__f.s_rectime, "1:55:00", "the captured 5K example would be restored over the half's after the render");
   vals.s_rectime = "1:48:30";
   assert.equal(f("marathon"), "1:48:30", "a time the runner scrolled to was replaced");
 });

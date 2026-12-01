@@ -642,7 +642,7 @@ test("⚠️ every form label names its own field, and there is a main landmark"
   // them were fixed.
   assert.ok((html.match(/linkFormLabels\(\)/g) || []).length >= 3,
     "linkFormLabels is not re-run after the form is rebuilt");
-  assert.match(html, /gb\.innerHTML = goalCardInner\(st, cur\);\s*(\/\/[^\n]*\n\s*)*linkFormLabels\(\)/,
+  assert.match(html, /gb\.innerHTML = goalCardWithFinder\(st, cur\);\s*(\/\/[^\n]*\n\s*)*linkFormLabels\(\)/,
     "the goal block is rebuilt without re-linking its labels");
   // The hidden file input can never take a visible label, so it carries its own.
   assert.match(html, /id="s_avatar_file"[^>]*aria-label=/, "the avatar file input has no accessible name");

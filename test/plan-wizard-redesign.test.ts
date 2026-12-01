@@ -136,7 +136,7 @@ test("the summary's first week counts each session's day from its week's MONDAY 
 });
 
 test("a race at another distance reaches the engine as its 5 km equivalent, recorded as an estimate", () => {
-  const FNS = ["draftFromForm", "wizFieldVal", "isBeginnerStatus", "goalsForAge", "currentAgeAnswer", "derivedGoalS", "formStartIso",
+  const FNS = ["draftFromForm", "raceEventFor", "raceEventOf", "wizFieldVal", "isBeginnerStatus", "goalsForAge", "currentAgeAnswer", "derivedGoalS", "formStartIso",
     "strMinVal", "strLevelVal", "strGoalVal", "kitFromField", "kitToField", "strengthKitOf", "goalNoRaceNow", "isNoRace", "wizAmbitionOf", "wizIntakeOf"];
   const w = box(FNS, ["GOAL_BY_STATUS", "DIST_M", "RACE_LABEL", "STR_DEFAULT_MIN", "STR_DEFAULT_LEVEL", "STR_DEFAULT_GOAL"]);
   w.profile = { personalized: false, goalDist: "half", raceDate: "2027-07-01", strength: true };

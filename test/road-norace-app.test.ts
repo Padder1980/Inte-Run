@@ -194,7 +194,7 @@ test("BLOCKER: through the real engine, the weeks already laid out never change 
 // ---- 2. The profile: applyProfile, the setup form, the wizard's checks, the Plan screen's header -------------------
 const APP_FNS = ["applyProfile", "planStartIso", "blockStartIso", "holdBeforeStart", "firstShownWeek", "returnKind",
   "experienceFor", "resolvedStatus", "trainingYearsFor", "typeCeilingFor", "isNoRace", "noRaceGoalRoad", ...ROAD_FNS,
-  "wizFieldVal", "draftFromForm", "roadDaysEdited", "formStartIso", "isBeginnerStatus", "goalsForAge", "currentAgeAnswer", "derivedGoalS",
+  "wizFieldVal", "draftFromForm", "raceEventFor", "raceEventOf", "roadDaysEdited", "formStartIso", "isBeginnerStatus", "goalsForAge", "currentAgeAnswer", "derivedGoalS",
   "goalNoRaceNow", "goalKindAsked", "wizStepError", "goalCardInner", "seg", "planHeadHtml", "targetChosen", "esc",
   // the goal card's target time is a time wheel (2026-12-01)
   "timeWheelHtml", "twParse", "twFormat", "twSayHtml", "goalWheelStart",
@@ -360,7 +360,7 @@ test("every screen that reads the race asks first whether there is one", () => {
   const readers = ["viewPlan", "planHeadHtml", "weekList", "managePlanHtml", "alfieRaceFacts", "alfiePlanContext",
     "pauseChanges", "pausePlanHtml", "applyPause", "realignPickup", "realignOptions", "adoptProf",
     "planStartSheet", "profPlanStatus", "commProfile", "planName", "planFinished", "queueCard", "roadPlanCard", "roadCheckpointHtml", "wizRoadHtml",
-    "draftFromForm", "applyProfile", "roadOf", "effectiveRoad", "roadLegsNow", "roadAnswered", "answerRoad", "roadStageJob",
+    "draftFromForm", "raceEventFor", "applyProfile", "roadOf", "effectiveRoad", "roadLegsNow", "roadAnswered", "answerRoad", "roadStageJob",
     // found by the independent review, 2026-11-19
     "resumeFromPause", "endRecovery", "briefingFacts", "commJournals", "commJournalSheetHtml", "hardQHtml", "syncHardQ",
     "longMaxQHtml", "easeWeekSheetHtml", "renderAdjustSheet", "alfieIntents", "wizBody"];

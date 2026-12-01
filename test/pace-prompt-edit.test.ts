@@ -56,7 +56,7 @@ const SAVE_HANDLER = braced(inWire('const save = $("saveProfile");'), "the save 
 const DO_SAVE = braced(inWire("function doSaveProfile() {"), "doSaveProfile");
 
 const FNS = ["needsPacePrompt", "openPacePrompt", "openProfileEdit", "closeProfileEdit", "openProfilePreview", "closeSheet",
-  "dropSheetForm", "captureSetupFields", "restoreSetupFields", "wizFieldVal", "seedSetupDraft", "draftFromForm",
+  "dropSheetForm", "captureSetupFields", "restoreSetupFields", "wizFieldVal", "seedSetupDraft", "draftFromForm", "raceEventFor", "raceEventOf",
   "isBeginnerStatus", "goalsForAge", "currentAgeAnswer", "derivedGoalS", "formStartIso",
   "strMinVal", "strLevelVal", "strGoalVal", "kitFromField", "kitToField", "strengthKitOf", "strengthDaysOf", "returnKind"];
 const CONSTS = ["GOAL_BY_STATUS", "STR_DEFAULT_MIN", "STR_DEFAULT_LEVEL", "STR_DEFAULT_GOAL"];

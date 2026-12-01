@@ -8,6 +8,9 @@ export { buildPlanSummary, weekView } from "../src/view/plan-summary.ts";
 export { easeWeek, countTrailingMisses } from "../src/adapt/missed-sessions.ts";
 export type { PlanSummary } from "../src/view/plan-summary.ts";
 export { parseDuration } from "../src/domain/units.ts";
+// FIND YOUR RACE (2026-12-01): the race directory (every race with a date its organiser published) and its search.
+export { searchRaces, raceFlag, raceCountryName, racePlanName, raceId, RACE_DIST_LABEL } from "../src/plan/races.ts";
+export { RACE_DIRECTORY, RACE_DIRECTORY_AS_OF } from "../src/plan/race-directory.ts";
 // ⚠️ HARD_BEFORE_RACE and sessionIdFor: the race-eve set and the one definition of a session's id, so the
 // app refuses a week-move onto race eve with the engine's own list (stage B4) and can carry an id written
 // in the old week-number form across to the calendar-week form without a second copy of the format.

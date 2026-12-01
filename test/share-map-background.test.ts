@@ -100,8 +100,10 @@ test("the map is drawn where both shapes show it, above the numbers", () => {
 test("BLOCKER: the map is the card's picture through the one map path, with its credit, and no second route", () => {
   const take = decomment(body("studioTakeMap"));
   // ⚠️ THROUGH routeMapFor: the cache, the one-way fall back and the provider for the credit all live there.
-  assert.match(take, /routeMapFor\(route, W, H, MAP_STYLE_SHARE, false, shareMapFraming\(route\)\)/,
+  assert.match(take, /routeMapFor\(route, W, H, styles, false, shareMapFraming\(route\)\)/,
     "the map does not go through routeMapFor with the share style and its own framing");
+  assert.match(take, /const styles = light \? MAP_STYLE_SHARE_LIGHT : MAP_STYLE_SHARE;/,
+    "the map's style is not one of the two share styles");
   assert.ok(!/loadRouteMap\(/.test(take), "the map fetches tiles itself, around the cache");
   // ⚠️ FROM THE ROUTE AS THIS CARD PRESENTS IT, never run.route.
   assert.match(take, /runRoutePresentation\(run, sharePrivacyFor\(run\)\)\.route/, "the map is drawn from the raw route");
@@ -119,7 +121,40 @@ test("BLOCKER: the map is the card's picture through the one map path, with its 
     "a map background goes out without its provider's credit");
   // Reachable: the Photo tool renders the button, and the editor's click handler starts it.
   assert.match(body("studioMapBtnHtml"), /data-sst="map"/, "nothing renders the map button");
-  assert.match(decomment(body("studioClick")), /what === "map"[^\n]*studioTakeMap\(\)/, "the map button is wired to nothing");
+  const click = decomment(body("studioClick"));
+  const mapBranch = click.slice(click.indexOf('what === "map"'), click.indexOf('what === "drop"'));
+  assert.match(mapBranch, /return studioTakeMap\(tone\)/, "the map button is wired to nothing");
+});
+
+test("a LIGHT map as well as the dark one (owner, 2026-12-01), the runner's choice, kept through a redraw", () => {
+  // "When sharing the map as part of the run cards, i want a light version as well as the dark map".
+  assert.match(SRC, /const MAP_STYLE_SHARE_LIGHT = \{ mapbox: "light-v11", carto: "light_all" \}/,
+    "the light share style is not named in one place");
+  // Reachable both ways round: two buttons before there is a map, two chips while there is one, each naming its tone.
+  for (const fn of ["studioMapBtnHtml", "studioMapToneHtml"]) {
+    const b = decomment(body(fn));
+    assert.match(b, /data-tone="dark"|"dark", "Dark map"/, fn + " offers no dark map");
+    assert.match(b, /data-tone="light"|"light", "Light map"/, fn + " offers no light map");
+  }
+  assert.match(decomment(body("studioMapPhotoHtml")), /studioMapToneHtml\(\)/,
+    "with the map on the card there is no way to switch it between dark and light");
+  const click = decomment(body("studioClick"));
+  const mapBranch = click.slice(click.indexOf('what === "map"'), click.indexOf('what === "drop"'));
+  assert.match(mapBranch, /getAttribute\("data-tone"\) === "light" \? "light" : "dark"/, "the tapped tone is not read");
+  // The card remembers which it is, and a privacy switch that redraws the map keeps it.
+  const take = decomment(body("studioTakeMap"));
+  assert.match(take, /mapTone: light \? "light" : "dark"/, "the card's picture does not record its tone");
+  const sync = decomment(body("studioSync"));
+  assert.match(sync, /const tone = SPHOTO\.mapTone;[\s\S]{0,160}studioTakeMap\(tone\)/,
+    "a privacy redraw forgets the runner's light map and comes back dark");
+  // ⚠️ THE ROUTE IS THE OPPOSITE OF ITS MAP: a white line on the pale map would vanish.
+  assert.match(take, /strokeStyle = light \? SHARE_INK\.ink : SHARE_INK\.keyline; g\.lineWidth = lw \+ 8/,
+    "the light map's route has no white edge");
+  assert.match(take, /strokeStyle = light \? SHARE_INK\.ground : SHARE_INK\.ink; g\.lineWidth = lw;/,
+    "the light map's route is drawn white, on a white map");
+  // Swapping tone keeps the framing of the same map.
+  assert.match(take, /const keep = !!\(SPHOTO && SPHOTO\.map && SPHOTO\.mapSig === sig\);/,
+    "switching dark and light throws the runner's framing away");
 });
 
 test("BLOCKER: no button sends the runner to a tab that does not exist", () => {
@@ -159,4 +194,44 @@ test("the run page's Shoes row opens a sheet over the run, and adding a pair the
   assert.equal(shoes.length, 1, "the pair was not added");
   assert.equal(got, shoes[0].id, "the caller was not handed the new pair's id");
   assert.equal(shoes[0].active, true, "the first pair added is not the pair being worn");
+});
+
+test("a light-map card is drawn in the app's light colours, with no outline round its words (owner, 2026-12-01)", () => {
+  // ⚠️ White type over the pale map came out as white letters in a grey outline (the photograph keyline). So the card
+  // swaps to the light theme's own tokens for that one draw, and arms no keyline or halo.
+  const light = /:root\[data-theme="light"\] \{([^}]*)\}/.exec(page());
+  assert.ok(light, "the light theme block has moved; this guard no longer knows the tokens");
+  const tok = (name: string) => (new RegExp("--" + name + ":\\s*([^;]+);").exec(light![1]!) || [])[1]!.trim();
+  const consts = new Function(
+    (/const SHARE_INK = \{[\s\S]*?\n\};/.exec(SRC) || [""])[0] + "\n" +
+    (/const SHARE_INK_ON_LIGHT = \{[\s\S]*?\n\};/.exec(SRC) || [""])[0] + "\n" +
+    body("shareInkSwap") + "\nreturn { SHARE_INK, SHARE_INK_ON_LIGHT, shareInkSwap };")() as any;
+  const L = consts.SHARE_INK_ON_LIGHT;
+  const pin: [string, string][] = [["ground", "bg"], ["ink", "ink"], ["inkSoft", "ink-soft"], ["inkFaint", "ink-faint"],
+    ["accent", "accent"], ["accentInk", "accent-ink"], ["brass", "brass"], ["fast", "eff-moderate"], ["slow", "eff-hard"]];
+  for (const [key, t] of pin) {
+    const want = tok(t).toLowerCase().replace(/^#fff$/, "#ffffff");
+    assert.equal(L[key], want, "SHARE_INK_ON_LIGHT." + key + " is " + L[key] + " but the light theme's --" + t + " is " + want);
+  }
+  // Every key the dark palette has, the light one has too — a template reading a missing key would draw in nothing.
+  assert.deepEqual(Object.keys(L).sort(), Object.keys(consts.SHARE_INK).sort(), "the two palettes do not have the same keys");
+  // Driven: a light map swaps the ink in and puts the dark one back; a dark map and a photograph leave it alone.
+  const ink = consts.SHARE_INK.ink;
+  const undo = consts.shareInkSwap({ photo: { map: true, mapTone: "light" } });
+  assert.equal(consts.SHARE_INK.ink, L.ink, "a light-map card is still drawn in white ink");
+  assert.equal(consts.SHARE_INK.state, L.state, "the verdict colours did not turn over with the ink");
+  undo();
+  assert.equal(consts.SHARE_INK.ink, ink, "the dark palette was not put back after the light-map draw");
+  consts.shareInkSwap({ photo: { map: true, mapTone: "dark" } })();
+  consts.shareInkSwap({ photo: { map: false } })();
+  assert.equal(consts.SHARE_INK.ink, ink, "a dark map or a photograph changed the palette");
+  // Wired: the one draw entry swaps and always puts it back, the model carries the tone, and no keyline is armed.
+  assert.match(decomment(body("shareDrawInto")), /const unswap = shareInkSwap\(m\);\s*try \{ shareDrawBody\(g, m, gm, S\); \}\s*finally \{ unswap\(\);/,
+    "the light palette is not swapped in around the draw, or not always put back");
+  assert.match(decomment(body("sharePhotoView")), /mapTone: photo\.mapTone === "light" \? "light"/, "the card is not told the map is light");
+  const draw = decomment(body("shareDrawBody"));
+  assert.match(draw, /const edge = probe && !\(m\.photo\.map && m\.photo\.mapTone === "light"\) \? S : 0;/,
+    "the light map still gets the photograph keyline");
+  assert.match(draw, /shareWordmarkPlan\(g, gm, edge\)/, "the wordmark's edge ignores the light map");
+  assert.match(draw, /shareTextEdgeArm\(g, edge\)/, "the words' edge ignores the light map");
 });

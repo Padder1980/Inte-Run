@@ -1080,3 +1080,28 @@ narrow tile it covered the app's logo; it sits under the label now.
 **Seen** at phone size in a browser, light and dark: the pop-up after the welcome; Share it → studio over the run page;
 style 2 chosen → Inte-Club → story → posted → back in the studio on style 2 with the destinations up and Inte-Club ticked;
 reloaded, the shared run not offered again. `test/share-offer.test.ts` (10). Web-only: reaches the phone over the air.
+
+## A light map as well as the dark one (owner, 2026-12-01)
+
+*"When sharing the map as part of the run cards, i want a light version as well as the dark map"*. The Photo tool now offers
+**Dark map** and **Light map** (`studioMapBtnHtml`), and while a map is the picture the same two as chips
+(`studioMapToneHtml`, the shape row's `ui-pill sst-chip` look), the current one lit. `MAP_STYLE_SHARE_LIGHT` =
+`light-v11` / `light_all`, dark-v11's own pale twin. Only the run card offers it; the recap story stays dark.
+- `studioTakeMap(tone)` records `SPHOTO.mapTone`; a privacy redraw in `studioSync` passes the tone it had; tapping the
+  tone already on the card does nothing. **Swapping tone keeps the framing** (same route, size and projection: crops and
+  undo carried over when `mapSig` matches).
+- **The route is the opposite of its map:** on the light map a deep-ink line (`SHARE_INK.ground`) inside a white edge
+  (`SHARE_INK.ink`), exactly inverting the dark map's white line in a deep edge.
+- ⚠️⚠️ **WHITE TYPE ON THE PALE MAP CAME OUT AS OUTLINED TYPE.** Over any picture the words are white with the photograph
+  keyline and halo (`shareTextEdgeArm`); on the light map every number was white letters in a grey outline — seen in the
+  first screenshot, and not premium. So a light-map card is drawn in the **light theme's own tokens**
+  (`SHARE_INK_ON_LIGHT`, each value the `[data-theme="light"]` token beside it, pinned by the test) and with **no edge**:
+  `shareDrawBody` decides `edge = probe && !(light map) ? S : 0` once and both the wordmark plan and the text arm read it.
+  `shareInkSwap(m)` puts the light values into `SHARE_INK` for the one synchronous draw in `shareDrawInto` and the
+  `finally` puts the dark ones back — safe only because nothing else can run between them. `sharePhotoView` carries
+  `mapTone`. Both palettes must keep the same keys (asserted).
+- Seen in the browser at 375×812, light and dark app themes, with a STAND-IN basemap (the real tiles need the app's
+  Mapbox key, which is a live key and is not typed into a browser): all four templates read cleanly — deep ink, deep teal
+  accents, white-text verdict pill, credit bottom right — and the dark map is unchanged. `test/share-map-background.test.ts`
+  holds the choice, the redraw, the inverted route, the palette pins and the swap (driven). ⚠️ Not yet seen with real
+  light-v11 tiles on the phone.

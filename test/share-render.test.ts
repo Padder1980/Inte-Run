@@ -81,7 +81,7 @@ function liftConst(name: string): string {
   throw new Error("unterminated const " + name);
 }
 
-const CONSTS = ["SHARE_INK", "SHARE_TYPE", "SHARE_TYPE_FEED", "SHARE_TRACK", "SHARE_SUBJECT",
+const CONSTS = ["SHARE_INK", "SHARE_INK_ON_LIGHT", "SHARE_TYPE", "SHARE_TYPE_FEED", "SHARE_TRACK", "SHARE_SUBJECT",
   "SHARE_ROUTE_ZONES", "SHARE_TOPO", "SHARE_PROBE_W", "FF",
   "SHARE_ZONE_PEN", "SHARE_ZONE_MIN_H", "SHARE_BADGE", "SHARE_QUIET", "MOMENT_GAP", "POSTER_GAP", "POSTER_TAG",
   "SHARE_POSTER_PAD", "EXEC_GAP", "PROG_GAP", "SHARE_CHART", "SHARE_PHOTO_FLOOR",
@@ -99,7 +99,7 @@ const STMTS: [string, string[]][] = [["CARD_W", ["CARD_W", "CARD_M"]],
   ["SHARE_CAP", ["SHARE_CAP", "SHARE_FIG"]]];
 const EXTRA = STMTS.flatMap((s) => s[1]);
 const FNS = ["shareFont", "shareTypeSize", "cardAlpha", "cardLsWidth", "shareFigAdvance", "shareFigWidth", "shareFig",
-  "shareFit", "shareFitToRoom", "cardGeom", "shareDrawInto", "shareDrawBody",
+  "shareFit", "shareFitToRoom", "cardGeom", "shareDrawInto", "shareInkSwap", "shareDrawBody",
   "shareRect", "shareRectPad", "shareRectOverlap", "shareRectInside",
   "sharePhotoBox", "sharePhotoNorm", "sharePhotoDraw", "shareSubjectZones",
   "shareBoxLeavesGap", "shareBlurBg", "sharePhotoCompose",
@@ -854,7 +854,11 @@ test("BLOCKER: the copy over a photograph carries its own keyline, and it is arm
   // the fix-one-builder-not-the-other trap this project has paid for six times. A template added later
   // must inherit it with no line of its own.
   const body = lift("shareDrawBody");
-  assert.match(body, /shareTextEdgeArm\(g, probe \? S : 0\)/,
+  // ⚠️ The light map is the one picture with no edge (deep-ink type, SHARE_INK_ON_LIGHT — owner, 2026-12-01), so the
+  // edge is one variable decided from the probe and that, and BOTH the words and the wordmark read it.
+  assert.match(body, /const edge = probe && !\(m\.photo\.map && m\.photo\.mapTone === "light"\) \? S : 0;/,
+    "the copy's edge is no longer decided from the presence of a photograph");
+  assert.match(body, /shareTextEdgeArm\(g, edge\)/,
     "shareDrawBody no longer arms the copy's edge for the dispatch");
   assert.match(body, /disarm\(\)/, "the edge is armed and never disarmed, so it leaks past the card");
   // ⚠️ GATED ON THE PROBE, WHICH IS THE PRESENCE OF A PHOTOGRAPH. On the family's own matte grounds every
@@ -2004,7 +2008,7 @@ test("BLOCKER: The Route Poster is photo-OPTIONAL, and draws no fake route eithe
   for (const c of wmCalls) {
     assert.match(c, /wm\.edge\)$/, "a wordmark is drawn without the plan's own edge: " + c);
   }
-  assert.match(lift("shareDrawBody"), /shareWordmarkPlan\(g, gm, probe \? S : 0\)/,
+  assert.match(lift("shareDrawBody"), /const edge = probe && !\(m\.photo\.map && m\.photo\.mapTone === "light"\) \? S : 0;[\s\S]{0,120}shareWordmarkPlan\(g, gm, edge\)/,
     "the edge is no longer decided once, from the presence of a photograph");
   // ⚠️ AND ITS FAINTEST TIER IS LIFTED WHEN THERE IS A PICTURE, from ONE variable read by the solver AND
   // by every fill. Measured against a white ground the faint tier solves alpha 0.88 where the soft tier

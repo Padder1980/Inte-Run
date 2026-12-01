@@ -39104,6 +39104,33 @@ const SHARE_INK = {
   state: { achieved: "#32c8b2", partial: "#e6ac3e", caution: "#e56f49", insufficientData: null },
 };
 /**
+ * THE SAME PALETTE FOR A CARD WHOSE PICTURE IS THE LIGHT MAP — THE APP'S OWN LIGHT TOKENS, AS LITERALS.
+ *
+ * ⚠️ WHITE TYPE ON A PALE MAP IS OUTLINED TYPE. The card's words are light and, over any picture, carry a deep keyline
+ * and halo (shareTextEdgeArm) — right on a photograph, but on the light map (owner, 2026-12-01: "a light version as
+ * well as the dark map") every number came out as white letters in a grey outline, which reads as cheap rather than
+ * premium. So a light-map card is drawn in the light theme's colours instead — deep ink on the pale map, no keyline
+ * and no halo (shareDrawBody) — and shareInkSwap puts these values in SHARE_INK for that one synchronous draw.
+ * Each key is the [data-theme="light"] token named beside it; test/share-map-background.test.ts pins them.
+ */
+const SHARE_INK_ON_LIGHT = {
+  ground: "#eef1f1",        // --bg light
+  ink: "#14201b",           // --ink light
+  inkSoft: "#4c5b55",       // --ink-soft light
+  inkFaint: "#63706a",      // --ink-faint light
+  accent: "#0c7b70",        // --accent light
+  accentInk: "#ffffff",     // --accent-ink light
+  brass: "#856222",         // --brass light
+  fast: "#d99a2b",          // --eff-moderate light
+  slow: "#d65b36",          // --eff-hard light
+  unjudged: "#63706a",      // --ink-faint light, as the dark palette uses its faint tier
+  hair: "rgba(20,32,27,.22)",
+  track: "rgba(20,32,27,.08)",
+  // The keyline turns over with the ink: a white edge, for the map's credit and anything drawn over the route.
+  keyline: "rgba(255,255,255,.85)",
+  state: { achieved: "#0c7b70", partial: "#d99a2b", caution: "#d65b36", insufficientData: null },
+};
+/**
  * THE TYPE LADDER, MEASURED OFF THE FOUR REFERENCES RATHER THAN CHOSEN.
  *
  * Every rung carries the reference it came from. Cap heights were read from the rendered PNGs
@@ -39638,6 +39665,11 @@ function loadTileImage(url, allowTainted, minW) {
 const LIVE_MAP_Z = 15, LIVE_MAP_Z_MIN = 12, LIVE_MAP_Z_MAX = 17;
 const MAP_STYLE_RUN = { mapbox: "outdoors-v12", carto: "rastertiles/voyager" };
 const MAP_STYLE_SHARE = { mapbox: "dark-v11", carto: "dark_all" };
+// ⚠️ THE SHARE CARD'S LIGHT MAP (owner, 2026-12-01: "When sharing the map as part of the run cards, i want a light
+// version as well as the dark map"). Only the run card's map picture offers it (studioTakeMap, the runner's choice on
+// the Photo tool); the recap story stays dark. Mapbox's light-v11 is dark-v11's own pale twin, so the two read as a
+// pair, and the card's type copes with it the way it copes with a bright photograph (the measured keylines).
+const MAP_STYLE_SHARE_LIGHT = { mapbox: "light-v11", carto: "light_all" };
 /**
  * The Mapbox token, or "" when there is none.
  *
@@ -42457,8 +42489,19 @@ function drawShareCard(g, m, S) { shareDrawInto(g, m, cardGeom(m.aspect), S); }
 function shareDrawInto(g, m, gm, S) {
   g.save();
   g.scale(S, S);
+  const unswap = shareInkSwap(m);
   try { shareDrawBody(g, m, gm, S); }
-  finally { g.restore(); }
+  finally { unswap(); g.restore(); }
+}
+/**
+ * The light map's palette (SHARE_INK_ON_LIGHT), in SHARE_INK for one draw, and the function that puts the dark one back.
+ * ⚠️ SAFE ONLY BECAUSE THE DRAW IS SYNCHRONOUS: nothing else can read SHARE_INK between the swap and the finally above.
+ */
+function shareInkSwap(m) {
+  if (!(m && m.photo && m.photo.map && m.photo.mapTone === "light")) return function () {};
+  const was = Object.assign({}, SHARE_INK);
+  Object.assign(SHARE_INK, SHARE_INK_ON_LIGHT);
+  return function () { Object.assign(SHARE_INK, was); };
 }
 function shareDrawBody(g, m, gm, S) {
   g.textBaseline = "alphabetic"; g.textAlign = "left";
@@ -42485,7 +42528,9 @@ function shareDrawBody(g, m, gm, S) {
   // that, so the constant is replaced by the glyphs' own keyline rather than by a hope.
   // ⚠️ AND THE PRESENCE OF A PROBE IS THE PRESENCE OF A PHOTOGRAPH, which is the only case the treatment
   // is for. It is the same test the scrim that used to be here was gated on.
-  const wm = shareWordmarkPlan(g, gm, probe ? S : 0);
+  // ⚠️ NOT OVER THE LIGHT MAP: its type is deep ink (SHARE_INK_ON_LIGHT), and a keyline or halo only ever helps light type.
+  const edge = probe && !(m.photo.map && m.photo.mapTone === "light") ? S : 0;
+  const wm = shareWordmarkPlan(g, gm, edge);
   // ⚠️ ONE DISPATCH, AND THE TEMPLATE IS THE MODEL'S ANSWER RATHER THAN THE RUNNER'S ASK.
   // shareTemplateFor has already refused a template this run cannot honestly fill, so nothing here has
   // to re-check eligibility — and if it did, the two answers could disagree.
@@ -42495,7 +42540,7 @@ function shareDrawBody(g, m, gm, S) {
   // written — or added later — without it.
   // ⚠️ GATED ON THE PROBE, WHICH IS THE PRESENCE OF A PHOTOGRAPH, exactly as the wordmark's edge above
   // and the scrim before it were. On a matte ground every tier already clears 5.2:1.
-  const disarm = shareTextEdgeArm(g, probe ? S : 0);
+  const disarm = shareTextEdgeArm(g, edge);
   if (m.template === "moment") shareMomentCard(g, m, gm, probe, wm, box);
   else if (m.template === "execution") shareExecutionCard(g, m, gm, probe, wm);
   else if (m.template === "progression") shareProgressionCard(g, m, gm, probe, wm);
@@ -43151,7 +43196,7 @@ function sharePhotoView(photo, tmpl, aspect) {
   return { bitmap: photo.bitmap, w: photo.w, h: photo.h, id: photo.id,
     ox: c.ox, oy: c.oy, k: c.k, fill: !!c.fill,
     // A map used as the picture (studioTakeMap): the route is already drawn on it, and its credit is a licence term.
-    map: !!photo.map, attr: photo.attr || "" };
+    map: !!photo.map, attr: photo.attr || "", mapTone: photo.mapTone === "light" ? "light" : (photo.map ? "dark" : "") };
 }
 const PHOTODIAG = { picked: 0, decoded: "", scaled: "", ms: 0, bytes: 0, encMs: 0, err: "", canShareFiles: null };
 /**
@@ -43629,17 +43674,29 @@ function studioSwitch(key, label, on) {
  * disabled with nothing on the stack. The spec asks for "Undo/Reset for manual photo and layout
  * changes"; two controls that exist while there is nothing to undo are two dead buttons.
  */
-/** The "Use the map" button: live, or disabled with its reason in words underneath (shareMapUnavailable). */
+/**
+ * The map buttons: a dark map and a light map (owner, 2026-12-01), or one disabled button with its reason in words
+ * underneath (shareMapUnavailable).
+ */
 function studioMapBtnHtml(why) {
   return why
     ? '<button class="mini-btn wide-btn sst-off" data-sst="map" disabled aria-disabled="true">Use the map</button>' +
       '<p class="sst-note">' + esc(why) + '</p>'
-    : '<button class="mini-btn wide-btn" data-sst="map">Use the map</button>';
+    : '<div class="act-pair"><button class="ap-no" data-sst="map" data-tone="dark">Dark map</button>' +
+      '<button class="ap-no" data-sst="map" data-tone="light">Light map</button></div>';
 }
-/** The Photo tool while the map is the card's picture: swap it for a photo, remove it, or reframe it. */
+/** Dark or light, while the map is the card's picture: the same two chips the shape row uses, the current one lit. */
+function studioMapToneHtml() {
+  const tone = SPHOTO && SPHOTO.mapTone === "light" ? "light" : "dark";
+  const chip = (v, label) => '<button class="ui-pill sst-chip' + (tone === v ? " on" : "") + '" data-sst="map" data-tone="' +
+    v + '" aria-pressed="' + (tone === v ? "true" : "false") + '">' + label + '</button>';
+  return '<div class="sst-chips" role="group" aria-label="Map style">' + chip("dark", "Dark map") + chip("light", "Light map") + '</div>';
+}
+/** The Photo tool while the map is the card's picture: dark or light, swap it for a photo, remove it, or reframe it. */
 function studioMapPhotoHtml() {
   const noUndo = !(STUDIO && STUDIO.undo.length);
-  return '<div class="act-pair"><button class="ap-yes" data-sst="pick">Use a photo instead</button>' +
+  return studioMapToneHtml() +
+    '<div class="act-pair"><button class="ap-yes" data-sst="pick">Use a photo instead</button>' +
     '<button class="ap-no" data-sst="drop">Remove the map</button></div>' +
     '<div class="act-pair"><button class="ap-no" data-sst="reset">Reset framing</button>' +
     '<button class="ap-no" data-sst="undo"' + (noUndo ? " disabled" : "") + '>Undo last move</button></div>' +
@@ -44473,8 +44530,9 @@ function studioSync() {
   // the picture would still show what the switch has just hidden, on the one surface that leaves the phone. So it goes
   // at once, here, on every path into the card — and is drawn again from the route as it now stands if one remains.
   if (SPHOTO && SPHOTO.map && SPHOTO.mapSig !== shareMapSig(STUDIO.run)) {
+    const tone = SPHOTO.mapTone;
     SPHOTO = null; SCARD.routeOn = null; STUDIO.undo = [];
-    if (shareMapSig(STUDIO.run)) setTimeout(() => studioTakeMap(), 0);
+    if (shareMapSig(STUDIO.run)) setTimeout(() => studioTakeMap(tone), 0);
   }
   const m = shareCardModel(STUDIO.run, shareCardOpts());
   STUDIO.model = m;
@@ -44583,7 +44641,13 @@ function studioClick(e) {
     const what = act.getAttribute("data-sst");
     if (what === "cancel") return closeShareStudio();
     if (what === "pick") return studioPick();
-    if (what === "map") { if (act.getAttribute("aria-disabled") === "true") return; return studioTakeMap(); }
+    if (what === "map") {
+      if (act.getAttribute("aria-disabled") === "true") return;
+      const tone = act.getAttribute("data-tone") === "light" ? "light" : "dark";
+      // The tone already on the card: nothing to draw again.
+      if (SPHOTO && SPHOTO.map && (SPHOTO.mapTone || "dark") === tone) return;
+      return studioTakeMap(tone);
+    }
     if (what === "drop") {
       if (SPHOTO && SPHOTO.bitmap && SPHOTO.bitmap.close) { try { SPHOTO.bitmap.close(); } catch (err) {} }
       // ⚠️ THE FRAMING HISTORY GOES WITH THE PHOTOGRAPH IT DESCRIBED. An undo entry naming a slot of a
@@ -44941,17 +45005,21 @@ function shareMapFraming(route) {
  * ⚠️ DARK, LIKE EVERY SHARE SURFACE (MAP_STYLE_SHARE): the card's type is light, with a dark keyline.
  * ⚠️ A FAILURE LEAVES THE CARD EXACTLY AS IT WAS AND SAYS SO — no signal, no token, a refused tile.
  */
-function studioTakeMap() {
+function studioTakeMap(tone) {
   if (!STUDIO) return;
   const run = STUDIO.run;
   const sig = shareMapSig(run);
   if (!sig) return studioSync();
   const route = runRoutePresentation(run, sharePrivacyFor(run)).route;
+  // ⚠️ DARK OR LIGHT IS THE RUNNER'S CHOICE (owner, 2026-12-01), and dark stays the default: every surface that redraws a
+  // map without being told (a privacy switch above) passes the tone the card already had.
+  const light = tone === "light";
+  const styles = light ? MAP_STYLE_SHARE_LIGHT : MAP_STYLE_SHARE;
   studioBusy(true);
   const why = STUDIO.root.querySelector("[data-sst-why]");
   if (why) why.textContent = "Drawing your map\u2026";
   const W = SHARE_MAP_W, H = SHARE_MAP_H, K = MAPCACHE_SS;
-  routeMapFor(route, W, H, MAP_STYLE_SHARE, false, shareMapFraming(route)).then((md) => {
+  routeMapFor(route, W, H, styles, false, shareMapFraming(route)).then((md) => {
     if (!STUDIO) return;
     // The switches moved while the tiles were on their way: studioSync has already dropped or redrawn it.
     if (STUDIO.run !== run || shareMapSig(run) !== sig) { studioBusy(false); return; }
@@ -44967,8 +45035,10 @@ function studioTakeMap() {
     const lw = 11;
     g.save();
     g.lineJoin = "round"; g.lineCap = "round";
-    shareRoutePath(g, pts); g.strokeStyle = SHARE_INK.keyline; g.lineWidth = lw + 8; g.stroke();
-    shareRoutePath(g, pts); g.strokeStyle = SHARE_INK.ink; g.lineWidth = lw; g.stroke();
+    // ⚠️ THE LINE IS THE OPPOSITE OF ITS MAP. A white line on the pale map would vanish, so the light map turns the pair
+    // over: a deep ink line inside a white edge, exactly as the dark map has a white line inside a deep edge.
+    shareRoutePath(g, pts); g.strokeStyle = light ? SHARE_INK.ink : SHARE_INK.keyline; g.lineWidth = lw + 8; g.stroke();
+    shareRoutePath(g, pts); g.strokeStyle = light ? SHARE_INK.ground : SHARE_INK.ink; g.lineWidth = lw; g.stroke();
     const R = 17;
     const ring = (p) => {
       g.fillStyle = SHARE_INK.keyline; g.beginPath(); g.arc(p[0], p[1], R + 2, 0, 7); g.fill();
@@ -44978,10 +45048,14 @@ function studioTakeMap() {
     };
     ring(pts[0]); ring(pts[pts.length - 1]);
     g.restore();
+    // ⚠️ SWAPPING DARK FOR LIGHT KEEPS THE FRAMING. Same route, same size, same projection, so the runner's drag and pinch
+    // describe the new map exactly; throwing them away would make a tone switch look like a reset.
+    const keep = !!(SPHOTO && SPHOTO.map && SPHOTO.mapSig === sig);
+    const crops = keep ? SPHOTO.crops : {};
     if (SPHOTO && SPHOTO.bitmap && SPHOTO.bitmap.close) { try { SPHOTO.bitmap.close(); } catch (e) {} }
-    SPHOTO = { bitmap: cv, w: cv.width, h: cv.height, id: ++SPHOTO_SEQ, crops: {}, map: true, mapSig: sig,
-      attr: mapAttributionFor(md.prov) };
-    STUDIO.undo = [];
+    SPHOTO = { bitmap: cv, w: cv.width, h: cv.height, id: ++SPHOTO_SEQ, crops: crops, map: true, mapSig: sig,
+      attr: mapAttributionFor(md.prov), mapTone: light ? "light" : "dark" };
+    if (!keep) STUDIO.undo = [];
     // The route is on the map; the templates' own route stays off unless the runner turns it on (shareCardModel ignores it anyway).
     SCARD.routeOn = null;
     if (why) why.textContent = "";

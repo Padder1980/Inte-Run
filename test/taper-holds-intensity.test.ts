@@ -60,11 +60,13 @@ function nonEasyMinutes(w: PlannedWeek): number {
 }
 
 test("BLOCKER: every pre-race taper week carries the work its own event was built around", () => {
-  // ⚠️ THE ORIGINAL DEFECT, STATED AS THE RUNNER MEETS IT. A half or marathon taper must contain
-  // goal-pace work, because that is the gear the whole block was aimed at and the gear the race is
-  // run in. A 5 km or 10 km taper must contain VO2 work, because for those events goal pace IS the
-  // interval work — `paces.goalRace` sits on top of threshold/VO2 — and "3 × 10′ at goal race pace"
-  // would be thirty minutes at 5 km pace, longer than the race itself.
+  // ⚠️ THE ORIGINAL DEFECT, STATED AS THE RUNNER MEETS IT. A taper must contain goal-pace work, because
+  // that is the gear the whole block was aimed at and the gear the race is run in.
+  // ⚠️ FOR EVERY EVENT SINCE 2026-12-01 (owner, the speed-work audit). A 5 km or 10 km taper used to be
+  // required to carry VO2 work INSTEAD, because those events' only race session was then "3 × 10′ at goal
+  // race pace" — thirty minutes at 5 km pace, longer than the race. They have their own small one now,
+  // "4 × 1 km at goal race pace", which is what coaches give in the week before a 5 km or a 10 km; race
+  // week still keeps the short VO2 sharpener, by id.
   for (const distance of EVENTS) {
     const p = plan(distance, 1500);
     const taper = p.weeks.filter((w) => w.phase === "taper" && !isRaceWeek(w));
@@ -72,7 +74,7 @@ test("BLOCKER: every pre-race taper week carries the work its own event was buil
     for (const w of taper) {
       const kinds = w.sessions.filter((s) => QUALITY.includes(s.type)).map((s) => s.type);
       assert.ok(kinds.length >= 1, `${distance} taper week ${w.index} has no quality session at all`);
-      const wanted = distance === "half" || distance === "marathon" ? "race-specific" : "vo2";
+      const wanted = "race-specific";
       assert.ok(kinds.includes(wanted),
         `${distance} taper week ${w.index} carries [${kinds.join(", ")}] — it needs ${wanted} work, which is what this event's block was built around`);
     }

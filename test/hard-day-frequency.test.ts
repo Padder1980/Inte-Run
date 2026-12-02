@@ -109,6 +109,21 @@ const hardDays = (w: PlannedWeek): number =>
 
 const DISTANCES = ["5k", "10k", "half", "marathon"];
 
+// ⚠️ 2026-12-01 (owner, the speed-work changes): A MARATHON-PACE LONG RUN WEEK HAS ONE MIDWEEK SESSION BY DESIGN. Its long
+// run carries up to a quarter of the week at marathon pace and IS the week's race-specific session, so the midweek is one
+// short threshold. That is still Hudson's two hard days — he counts a long run with a hard finish as one (`hardDays`) —
+// so these guards are restated on that count for those weeks only, and hold every other week to two quality sessions.
+const mpWeek = (w: PlannedWeek): boolean =>
+  w.sessions.some((s) => s.type === "long" && (s.steps ?? []).some((st) => /^Marathon pace/.test(st.label ?? "")));
+const twoHard = (w: PlannedWeek, what: string): void => {
+  if (mpWeek(w)) {
+    assert.equal(w.qualitySessionCount, 1, what + " (a marathon-pace long run week) carries " + w.qualitySessionCount + " midweek sessions");
+    assert.equal(hardDays(w), 2, what + " (a marathon-pace long run week) is not two hard days");
+  } else {
+    assert.equal(w.qualitySessionCount, 2, what + " carries " + w.qualitySessionCount + ", not the book's two");
+  }
+};
+
 test("BLOCKER: the per-phase rule IS Hudson's shape — base 1, build 2, peak 2, taper 1, deload 1", () => {
   let build = 0;
   let peak = 0;
@@ -127,19 +142,11 @@ test("BLOCKER: the per-phase rule IS Hudson's shape — base 1, build 2, peak 2,
         }
         if (w.phase === "build") {
           build++;
-          assert.equal(
-            w.qualitySessionCount,
-            2,
-            `${dist}/${secs}: build week ${w.index} carries ${w.qualitySessionCount}, not the book's two`,
-          );
+          twoHard(w, `${dist}/${secs}: build week ${w.index}`);
         }
         if (w.phase === "peak") {
           peak++;
-          assert.equal(
-            w.qualitySessionCount,
-            2,
-            `${dist}/${secs}: peak week ${w.index} carries ${w.qualitySessionCount}, not the book's two`,
-          );
+          twoHard(w, `${dist}/${secs}: peak week ${w.index}`);
         }
         if (w.phase === "taper") {
           assert.equal(w.qualitySessionCount, 1, `${dist}/${secs}: taper week ${w.index} is not one`);
@@ -166,12 +173,8 @@ test("BLOCKER: the frequency caps bind ONLY where the book does not tread — 5,
       const weeks = body(p).filter((w) => !w.isDeload && (w.phase === "build" || w.phase === "peak"));
       assert.ok(weeks.length > 0, `${days}d/${dist}: no build or peak weeks to measure`);
       for (const w of weeks) {
-        assert.equal(
-          w.qualitySessionCount,
-          2,
-          `${days}d/${dist}: ${w.phase} week ${w.index} was capped to ${w.qualitySessionCount} — a cap is ` +
-            `binding at a frequency the book prescribes, which is the one thing these caps must never do`,
-        );
+        twoHard(w, `${days}d/${dist}: ${w.phase} week ${w.index} — a cap binding at a frequency the book prescribes, ` +
+          `which is the one thing these caps must never do —`);
       }
     }
   }

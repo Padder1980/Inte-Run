@@ -33,6 +33,9 @@ function appScript(): string {
   return html.slice(open + 8, close);
 }
 const SRC = appScript();
+// The page's own pace-model version, read off it rather than typed here: it moves when the pace derivation does
+// (3 since 2026-12-01, when race pace began to build toward the goal), and a typed copy goes stale with it.
+const PMODEL = Number(/const PACE_MODEL_VERSION = (\d+);/.exec(SRC)![1]);
 function fnBody(name: string): string {
   const at = SRC.indexOf("function " + name + "(");
   assert.ok(at >= 0, "no function " + name + " in the build");
@@ -188,7 +191,7 @@ test("a run added by hand is a subset of a recorded run, and nothing on it is in
   assert.equal(run.dateIso, TODAY);
   // ⚠️ anchor and pmodel ARE set, as the wrist does: a run without pmodel stops the flags engine's walk.
   assert.equal(run.anchor, 1500);
-  assert.equal(run.pmodel, 2);
+  assert.equal(run.pmodel, PMODEL);
   assert.equal(run.indoor, undefined, "an outdoor run was marked indoor");
   assert.equal(api.runOriginOf(run), "manual");
   assert.equal(r.link, null);
@@ -433,7 +436,7 @@ test("linking a recorded free run after the fact stamps it like a planned run, a
 test("BLOCKER: the flags engine skips an unlinked hand-added run — it no longer stops the walk", () => {
   const { api, state } = sandbox();
   const real = (id: string) => ({ id, type: "easy", distKm: 8, avgPaceSec: 340, sec: 2720, rpe: 4, rband: { min: 3, max: 4 },
-    pband: { minSecPerKm: 330, maxSecPerKm: 360 }, anchor: 1500, pmodel: 2, dateIso: TODAY });
+    pband: { minSecPerKm: 330, maxSecPerKm: 360 }, anchor: 1500, pmodel: PMODEL, dateIso: TODAY });
   const hand = api.buildManualRun(form()).run;
   delete hand.pmodel; // the exact shape that used to break the walk: and it must now be skipped before it is read
   state.logged = [hand, real("r1"), real("r2")];

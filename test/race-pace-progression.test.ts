@@ -92,15 +92,25 @@ test("the BASE phase still has none of it", () => {
   }
 });
 
-test("a 5k or 10k block is left alone — its goal pace IS its interval work", () => {
-  // ⚠️ Guards the exclusion, not just the inclusion. A future change that "fixes" short events by
-  // handing them the same formats would prescribe 30 minutes at 5 km pace.
+test("a 5k or 10k block meets race pace in the build too — with its own sessions, never the long races' ones", () => {
+  // ⚠️ INVERTED 2026-12-01, NOT DELETED (owner, the speed-work audit). This guarded the exclusion: a 5 km or 10 km
+  // build had NO race-specific session, because the only one it could have drawn was "3 × 10′ at goal race pace" —
+  // thirty minutes at 5 km pace. They have their own sessions now (5 × 1 km, 2 × 3 km, the cut-downs), and the audit
+  // measured what the exclusion cost: race pace in the 2–3 peak weeks only, where coaches practise it for 4–6 weeks.
+  // What it PROTECTED is unchanged and is what it asserts now: no 5 km or 10 km runner is ever handed the timed
+  // ten-minute reps, and the build's race pace is an introduction, not a peak.
   for (const [distance, tt] of [["5k", 1500], ["10k", 3000]] as const) {
     for (const days of [3, 5]) {
       const p = generatePlan(athlete(days), goal(distance, tt));
-      for (const w of p.weeks.filter((w) => w.phase === "build")) {
-        assert.equal(w.sessions.filter((s) => s.type === "race-specific").length, 0,
-          `${distance}/${days}d: week ${w.index} of the build prescribes a goal-pace session`);
+      const build = p.weeks.filter((w) => w.phase === "build");
+      const rs = build.flatMap((w) => w.sessions.filter((s) => s.type === "race-specific"));
+      assert.ok(rs.length > 0, `${distance}/${days}d: no race pace anywhere in the build`);
+      for (const s of rs) {
+        assert.ok(!(s.steps ?? []).some((st) => st.kind === "rep" && (st.durationSeconds ?? 0) >= 10 * 60),
+          `${distance}/${days}d: the build hands a short-race runner "${s.title}"`);
+      }
+      for (const w of build.filter((x) => x.sessions.some((s) => s.type === "race-specific"))) {
+        assert.equal(w.sessions.filter((s) => s.type === "race-specific").length, 1, `${distance}/${days}d: week ${w.index}`);
       }
     }
   }

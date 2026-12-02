@@ -742,8 +742,14 @@ test("the long run reads like a session — real doses, in the right phases only
   //    a 3-day/week 4-hour marathoner drew 57 minutes at race pace after 79 aerobic, double what
   //    the same plan allowed its fast-finish sibling. No single work step may exceed 45 minutes,
   //    and at 4 days or fewer, 30.
+  //    ⚠️ RESTATED 2026-12-01, NOT RELAXED: the owner's marathon-pace long runs (three or four in the last twelve
+  //    weeks, 4+ days) carry up to 110′ at marathon pace BY DESIGN — that is the change. They are governed by their
+  //    own limits instead (Daniels' 110′ / 29 km, a quarter of the run easy first, a share of the week), asserted in
+  //    test/speed-work-race-specific.test.ts; this guard still holds every OTHER work step to 45′ / 30′, and the
+  //    three-day runner, who gets no marathon-pace long run, to 30′ throughout.
   const threeDay = generatePlan({ ...runnerFor("marathon"), daysPerWeek: 3, recent: { distanceMeters: 5000, timeSeconds: 2400 } },
     { distance: "marathon", raceDateIso: "2026-10-25", targetTimeSeconds: 23040, startDateIso: "2026-08-03" });
+  let mpBlocks = 0;
   for (const p of [marathonPlan, threeDay]) {
     const few = p === threeDay;
     for (const w of p.weeks) {
@@ -753,11 +759,18 @@ test("the long run reads like a session — real doses, in the right phases only
         const rpeMin = st.targetRpe?.min ?? 0;
         if (rpeMin < 4) continue;
         const mins = (st.durationSeconds ?? 0) / 60;
+        if (!few && /^Marathon pace/.test(st.label ?? "")) {
+          mpBlocks++;
+          assert.ok(mins <= 110 && mins <= 0.75 * L.estimatedDurationSeconds / 60 + 0.5,
+            `week ${w.index} long run "${L.title}": a ${Math.round(mins)}min marathon-pace block`);
+          continue;
+        }
         assert.ok(mins <= (few ? 30.5 : 45.5),
           `week ${w.index} long run "${L.title}" holds a ${Math.round(mins)}min work step at ${few ? 3 : 5} days/week`);
       }
     }
   }
+  assert.ok(mpBlocks >= 3, `the five-day marathon plan has ${mpBlocks} marathon-pace long runs`);
 
   // 5. The session's intended-effort band spans its hardest step, or the debrief calls a perfect
   //    execution overcooked and two of those raise a false ease-off flag.

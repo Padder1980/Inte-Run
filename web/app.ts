@@ -6908,8 +6908,30 @@ function saveProfileStore() {
     // answers against. Stamped HERE, where the profile is written, so no path that changes a pace can forget it.
     const sig = JSON.stringify(RUNNER_STATE_FIELDS.map((k) => (profile[k] === undefined ? null : profile[k])));
     if (profile.stateSig !== sig) { profile.stateSig = sig; profile.stateAt = Date.now(); }
+    // ⚠️ 2026-12-01: AND THE DAY THE RUNNER'S FITNESS WAS LAST MEASURED (fitnessAsOfFor), stamped here for the same reason.
+    const fsig = fitSigOf(profile);
+    if (profile.fitSig == null) { profile.fitSig = fsig; profile.fitAt = ""; }
+    else if (profile.fitSig !== fsig) { profile.fitSig = fsig; profile.fitAt = todayIso(); }
     localStorage.setItem("rc_profile_v1", JSON.stringify(profile));
   } catch (e) {}
+}
+/**
+ * THE DAY THE RUNNER'S FITNESS WAS LAST MEASURED, for the goal pace that builds (owner, 2026-12-01; RC.goalRaceForWeek).
+ * Race-pace work starts at the pace today's fitness predicts and steps toward the goal; a fitness check part-way through
+ * a block — a retest, a race, a pace the app re-anchored — restarts that build from its own week, so the engine has to
+ * be told when the fitness it is handed was measured. ONE stamp, written where the profile is written
+ * (saveProfileStore), so no path that changes the 5 km anchor can forget it — the same rule as B9's stateAt.
+ * ⚠️ A CHANGE NOT SAVED YET IS TODAY'S: recompute() runs before saveProfileStore() on every re-anchor path, so the plan
+ * built straight after a retest must already read it as measured now.
+ * ⚠️⚠️ A PROFILE FROM BEFORE THIS HAS NO STAMP, AND THAT READS AS "WHEN THE BLOCK BEGAN" (""), NEVER AS TODAY. Today
+ * would restart every runner's build on the first launch after the update — a plan change nobody asked for, and
+ * the race pace of a runner part-way through a block would drop back to their starting pace.
+ */
+function fitSigOf(pf) { return JSON.stringify([Number(pf.recentTimeS) || 0, Number(pf.twoKmS) || 0]); }
+function fitnessAsOfFor(pf) {
+  if (pf.fitSig == null) return "";
+  if (pf.fitSig !== fitSigOf(pf)) return todayIso();
+  return pf.fitAt || "";
 }
 // Completed runs recorded in-app (from a live GPS or simulated session) — persisted so they
 // survive a reload and show up in your logbook alongside the sample history.
@@ -7662,6 +7684,10 @@ function applyProfile(pf) {
   // §10 piece 4: never on a plan with no race — there is no main race for it to be on the way to.
   const opts = !noRace && pf.bRace && pf.bRace.distance && pf.bRace.dateIso
     ? { secondaryRace: { distance: pf.bRace.distance, dateIso: pf.bRace.dateIso } } : {};
+  // ⚠️ 2026-12-01 — WHEN THE FITNESS WAS MEASURED, so race pace builds from that week toward the goal (fitnessAsOfFor).
+  // Sent only when known: an unstamped profile sends nothing and its build starts where its block does.
+  const fitAt = fitnessAsOfFor(pf);
+  if (fitAt) opts.fitnessAsOfIso = fitAt;
   // §10 piece 4: a plan with no race is its road, and its goal's date only where that road's weeks end (noRaceGoalRoad).
   if (noRace) noRaceGoalRoad(pf, ath, goal, blockFrom, opts);
   // ⚠️ B14 — THE RUNNER'S ROAD AS IT STANDS TODAY (effectiveRoad: fitted to the runway, held at a checkpoint not yet
@@ -19409,12 +19435,15 @@ function adoptSnapshot() {
   const get = (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } };
   // §10 piece 4: and the road, which a start now sets (adoptProf) — Undo puts it back as it was.
   return { prof: planProfSnapshot(), road: JSON.stringify(profile.road || null), stateAt: profile.stateAt, stateSig: profile.stateSig,
+    // 2026-12-01: and the day the fitness was measured (fitnessAsOfFor) — Undo puts back the build it had.
+    fitAt: profile.fitAt, fitSig: profile.fitSig,
     journal: get(JOURNAL_KEY), queue: get(QUEUE_KEY), handover: get(HANDOVER_KEY),
     overrides: JSON.stringify(state.dayOverride || {}) };
 }
 function adoptRestore(snap) {
   for (const k of PLAN_PROF_FIELDS) { if (snap.prof[k] === undefined) delete profile[k]; else profile[k] = snap.prof[k]; }
   profile.stateAt = snap.stateAt; profile.stateSig = snap.stateSig;
+  profile.fitAt = snap.fitAt; profile.fitSig = snap.fitSig;
   if (snap.road !== undefined) { try { profile.road = JSON.parse(snap.road); } catch (e) {} }
   const put = (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch (e) {} };
   put(JOURNAL_KEY, snap.journal); put(QUEUE_KEY, snap.queue); put(HANDOVER_KEY, snap.handover);
@@ -31348,6 +31377,10 @@ function draftFromForm() {
     // without it every save would read as a change of fitness, and a plan saved for later with a new 5 km time would
     // lose that time to an edit of the long-run day.
     stateSig: profile.stateSig, stateAt: profile.stateAt,
+    // ⚠️ 2026-12-01: AND THE DAY THE FITNESS WAS MEASURED (fitnessAsOfFor), for the same whole-object reason. Dropped, an
+    // edit of the long-run day would read as "never stamped" and restart a runner's race-pace build from their block's
+    // first week; carried, a new 5 km time typed in this form still reads as measured today.
+    fitSig: profile.fitSig, fitAt: profile.fitAt,
     // ⚠️ B14: AND THE ROAD, for the same reason — this object replaces the profile whole, and an edit of the long-run day
     // must not drop the stages and checkpoint answers. The wizard is a NEW plan: it never inherits the old road
     // (wizardFinish gives it the road its summary showed).
@@ -47558,7 +47591,9 @@ function clearTrainFlag() { if (!state.trainFlag) return false; state.trainFlag 
 // measured on the ratio-band change, a banner fired for 16 of 36 one-minute ability buckets from a
 // habit the app itself had prescribed. It is the same trap the anchor stamp already guards against
 // (see CLAUDE.md), except a model change does not touch recentTimeS, so the anchor misses it.
-const PACE_MODEL_VERSION = 2;
+// ⚠️ 3 since 2026-12-01: race-pace work now builds from today's predicted pace toward the goal (RC.goalRaceForWeek)
+// instead of sitting at the goal from the first session, so every race-pace band before the last four weeks moved.
+const PACE_MODEL_VERSION = 3;
 /**
  * The average pace over the part of the run the plan actually prescribed a pace for.
  * Falls back to the whole outing for runs logged before the window was stamped — those have no

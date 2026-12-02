@@ -30,9 +30,15 @@ const competitive: Athlete = {
   returningFromInjury: false,
 };
 
+// ⚠️ A REAL GOAL FOR EACH RACE, NOT 80 MINUTES FOR ALL OF THEM (2026-12-01). The fixture's one goal made a 5 km race pace
+// 16:00/km for this 18:20 runner, which cost nothing while race sessions were timed; since the 5 km and 10 km got their
+// own sessions set by distance (5 × 1 km, 3 × 3 km…), sixteen-minute kilometres priced every one of them over the
+// 70-minute work cap and the reachability guard reported real sessions as dead. A fixture must carry a value a runner
+// could have: these are this runner's own predictions, about 2% quicker.
+const GOAL_S: Record<RaceDistanceKey, number> = { "1mile": 330, "5k": 1100, "10k": 2290, half: 5070, marathon: 10700 };
 function goalFor(distance: RaceDistanceKey, weeks: number): Goal {
   const race = new Date(Date.UTC(2026, 6, 27) + weeks * 7 * 86_400_000).toISOString().slice(0, 10);
-  return { distance, targetTimeSeconds: 80 * 60, raceDateIso: race, startDateIso: "2026-07-27" };
+  return { distance, targetTimeSeconds: GOAL_S[distance], raceDateIso: race, startDateIso: "2026-07-27" };
 }
 
 // ---- the pace ladder ------------------------------------------------------
@@ -212,8 +218,12 @@ test("every format is reachable by some real plan", () => {
   for (const dist of ["1mile", "5k", "10k", "half", "marathon"] as const) {
     for (const weeks of [6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 24, 26, 30, 35]) {
       for (const days of [3, 4, 5, 6, 7]) {
-        for (const experience of ["recreational", "competitive"] as const) {
-          const ath: Athlete = { ...competitive, daysPerWeek: days, experience };
+        // ⚠️ AND A COMEBACK AXIS (2026-12-01), the runway axis's lesson again: race pace now takes some 5 km and 10 km build
+        // slots and the marathon-pace weeks take a threshold slot, so four big VO2/threshold formats stopped landing on
+        // this grid (94% against 95%). A runner coming back is laid out differently (their build adds its second session
+        // half-way), which gives the rotation phase shapes the grid did not have. Widened, not lowered.
+        for (const experience of ["recreational", "competitive"] as const) for (const returningFromBreak of [false, true]) {
+          const ath: Athlete = { ...competitive, daysPerWeek: days, experience, returningFromBreak };
           for (const w of generatePlan(ath, goalFor(dist, weeks)).weeks) {
             for (const s of w.sessions) seen.add(s.title);
           }

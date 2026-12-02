@@ -300,6 +300,61 @@ export function deriveTrainingPaces(recent: RecentPerformance, goal?: Goal): Tra
 }
 
 /**
+ * How many weeks at the end of a block are run at the goal pace itself, race week included.
+ * See `goalRaceForWeek` — "goal pace only in the last three or four weeks".
+ */
+export const GOAL_PACE_FULL_WEEKS = 4;
+
+/**
+ * THIS WEEK'S RACE PACE: GOAL PACE IS WHERE THE BLOCK ARRIVES, NOT WHERE IT STARTS (owner, 2026-12-01).
+ *
+ * ⚠️⚠️ BEFORE THIS, EVERY RACE-PACE STEP IN A BLOCK WAS RUN AT THE GOAL PACE FROM THE FIRST ONE. The speed-work
+ * audit measured what that means for an ambitious goal: at 7% faster than current fitness (which the app calls
+ * "ambitious" yet reachable for 72 of 96 recreational runners) the 5 km goal pace sits inside the runner's own
+ * current MILE pace in every plan — so "3 × 10′ at goal pace" was three reps each longer than an all-out mile — the
+ * 10 km goal pace is their current 3 km pace, and a marathon goal pace is quicker than their current threshold.
+ * And 2% and 7% goals gave identical session schedules in 479 of 480 pairs. Coaches do not train that way: Daniels
+ * keeps race-pace work about 10 s/mile slower than goal until the last six of eighteen weeks, and McMillan and
+ * Canova set it from current fitness and move it as the runner improves.
+ *
+ * So race-pace work starts at the pace today's fitness predicts for the race and steps evenly toward the goal,
+ * reaching it `GOAL_PACE_FULL_WEEKS` before the race (race week included) and holding it there.
+ * ⚠️ ONLY A GOAL QUICKER THAN TODAY'S FITNESS BUILDS. A goal at or slower than the prediction is race pace from the
+ * first week, exactly as before — a runner who chose to race within themselves has nothing to build towards. A
+ * blank goal is derived by this same prediction (`deriveGoalTimeSeconds`, with the same mileage), so it never builds.
+ * ⚠️ THE PREDICTION IS `deriveGoalTimeSeconds` — Riegel, with the marathon's endurance correction — so the start is
+ * the honest one: Riegel alone flatters the marathon for half of recreational runners (see that function).
+ * ⚠️ RE-DERIVED AFTER EVERY FITNESS CHECK, AND `fromWeek` IS HOW. The ramp starts at the week the fitness was last
+ * measured, not at week one: a runner re-tested in week 8 is AT their new predicted pace in week 8 and builds from
+ * there. Starting the ramp at week one with the new fitness would count the improvement twice — they would be put
+ * part of the way from their NEW fitness toward the goal, as if the first seven weeks were still to come.
+ * ⚠️ THE BAND IS THE GOAL'S OWN WIDTH (±3 s/km), so a week at the goal is byte-identical to `paces.goalRace`.
+ */
+export function goalRaceForWeek(o: {
+  recent: RecentPerformance;
+  goal: Goal;
+  /** The runner's stated weekly kilometres, when they gave one — the marathon prediction reads it. */
+  weeklyKm?: number;
+  /** This week's number in the block, 1-based. */
+  week: number;
+  /** The week the runner's fitness was last measured (1 when it was measured before the block began). */
+  fromWeek: number;
+  /** The race's week number — the block's last week. */
+  raceWeek: number;
+}): PaceRange {
+  const metres = RACE_DISTANCES_M[o.goal.distance];
+  const goalPace = paceSecPerKm(o.goal.targetTimeSeconds, metres);
+  const nowPace = paceSecPerKm(deriveGoalTimeSeconds(o.recent, o.goal.distance, { weeklyKm: o.weeklyKm }), metres);
+  const reach = o.raceWeek - (GOAL_PACE_FULL_WEEKS - 1);
+  let f: number;
+  if (!(nowPace > goalPace) || o.week >= reach) f = 1;
+  else if (o.week <= o.fromWeek) f = 0;
+  else f = (o.week - o.fromWeek) / (reach - o.fromWeek);
+  // The goal itself, not `now + 1 × (goal − now)`: floating point could round a band edge the other way.
+  return band(f === 1 ? goalPace : nowPace + f * (goalPace - nowPace), 3, 3);
+}
+
+/**
  * Fold a MAS-derived VO2 band into an existing set of paces without breaking the ladder.
  *
  * A 1 km time trial is the sharpest input the app has for interval pace, so it is worth using — but

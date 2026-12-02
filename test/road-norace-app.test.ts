@@ -192,7 +192,7 @@ test("BLOCKER: through the real engine, the weeks already laid out never change 
 });
 
 // ---- 2. The profile: applyProfile, the setup form, the wizard's checks, the Plan screen's header -------------------
-const APP_FNS = ["applyProfile", "planStartIso", "blockStartIso", "holdBeforeStart", "firstShownWeek", "returnKind",
+const APP_FNS = ["applyProfile", "fitnessAsOfFor", "fitSigOf", "planStartIso", "blockStartIso", "holdBeforeStart", "firstShownWeek", "returnKind",
   "experienceFor", "resolvedStatus", "trainingYearsFor", "typeCeilingFor", "isNoRace", "noRaceGoalRoad", ...ROAD_FNS,
   "wizFieldVal", "draftFromForm", "raceEventFor", "raceEventOf", "roadDaysEdited", "formStartIso", "isBeginnerStatus", "goalsForAge", "currentAgeAnswer", "derivedGoalS",
   "goalNoRaceNow", "goalKindAsked", "wizStepError", "goalCardInner", "seg", "planHeadHtml", "targetChosen", "esc",

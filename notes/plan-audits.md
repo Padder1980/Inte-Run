@@ -762,3 +762,127 @@ Muñoz 2014; beyond that "unrealistic" + "Use X instead"; the plan is still buil
 Sources: Esteve-Lanao 2005/2007, Muñoz 2014, Stöggl & Sperlich 2014, Seiler 2010, Seiler & Tønnessen 2009, Haugen 2022, Rosenblat
 2019/2025, Daniels' Running Formula, Pfitzinger Advanced Marathoning, Hansons, Hudson & Fitzgerald Run Faster, Gaudette/McMillan
 2014, Davis 2011 (Canova), Bosquet 2007, Paavolainen 1999, Llanos-Lagos 2024.
+
+## THE SPEED-WORK CHANGES ARE BUILT (owner, asked 2026-12-01, built 2026-12-02)
+
+Asked one question at a time (his ADHD rule), he said **yes to all seven**: the three main changes and the four smaller
+ones. Every one changes plans, so each is listed with where it lives. Suite 2,380 → **2,403**, `npm run verify` green;
+`test/speed-work-race-specific.test.ts` (19 guards) and `test/fitness-date-app.test.ts` (4, the app's own code lifted out
+of the built page); **28 deliberate re-breaks, 28 caught** — three only after their guard was strengthened (below).
+
+| change | where | what it does |
+|---|---|---|
+| 1. marathon-pace long runs | `marathonPaceWeeks`, `withMarathonPaceBlock`, `buildWeek`, `qualityContentsFor` | 3–4 in the last 12 weeks, every other eligible week counted back from 3 weeks out, 4+ running days; the block 15% → 25% of its WEEK's distance (solved: t = share·W / (v_mp − share·(v_mp − v_e))), capped at Daniels' 110′ / 29 km and 75% of the run; that week's midweek is ONE small threshold format (asked as phase "build", the only phase with small threshold formats) |
+| 2. goal pace that builds | `goalRaceForWeek` (paces.ts), `pacesForWeek` in `generatePlanCore`, `GenerateOptions.fitnessAsOfIso` | race-pace bands start at `deriveGoalTimeSeconds` (Riegel + the marathon's endurance correction — the same derivation as a blank goal, so a blank goal never builds) and step linearly to the goal, reached `GOAL_PACE_FULL_WEEKS` (4) before the race, race week included; only a goal QUICKER than today's fitness builds; the race itself and `plan.paces.goalRace` stay the goal |
+| 3. 5 km / 10 km race sessions | `RACE_FORMATS`, `maxEventKm`, `lighterWeekOnly`, `raceEffortFor`, `quickerFinish` | 5 km: 5 × 1 km (2′30″), 6 × 1 km (big), 3 × 1 km + 3 × 400 m at 3 km pace; 10 km: 2 × 3 km, 3 × 3 km (big), 5 × 2 km (big), 3–2–1 km cut-down finishing at 5 km pace; both: 4 × 1 km (small, lighter weeks only); `race-3x10`, `race-cutdown`, `race-sandwich` → `minEventKm: 21`; RPE by the RACE: 8–9 / 7–8 / 5–6 / 4–5 (5 km, 10 km count hard) |
+| 4a. race pace sooner | `qualityContentsFor` build + taper branches | short races join the late-build `introRace`, plus their last two build weeks always; a 10 km's race session takes the THRESHOLD slot (the VO2 one stays); the first taper week draws race pace for every distance (4 × 1 km for short races); under 15 the taper keeps its VO2 session |
+| 4b. the half's longer finish | `longRunFor` peak | cap 35/25′ → 45/35′ and share of the run 30/22% → 35/27% (half only) |
+| 4c. four-day second session | `buildWeek` | a 5 km/10 km four-day PEAK week with two sessions runs its long run plain, so its steady finish no longer counts as the second hard day |
+| 4d. taper strides | `buildWeek` easy loop, `shakeoutSession`, `easyRun(…, strideReps)` | the first easy day of each taper week is "easy + strides" (6 × 20″), never the 7th-day jog or a returner; the race-eve shakeout carries 4 |
+
+⚠️⚠️ **WITH NOTHING ELSE CHANGED, WEEKS UNDER THE 68% FLOOR WENT 24 → 46 OF 18,216, SO A POST-CONDITION CAME WITH THEM.**
+Every new breach was a week whose LONG RUN carried the new work: a fast four-day marathoner's last marathon-pace week at
+65.8%, a five-day competitive half runner's peak at 66.9%, a three-day 10 km build with "3 × 3 km" (which is why 9–10 km
+formats are `big` and the build gets 6 km ones). `buildWeek` now rebuilds a week ONCE when it lands under the floor, with
+`longWorkCapMin` trimming only the long run's work by exactly what the floor needs (+0.5 pt); the midweek sessions never
+move. ⚠️ A half/marathon block never goes under 10′ for it (`cap10`), so trimming cannot flip `longCarriesWork` and hand a
+four-day week a second session; a short race's steady finish may go altogether. ⚠️ **IT ALSO FIXED THE 24 PRE-EXISTING
+BREACHES** (all half/marathon 5-day weeks with a long-run finish) — so the audit's floor line reads 24 → 0, not 24 → 24,
+and `withLongCap`'s "easy" arm is now unreachable on 2,520 capped plans (kept as the net; `test/preference-dials.test.ts`
+restated: the 50-minute cap it used to lift is now honoured).
+
+### Before → after, the repo's own instruments (baseline = `git archive HEAD` at 1675b78, measured untouched)
+
+`tools/audit-progression.mjs`, 1,152 plans / 18,216 weeks:
+
+| | before | after |
+|---|---|---|
+| weeks under the pyramidal/polarized floor | 24 | **0** |
+| rises >1.10, training minutes | 8.7% (730) | 9.5% (800) |
+| rises >1.10, counted km | 16.2% (1,362) | **14.8% (1,247)** |
+| worst single jump, minutes / km | 1.30× / 1.36× | 1.30× / 1.37× |
+| race-pace share build / peak / taper | 1.6 / 16.2 / 8.1% | **3.5** / 15.7 / **12.4%** |
+| race pace b→build→peak: 5 km · 10 km | 0→0→13.1 · 0→0→13.0 | 0→3.5→9.7 · 0→2.9→12.3 |
+| race pace b→build→peak: half · marathon | 0→2.7→19.0 · 0→3.2→18.4 | 0→2.7→20.3 · 0→4.9→18.7 |
+| peak hard / moderate | 1.3 / 18.2% | 6.4 / 13.3% (5 km and 10 km pace now count hard) |
+| deload depth | 29.2% | 29.3% |
+| taper cut mean / min / max | 35.7 / 21.3 / 47.4% | 34.5 / **22.0** / 43.1% |
+| long run not the longest of its week | 0.8% | 0.6% |
+| B-race axis: floor; long-run inversion | 21→18; 121→137 | 0→0; 90→99 |
+
+`tools/audit-five-rules.mjs`, 960 plans / 16,416 weeks: rule 2 weeks under 75% easy **407 → 597**, under 80% 1,677 →
+2,097, worst week 67.9% → **68.0%**; rule 3 transitions over 1.30 **74 → 57**, worst 1.438× → 1.447×.
+⚠️ **THE TWO COSTS, STATED:** more weeks under 75% (the spec's figure, not the engine's — the engine's floor is 68% and no
+week breaks it) because race pace is now practised in more weeks, and +70 minute-rises over 1.10, almost all 10 km peak
+weeks (5 × 2 km and 3 × 3 km are the biggest sessions a 10 km plan now has) and marathon weeks alternating a
+marathon-pace long run with the usual two sessions. Rule 3 — the stricter, trailing-month rule — improved.
+
+### Before → after, the audit's own questions (a 768-plan grid rebuilt for it: 4 races × recreational/competitive × 3–6 days × 5 km 20/25/30 min × goal 2% or 7% quicker than the app's own prediction × Hudson's length or 30 weeks × volume stated or blank; Monday start; race week out)
+
+| | before | after |
+|---|---|---|
+| marathon (4+ days): long runs with 45′+ at marathon pace | 0 | **3.3** (2–4) |
+| marathon: biggest race-pace session, % of its week · km | 17.2% · 8.2 | **24.0% · 12.4** |
+| marathon: longest unbroken marathon pace | 6.3 km | **12.0 km** (to 17.4) |
+| half: longest unbroken goal pace | 5.6 km | **7.1 km** (to 10.4) |
+| 5 km: weeks with race pace in the last 8 · km | 2.5 · 16.4 | **5.4 · 24.7** |
+| 5 km: biggest single race-pace session | 7.5 km (3 × 10′) | **5.5 km** (5–6 × 1 km) |
+| 10 km: weeks with race pace in the last 8 · km | 2.5 · 16.7 | **5.4 · 30.8** |
+| 4-day peak weeks with both sessions: 5 km · 10 km | 44% · 63% | **100% · 100%** |
+| taper weeks with an easy-day strides session | 0% | **100%** |
+| 7% goals: first race-pace session, share of the way to goal | 0.88–1.01 | **0.74–0.79** (it comes late in the block, on the ramp) |
+| weeks under the floor (this grid) | 20 | **0** |
+
+### Consequences that had to move, each measured
+
+- ⚠️⚠️ **THE 10 KM AND MARATHON TAPERS DEEPENED** — and the marathon's TAPER did not get heavier, its PEAK got lighter: a
+  marathon-pace week has one midweek session where its neighbours have two, so on `test/generate-plan.test.ts`'s fixture the
+  biggest week fell 57.9 → 54.0 km and the week before race week, unchanged at 37.0 km, measured 31.5%. The 10 km's first
+  taper week now holds race pace (4 × 1 km where it had a 2.9 km fartlek): 31.7%. taper.ts's own rule (shallowest value
+  clearing 33%, still shallower than race week): **10 km 0.67 → 0.65 (33.7%), marathon middle week 0.62 → 0.59 (33.3%)**;
+  notes re-derived (~36 / ~34 / ~35 / ~18 then ~33%). ⚠️ Re-broken back to 0.67, the 30% floor test still passed — so the
+  note figures are now asserted against the delivered cut (±1 point), which is the guard that sees it.
+- ⚠️ **`PACE_MODEL_VERSION` 2 → 3**: every race-pace band before the last four weeks moved, and the flags engine must not
+  read the prescription moving as the runner moving (`notes/plan-engine-models.md`, the pace model). `test/manual-runs.test.ts`
+  now reads the version off the page instead of typing 2.
+- ⚠️⚠️ **THE FITNESS DATE LIVES IN THE APP** (`saveProfileStore` stamps `profile.fitSig`/`profile.fitAt` when the 5 km anchor
+  or the 2 km trial changes; `fitnessAsOfFor` reads it; `applyProfile` sends `fitnessAsOfIso`). Anchored at week one instead,
+  a retest in week 8 would count the gain twice (the new fitness, then part of the way to the goal on top). ⚠️ A change not
+  yet saved reads as TODAY (every re-anchor path runs `recompute()` before saving). ⚠️⚠️ **A PROFILE FROM BEFORE HAS NO
+  STAMP AND READS AS THE BLOCK'S START, NEVER TODAY** — today would restart every runner's build on the first launch after
+  the update. Carried through `draftFromForm` and `adoptSnapshot`/`adoptRestore`, as `stateSig`/`stateAt` are. Eight app
+  test files lift `applyProfile` out of the built page; their function lists gained `fitnessAsOfFor`/`fitSigOf` (the one
+  list that names functions which READ THE RACE must not — `test/road-norace-app.test.ts` caught my over-eager edit).
+- ⚠️ **A ROUNDING EDGE IN THE ADDED DAY (B14), EXPOSED, NOT CAUSED.** `phaseInAddedDays` checks the joining week as
+  `om + ADDED_DAY_OPEN_MIN`, but the 20-minute run is set by distance and came out at 20.8: on 16 of 672 habit-builders'
+  roads (45:00 5 km, coming back, 3 → 4 days) a week the changes moved by a minute tipped to 1.206× against 1.2. Three fixes
+  were tried and two cascaded into the file's other rules (the day waiting into a recovery week, where 21′ is 20.6% of it;
+  then waiting two weeks); what holds all four rules is the run stepping down a minute ON THAT WEEK ONLY until it fits —
+  everywhere else the new day still opens at twenty minutes, which `test/road-stages.test.ts` pins.
+- **`test/session-library.test.ts`'s fixture gave every race an 80-minute goal**: a 16:00/km 5 km race pace priced every new
+  distance-set session over the 70-minute work cap, so real sessions read as dead. Now each race's own goal for that runner
+  (~2% quick), and a comeback axis (the runway axis's lesson: race pace took some build slots, and four big VO2/threshold
+  formats fell off the grid, 94% against 95%). Widened, not lowered.
+- Restated, never deleted: `race-pace-progression` (short races now MEET race pace in the build, never the 10′ reps);
+  `taper-holds-intensity` (every event's pre-race taper week holds race pace); `hard-day-frequency` (a marathon-pace week is
+  one midweek session + the long run = Hudson's two hard days); `generate-plan` (the 45′/30′ long-run work ceiling holds
+  every block except the marathon-pace one, which has its own limits); `preference-dials` (a growth dial that cannot move a
+  plan the race holds up — derived as default peak > 1.03 × its own target, measured 1 of 144; the picker's "does not hold"
+  window derived, 70–81 → 70–79).
+
+### The three guards that escaped their first re-break, and why
+
+1. **A marathon-pace week keeping two midweek slots** — the one-session rule is held twice (the count in `buildWeek`, the
+   session in `qualityContentsFor`), and with only the second the week silently LOST A RUN. The guard counted sessions; it
+   now counts running days too.
+2. **Daniels' 110′ ceiling lifted** — never binds for ordinary runners (the week's share and 75% of the run bind first). A
+   30:00 runner stating 80 km on 6 days is where it binds, and is now in the test, at exactly 110′.
+3. **The 10 km taper back to 0.67** — over the 30% floor, so only the note-figure guard sees it (and its first tolerance of
+   ±1.5 let a one-point stale note through; every figure is within 0.7 of its week, so ±1).
+
+### Found, not fixed — on the Road Map
+
+⚠️ **A HALF OR MARATHON BUILD ALWAYS DRAWS "3 × 10′ AT GOAL RACE PACE", NEVER THE CUT-DOWN.** `introRace` gates on
+`rot % 2 === 0` and the build's race pool is exactly two formats, so the format index `rot % 2` is always 0 — the
+gate-and-position-correlated trap `notes/plan-engine-models.md` records for the session library. Pre-existing; short
+races escape it only because their last two build weeks now draw whatever the rotation says. Road Map `pc-build-race-variety`.

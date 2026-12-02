@@ -57,7 +57,7 @@ const WED = addDays(MONDAY, 2);
 const START = MONDAY;
 const RACE = addDays(MONDAY, 7 * 19 + 6);
 
-const FNS = ["isoAdd", "dmon", "runDateLabelIso", "esc", "applyProfile", "planStartIso", "blockStartIso", "holdBeforeStart",
+const FNS = ["isoAdd", "dmon", "runDateLabelIso", "esc", "applyProfile", "fitnessAsOfFor", "fitSigOf", "planStartIso", "blockStartIso", "holdBeforeStart",
   "firstShownWeek", "returnKind", "adoptPlan", "recompute", "normalizeWeekStarts", "computeToday", "planDefaultWeek",
   "profileImpact", "profileImpactHtml", "reentryKm", "bRaceWindow", "bRaceAhead", "bRacePlaced", "raceKeyOf", "loadAdjust",
   "legacySid", "sidKeys",

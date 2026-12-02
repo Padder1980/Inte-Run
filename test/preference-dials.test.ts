@@ -63,7 +63,7 @@ test("BLOCKER: how fast mileage grows — the peak's height above what they run,
   assert.ok(VOLUME_GROWTH.progressive > VOLUME_GROWTH.gradual && VOLUME_GROWTH.gradual > VOLUME_GROWTH.steady && VOLUME_GROWTH.steady >= 1,
     "the growth values are not in order, or one peaks below what the runner already runs");
   const ratios: Record<string, number[]> = { progressive: [], gradual: [], steady: [] };
-  let changed = 0, n = 0, steppedBack = 0;
+  let changed = 0, n = 0, steppedBack = 0, held = 0;
   for (const { who, g, a } of grid([4, 5, 6], [30, 50, 80])) {
     const stated = a.weeklyVolumeKmCurrent!;
     const base = generatePlan(a, g);
@@ -79,7 +79,14 @@ test("BLOCKER: how fast mileage grows — the peak's height above what they run,
         assert.equal(v, "steady", who + ": only Steady can step back to Gradual");
         assert.deepEqual(p.weeks, generatePlan({ ...a, volumeGrowth: "gradual" }, g).weeks, who + ": stepped back to Gradual, yet not the Gradual plan");
       }
+      // ⚠️ 2026-12-01: OR THE DEFAULT PLAN IS ALREADY ABOVE ITS OWN TARGET AT ITS SMALLEST, so no smaller target can
+      // move it. Measured once the speed-work changes landed: a marathon at 30 km a week on six days peaks at 43 km
+      // whatever is asked (the race's long-run floor), against the default's own 37.5 km target, and Gradual built the
+      // identical plan — where before it differed by 1 km in two weeks. A dial cannot shrink what the race holds up;
+      // derived here, never listed, and held rare below.
+      const floorBound = peakKm(base.weeks) > stated * VOLUME_GROWTH.progressive * 1.03;
       if (JSON.stringify(p.weeks) !== JSON.stringify(base.weeks)) changed++;
+      else if (!note && floorBound) held++;
       else assert.equal(note, GROWTH_FELL_BACK.progressive, who + " " + v + ": the dial changed nothing and did not say why");
       // ⚠️⚠️ WHAT THE DIAL MOVES IS THE PEAK'S HEIGHT ABOVE WHAT THEY RUN NOW — measured, not assumed. Growth from
       // week one to the peak is NOT reliably smaller: a 10K at 30 km on 5 days went 27.2 -> 38.3 km (progressive)
@@ -106,7 +113,9 @@ test("BLOCKER: how fast mileage grows — the peak's height above what they run,
   assert.ok(m.progressive > m.gradual && m.gradual > m.steady, "the dial does not order the peak: " + JSON.stringify(m));
   assert.ok(m.steady >= 1, "a Steady block peaks under what the runner already runs: " + m.steady.toFixed(2));
   // Every non-default value changes the plan, except where it had to step all the way back — and those are few.
-  assert.ok(changed + steppedBack >= n && steppedBack <= n * 0.15, changed + " of " + n + " changed, " + steppedBack + " stepped back");
+  assert.ok(changed + steppedBack + held >= n && steppedBack <= n * 0.15, changed + " of " + n + " changed, " + steppedBack + " stepped back");
+  // Measured: 1 of 144 held up by the race. More than a handful would mean the dial had stopped working.
+  assert.ok(held <= 3, held + " plans the dial could not move");
   // ⚠️ AND IT IS ONLY READ WITH A STATED MILEAGE — without one there is nothing to grow from, and the app hides it.
   const a = athlete();
   assert.deepEqual(generatePlan({ ...a, volumeGrowth: "steady" }, goal("half")).weeks, generatePlan(a, goal("half")).weeks,
@@ -196,7 +205,17 @@ test("BLOCKER: how long the long run may get — every choice exactly as offered
   const p75 = generatePlan({ ...a75, longRunMaxMinutes: 75 }, g75);
   assert.ok(longestLong(p75.weeks) <= 75, "a 75-minute limit gave a " + longestLong(p75.weeks) + "-minute long run while a shorter one holds");
   assert.ok(p75.notes.includes(longCapNote(75, longestLong(p75.weeks), "weekOne")), "the lowered limit is not explained: " + p75.notes.filter((n) => /asked/.test(n)));
-  assert.ok(!longRunRangeFor(a75, g75)!.choices.some((c) => c >= 70 && c <= 81), "the picker offers a cap that does not hold");
+  // ⚠️ DERIVED, NOT TYPED (2026-12-01). This read `c >= 70 && c <= 81`, the window measured on the plan as it was; the
+  // speed-work changes moved it to 70–79 (80 and up hold now), and the picker rightly began offering 80. What the line
+  // protects is the rule, not the window: no cap the picker offers is one this plan cannot honour.
+  const holds = (c: number) => {
+    const p = generatePlan({ ...a75, longRunMaxMinutes: c }, g75);
+    return longestLong(p.weeks) <= c && !p.notes.some((n) => n.startsWith("You asked for long runs"));
+  };
+  const failing: number[] = [];
+  for (let c = 60; c <= 90; c++) if (!holds(c)) failing.push(c);
+  assert.ok(failing.includes(75), "the fixture no longer has a cap that does not hold: " + failing);
+  assert.ok(!longRunRangeFor(a75, g75)!.choices.some((c) => failing.includes(c)), "the picker offers a cap that does not hold");
   // ⚠️ NEVER LONGER: where the race's floor sits over the absolute ceiling the natural peak IS the ceiling, and a cap
   // used to lift the long run to the floor — 146 against 145 minutes, measured on a slow half.
   const slow = athlete({ recent: { distanceMeters: 5000, timeSeconds: 1500 } });
@@ -218,19 +237,25 @@ test("BLOCKER: how long the long run may get — every choice exactly as offered
   }
 });
 
-test("BLOCKER: a cap too short for the plan's easy running is lifted, and the runner is told — the picker never offers it", () => {
+test("BLOCKER: a cap that would take a week under the floor is honoured — the long run's finish gives way, never the cap", () => {
   // Measured on test/session-library.test.ts's own sweep: a 5K on three days with no stated mileage, its long run
-  // capped at the race's floor (50 minutes), put a build week at 67.1% easy — under the pyramidal floor.
+  // capped at the race's floor (50 minutes), put a build week at 67.1% easy — under the pyramidal floor — so the cap
+  // was LIFTED, with a note, and the picker offered nothing.
+  // ⚠️⚠️ RESTATED 2026-12-01, AND THE RUNNER IS BETTER OFF FOR IT. `buildWeek`'s floor post-condition (the speed-work
+  // changes) trims a long run's work before its week goes under the floor, so that build week's 10-minute steady
+  // finish gives way and the 50-minute cap the runner chose now HOLDS, with no week under the floor. Measured: across
+  // 2,520 capped plans (4 races × 3–5 days × 5 abilities × 3 runways × 2 mileages × 7 caps) not one is lifted for the
+  // easy floor any more. `withLongCap`'s "easy" arm stays as the net for a future change.
   const a = athlete({ daysPerWeek: 3, recent: { distanceMeters: 5000, timeSeconds: 18 * 60 + 20 }, includeStrength: true });
   const race = (weeks: number) => new Date(Date.UTC(2026, 6, 27) + weeks * 7 * 86_400_000).toISOString().slice(0, 10);
   const g = { distance: "5k", targetTimeSeconds: 1200, raceDateIso: race(20), startDateIso: "2026-07-27" } as Goal;
   const p = generatePlan({ ...a, longRunMaxMinutes: 50 }, g);
   const given = longestLong(p.weeks);
-  assert.ok(given > 50, "a cap that breaks the intensity floor was kept");
-  assert.ok(p.notes.includes(longCapNote(50, given, "easy")), "the cap was lifted without telling the runner: " + p.notes.filter((n) => /asked/.test(n)));
-  assert.ok(breaches(p) <= breaches(generatePlan(a, g)), "the lifted cap still leaves a week under the floor");
-  // No cap can be honoured there, so the picker has nothing to offer (the app hides it unless one is saved).
-  assert.deepEqual(longRunRangeFor(a, g)?.choices, [], "the picker offers caps this plan cannot honour");
+  assert.ok(given <= 50, "the 50-minute cap was not kept: " + given);
+  assert.ok(!p.notes.some((n) => n.startsWith("You asked for long runs")), "a kept cap came with a note: " + p.notes.filter((n) => /asked/.test(n)));
+  assert.ok(breaches(p) <= breaches(generatePlan(a, g)), "the cap leaves a week under the floor");
+  // And the picker offers it now, because it holds — every offer is checked against the plan in the test above.
+  assert.ok(longRunRangeFor(a, g)?.choices.includes(50), "the picker does not offer a cap this plan honours");
   // Where it is offered, its shortest value holds as it is.
   const a2 = { ...a, weeklyVolumeKmCurrent: 30 };
   const g2 = { ...g, raceDateIso: race(12) };

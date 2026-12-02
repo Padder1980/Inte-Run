@@ -509,6 +509,8 @@ export function easyRun(
   paces: TrainingPaces,
   minutes: number,
   withStrides = false,
+  // How many strides: six on an ordinary easy day, four on the pre-race shakeout (2026-12-01).
+  strideReps = 6,
 ): SessionContent {
   // ⚠️ STRIDES ARE SIX REPETITIONS WITH A RECOVERY BETWEEN THEM, NOT ONE BLOCK. They shipped as a
   // single 120-second step labelled "full recovery", which put the recovery in prose and nowhere
@@ -524,7 +526,7 @@ export function easyRun(
   // Caught by the delivery sweep, not by eye: an easy run is supposed to finish easy, and a run whose
   // final step is a sprint is both bad coaching and the one case that would have needed a cool-down jog
   // adding back. It is still carved OUT of the easy portion below, so the session's total does not move.
-  const STRIDE_SEC = 20, STRIDE_REPS = 6, STRIDE_REC_SEC = 60;
+  const STRIDE_SEC = 20, STRIDE_REPS = Math.max(1, Math.round(strideReps)), STRIDE_REC_SEC = 60;
   const strideSteps: WorkoutStep[] = [];
   if (withStrides) {
     for (let i = 1; i <= STRIDE_REPS; i++) {
@@ -1124,6 +1126,11 @@ export type LongRunOptions = {
   blocks?: { count: number; blockMin: number; floatMin: number; pace: PaceRange; label: string; rpe: { min: number; max: number } };
   /** Title suffix, e.g. "· fast finish" — the minutes stay first so the week list scans. */
   titleSuffix?: string;
+  /**
+   * The race block's own words, when it is not a fast finish: a marathon-pace long run carries an hour or more at
+   * marathon pace, and "fast finish" would describe it wrongly. Absent, the block is a fast finish, as before.
+   */
+  raceBlockText?: { label: string; description: string };
 };
 
 export function longRun(
@@ -1266,14 +1273,14 @@ export function longRun(
     if (opts.raceBlockMin && opts.racePace) {
       steps.push({
         kind: "steady",
-        label: opts.raceLabel
+        label: opts.raceBlockText?.label ?? (opts.raceLabel
           ? `Fast finish at ${opts.raceLabel} — run it on tired legs`
-          : "Race-specific block at goal effort (run while already fatigued)",
+          : "Race-specific block at goal effort (run while already fatigued)"),
         durationSeconds: opts.raceBlockMin * 60,
         targetPaceSecPerKm: opts.racePace,
         targetRpe: opts.raceRpe ?? RPE.steady,
       });
-      description += " Finishes with a sustained block at race effort — the point is meeting your goal pace when your legs are already heavy.";
+      description += opts.raceBlockText?.description ?? " Finishes with a sustained block at race effort — the point is meeting your goal pace when your legs are already heavy.";
     }
     if (opts.steadyFinishMin) {
       steps.push({
@@ -1387,6 +1394,17 @@ type QualityFormat = {
    * who would be covering twice their race distance at race effort.
    */
   minEventKm?: number;
+  /**
+   * Longest event this format suits, in km — the mirror of `minEventKm`. "5 × 1 km at goal race pace" is a 5 km
+   * session; for a marathoner it would be five kilometres of marathon pace under a 5 km runner's title.
+   */
+  maxEventKm?: number;
+  /**
+   * Only for a lighter week — a recovery week, or the taper (which asks with `isDeload`). "4 × 1 km at goal race pace"
+   * is the right touch of race pace in the week before a 5 km and too little for a 5 km runner's peak week, where
+   * coaches give 5–6 km of it; without this the rotation drew it into ordinary peak weeks.
+   */
+  lighterWeekOnly?: boolean;
 };
 
 export type FormatCtx = {
@@ -1501,8 +1519,13 @@ function selectFormat(
   };
   let list = pool;
   if (ctx.phase) list = narrow(list, (f) => f.phases.includes(ctx.phase!));
-  if (ctx.eventKm !== undefined) list = narrow(list, (f) => (f.minEventKm ?? 0) <= ctx.eventKm!);
+  // ⚠️ BOTH BOUNDS IN ONE FILTER, so `narrow` keeps or drops them together — dropped separately, a pool could keep
+  // the floor and lose the ceiling, and hand a marathoner the 5 km sessions.
+  if (ctx.eventKm !== undefined) {
+    list = narrow(list, (f) => (f.minEventKm ?? 0) <= ctx.eventKm! && ctx.eventKm! <= (f.maxEventKm ?? Infinity));
+  }
   if (!ctx.competitive) list = narrow(list, (f) => !f.competitiveOnly);
+  if (!ctx.isDeload) list = narrow(list, (f) => !f.lighterWeekOnly);
   if (ctx.returning) list = narrow(list, (f) => !f.skipWhenReturning);
   if (ctx.isDeload || ctx.avoidBig) list = narrow(list, (f) => f.load !== "big");
   // ⚠️ A DELOAD PREFERS THE SHORTEST SESSION IN THE POOL, and that is how the week gets lighter WITHOUT
@@ -1723,8 +1746,8 @@ export function listWorkouts(paces: TrainingPaces, ctx: FormatCtx = {}): Workout
       assemble("vo2", f.title, f.desc ?? VO2_DESC, f.intensity ?? "hard",
         [warmup(paces, 15, true), ...f.build(paces), cooldown(paces, 10)], f.rpe ?? RPE.vo2)],
     ["race-specific", RACE_FORMATS, (f) =>
-      assemble("race-specific", f.title, f.desc ?? RACE_DESC, f.intensity ?? "moderate",
-        [warmup(paces, 15, true), ...f.build(paces), cooldown(paces, 10)], f.rpe ?? RPE.steady)],
+      assemble("race-specific", f.title, f.desc ?? RACE_DESC, f.intensity ?? raceEffortFor(ctx.eventKm).intensity,
+        [warmup(paces, 15, true), ...f.build(paces), cooldown(paces, 10)], f.rpe ?? raceEffortFor(ctx.eventKm).rpe)],
   ];
   const out: WorkoutOption[] = [];
   for (const [type, pool, make] of pools) {
@@ -1732,6 +1755,7 @@ export function listWorkouts(paces: TrainingPaces, ctx: FormatCtx = {}): Workout
       if (f.competitiveOnly && !ctx.competitive) continue;
       if (f.skipWhenReturning && ctx.returning) continue;
       if (f.minEventKm && ctx.eventKm !== undefined && ctx.eventKm < f.minEventKm) continue;
+      if (f.maxEventKm && ctx.eventKm !== undefined && ctx.eventKm > f.maxEventKm) continue;
       const session = make(f);
       out.push({
         id: f.id,
@@ -2030,8 +2054,21 @@ const RACE_DESC = "Rehearse goal race pace and rhythm. Controlled, repeatable, r
 // kilometres at goal pace, and the deload gating already treats "big" as the thing to hold back. What the
 // build gets is the two ordinary ones: a 3 × 10′ and the cut-down. The peak keeps the whole pool, so the
 // progression from build to peak is still a real step up rather than a relabelling.
+//
+// ⚠️⚠️ THE 5 KM AND 10 KM HAVE THEIR OWN SESSIONS NOW, AND THE THREE TIMED ONES ARE HALF AND MARATHON ONLY (owner,
+// 2026-12-01, from the speed-work audit). Before this, 156 of 192 5 km plans were handed "3 × 10′ at goal race pace":
+// THIRTY MINUTES at 5 km pace, 7.5 km for a 20:00 runner, longer than the race itself, where coaches give 4.4–6.4 km
+// at 5 km pace in reps of 3–5 minutes (Daniels; Gaudette 2014). And the cut-down and the sandwich FINISH AT THRESHOLD,
+// which for a 5 km or 10 km runner is SLOWER than the goal pace the session calls "quicker". So `race-3x10`,
+// `race-cutdown` and `race-sandwich` carry `minEventKm: 21`, and the short races get what coaches give them:
+//   5 km   5–6 × 1 km at goal pace off 2–2½′ jog, or 3 × 1 km then 3 × 400 m at 3 km pace
+//   10 km  3 × 3 km, 4–5 × 2 km off 2′ jog, or a 3–2–1 km cut-down finishing at 5 km pace
+//   both   4 × 1 km — the small one, for a lighter week and the first week of the taper
+// ⚠️ `maxEventKm` KEEPS THEM THERE, the mirror of `minEventKm`: 5 × 2 km at goal pace is a 10 km session and a
+// marathoner's 10 km of goal pace would be a different session with the same title.
+// ⚠️ HOW HARD IT FEELS IS THE RACE'S, NOT THE FORMAT'S — see `raceEffortFor`.
 const RACE_FORMATS: QualityFormat[] = [
-  { id: "race-3x10", title: "3 × 10′ at goal race pace / 2′ jog", phases: ["build", "peak"],
+  { id: "race-3x10", title: "3 × 10′ at goal race pace / 2′ jog", phases: ["build", "peak"], minEventKm: 21,
     build: (p) => reps(3, { durationSeconds: 10 * 60, pace: p.goalRace }, { durationSeconds: 2 * 60, pace: p.easy }) },
   { id: "race-8x1k", title: "8 × 1 km at goal race pace / 60″ jog", phases: ["peak"], minEventKm: 10, load: "big",
     desc: "Eight kilometres at goal pace off a minute's jog — short enough recovery that it starts to feel continuous.",
@@ -2042,14 +2079,14 @@ const RACE_FORMATS: QualityFormat[] = [
   { id: "race-2x5k", title: "2 × 5 km at goal race pace / 5′ jog", phases: ["peak"], minEventKm: 21, load: "big", competitiveOnly: true,
     desc: "Two long goal-pace blocks. As close to the real thing as training gets without racing.",
     build: (p) => reps(2, { distanceMeters: 5000, pace: p.goalRace }, { durationSeconds: 5 * 60, pace: p.easy }) },
-  { id: "race-cutdown", title: "Goal-pace cut-down: 3 km – 2 km – 1 km / 3′ jog", phases: ["build", "peak"],
+  { id: "race-cutdown", title: "Goal-pace cut-down: 3 km – 2 km – 1 km / 3′ jog", phases: ["build", "peak"], minEventKm: 21,
     desc: "Goal pace, then a final kilometre quicker than it. Rehearses the finish, not just the rhythm.",
     build: (p) => ladder([
       { work: { distanceMeters: 3000, pace: p.goalRace }, rec: { durationSeconds: 180, pace: p.easy } },
       { work: { distanceMeters: 2000, pace: p.goalRace }, rec: { durationSeconds: 180, pace: p.easy } },
       { work: { distanceMeters: 1000, pace: p.threshold } },
     ]) },
-  { id: "race-sandwich", title: "15′ easy → 20′ at goal pace → 10′ threshold", phases: ["peak"], load: "big",
+  { id: "race-sandwich", title: "15′ easy → 20′ at goal pace → 10′ threshold", phases: ["peak"], load: "big", minEventKm: 21,
     desc: "Goal pace, then faster still. Teaches you to lift when you are already at race effort — the last three kilometres of any race.",
     build: (p) => gears([
       { label: "Easy to open", minutes: 15, pace: p.easy, rpe: RPE.easy },
@@ -2060,7 +2097,85 @@ const RACE_FORMATS: QualityFormat[] = [
     rpe: RPE.maximal, intensity: "hard", competitiveOnly: true,
     desc: "Race it properly. A hard, measured 5 km tells you more about your fitness than any session — and InteRun will use the result to re-tune your paces. Warm up well, go out honestly, and finish empty.",
     build: (p) => [{ kind: "rep", label: "5 km — race it, honest effort start to finish", distanceMeters: 5000, targetPaceSecPerKm: p.vo2, targetRpe: RPE.maximal }] },
+  // ---- 5 km: reps of 3–5 minutes, 5–6 km at goal pace in all ----
+  { id: "race-5k-5x1k", title: "5 × 1 km at goal race pace / 2′30″ jog", phases: ["build", "peak"], minEventKm: 5, maxEventKm: 5,
+    desc: "Race pace in kilometre pieces. Run each one at the pace you mean to race; the jog is to let you do the next one just as well.",
+    build: (p) => reps(5, { distanceMeters: 1000, pace: p.goalRace }, { durationSeconds: 150, pace: p.easy }) },
+  { id: "race-5k-6x1k", title: "6 × 1 km at goal race pace / 2′ jog", phases: ["peak"], minEventKm: 5, maxEventKm: 5, load: "big",
+    desc: "Six kilometres at race pace with a shorter jog. More than the race itself, in pieces you can hold.",
+    build: (p) => reps(6, { distanceMeters: 1000, pace: p.goalRace }, { durationSeconds: 120, pace: p.easy }) },
+  { id: "race-5k-finish", title: "3 × 1 km at goal race pace, then 3 × 400 m quicker / 2′ jog", phases: ["build", "peak"], minEventKm: 5, maxEventKm: 5,
+    desc: "Race pace, then a gear up to 3 km pace for the 400s. Rehearses the last kilometre of a 5 km, when you have to find more.",
+    build: (p) => [
+      ...reps(3, { distanceMeters: 1000, pace: p.goalRace }, { durationSeconds: 120, pace: p.easy }),
+      ...reps(3, { distanceMeters: 400, pace: quickerFinish(threeKmPace(p), p.goalRace) }, { durationSeconds: 120, pace: p.easy }),
+    ] },
+  // ---- 10 km: longer pieces, 8–10 km at goal pace in the peak, 6 km in the build ----
+  // ⚠️ 9 AND 10 KM OF RACE PACE ARE "big", like the 8 km formats above them, so a build week, a lighter week and a
+  // three-run week never draw them (measured: "3 × 3 km" drawn into a three-day build week took it to 67.7% easy,
+  // under the floor). The build introduces race pace with the 6 km ones: 2 × 3 km and the cut-down.
+  { id: "race-10k-2x3k", title: "2 × 3 km at goal race pace / 2′ jog", phases: ["build", "peak"], minEventKm: 10, maxEventKm: 10,
+    desc: "Two long pieces at race pace — an introduction to the rhythm you will hold for the whole race.",
+    build: (p) => reps(2, { distanceMeters: 3000, pace: p.goalRace }, { durationSeconds: 120, pace: p.easy }) },
+  { id: "race-10k-3x3k", title: "3 × 3 km at goal race pace / 2′ jog", phases: ["peak"], minEventKm: 10, maxEventKm: 10, load: "big",
+    desc: "Three long pieces at race pace. Long enough to find the rhythm you will hold for the whole race.",
+    build: (p) => reps(3, { distanceMeters: 3000, pace: p.goalRace }, { durationSeconds: 120, pace: p.easy }) },
+  { id: "race-10k-5x2k", title: "5 × 2 km at goal race pace / 2′ jog", phases: ["peak"], minEventKm: 10, maxEventKm: 10, load: "big",
+    desc: "Ten kilometres at race pace in five pieces — the whole race distance, with a jog to keep every piece honest.",
+    build: (p) => reps(5, { distanceMeters: 2000, pace: p.goalRace }, { durationSeconds: 120, pace: p.easy }) },
+  { id: "race-10k-cutdown", title: "10K cut-down: 3 km – 2 km at goal pace, then 1 km quicker / 2′ jog", phases: ["build", "peak"], minEventKm: 10, maxEventKm: 10,
+    desc: "Race pace, then a last kilometre at 5 km pace. Rehearses lifting the pace when you are already at race effort.",
+    build: (p) => ladder([
+      { work: { distanceMeters: 3000, pace: p.goalRace }, rec: { durationSeconds: 120, pace: p.easy } },
+      { work: { distanceMeters: 2000, pace: p.goalRace }, rec: { durationSeconds: 120, pace: p.easy } },
+      { work: { distanceMeters: 1000, pace: quickerFinish(fiveKmPace(p), p.goalRace) } },
+    ]) },
+  // ---- both: the small one, which a lighter week and the first week of the taper prefer ----
+  { id: "race-short-4x1k", title: "4 × 1 km at goal race pace / 2′ jog", phases: ["peak"], minEventKm: 5, maxEventKm: 10, load: "small", lighterWeekOnly: true,
+    desc: "A short touch of race pace — enough to keep the rhythm, little enough to stay fresh.",
+    build: (p) => reps(4, { distanceMeters: 1000, pace: p.goalRace }, { durationSeconds: 120, pace: p.easy }) },
 ];
+
+/** About 3 km race pace: the quick end of the VO2 band (`vo2.minSecPerKm` is the 3 km pace less 3 s/km). */
+function threeKmPace(p: TrainingPaces): PaceRange {
+  return { minSecPerKm: p.vo2.minSecPerKm, maxSecPerKm: p.vo2.minSecPerKm + 6 };
+}
+/** About 5 km race pace: the slow end of the VO2 band (`vo2.maxSecPerKm` is the 5 km pace plus 2 s/km). */
+function fiveKmPace(p: TrainingPaces): PaceRange {
+  return { minSecPerKm: p.vo2.maxSecPerKm - 6, maxSecPerKm: p.vo2.maxSecPerKm };
+}
+/**
+ * THE "QUICKER" FINISH IS QUICKER THAN THIS WEEK'S RACE PACE, WHATEVER THE GEAR SAYS.
+ *
+ * ⚠️ The gears come from the runner's fitness TODAY; the race pace can be an ambitious goal. Measured in the speed-work
+ * audit, a 5 km goal 7% faster than current fitness is quicker than the runner's own current mile pace — so a finish
+ * named "3 km pace" can come out SLOWER than the race pace before it, which is the very defect that took the
+ * threshold finish off the 5 km and 10 km cut-downs. So the finish is the gear, or 2% inside race pace, whichever is
+ * the quicker.
+ */
+function quickerFinish(gear: PaceRange, race: PaceRange): PaceRange {
+  const want = mid(race) * 0.98;
+  return mid(gear) <= want ? gear : { minSecPerKm: Math.round(want - 3), maxSecPerKm: Math.round(want + 3) };
+}
+
+/**
+ * HOW RACE PACE FEELS IS A PROPERTY OF THE RACE, NOT OF THE FORMAT (owner, 2026-12-01).
+ *
+ * ⚠️ Every race-specific session used to declare RPE 4–5 and count as "moderate". That is honest for marathon pace and
+ * dishonest everywhere else: 5 km pace is an 8–9, 10 km pace a 7–8, half-marathon pace a 5–6 (the half's own long runs
+ * already said 5–6 while its race sessions said 4–5). And the band is not decoration — `assessTrainingFlags` compares
+ * the runner's honest rating with it, so an honest 8 after 5 × 1 km at 5 km pace read as "harder than intended" and
+ * was evidence for easing the whole plan off.
+ * ⚠️ 5 km and 10 km pace are both faster than threshold, so their work counts as hard. A format's own `rpe` and
+ * `intensity` still win (the time trial is maximal whatever the race).
+ */
+export function raceEffortFor(eventKm?: number): { rpe: RpeBand; intensity: Session["intensity"] } {
+  if (eventKm === undefined) return { rpe: RPE.steady, intensity: "moderate" };
+  if (eventKm <= 5) return { rpe: RPE.vo2, intensity: "hard" };
+  if (eventKm <= 10) return { rpe: RPE.cv, intensity: "hard" };
+  if (eventKm < 30) return { rpe: RPE.tempo, intensity: "moderate" };
+  return { rpe: RPE.steady, intensity: "moderate" };
+}
 
 /** Every format id, by family — so tests can assert the library's shape without exporting builders. */
 export const QUALITY_FORMAT_IDS = {
@@ -2072,7 +2187,8 @@ export const QUALITY_FORMAT_IDS = {
 export function raceSpecificSession(paces: TrainingPaces, variant = 0, ctx: FormatCtx = {}): SessionContent {
   const fmt = selectFormat(RACE_FORMATS, variant, ctx, paces);
   const steps = [warmup(paces, 15, true), ...fmt.build(paces), cooldown(paces, 10)];
-  return assemble("race-specific", fmt.title, fmt.desc ?? RACE_DESC, fmt.intensity ?? "moderate", steps, fmt.rpe ?? RPE.steady);
+  const effort = raceEffortFor(ctx.eventKm);
+  return assemble("race-specific", fmt.title, fmt.desc ?? RACE_DESC, fmt.intensity ?? effort.intensity, steps, fmt.rpe ?? effort.rpe);
 }
 
 

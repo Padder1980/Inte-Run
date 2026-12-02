@@ -57,7 +57,7 @@ const START = addDays(MONDAY, -35);
 /** A Sunday race ten weeks from this Monday: the plan the runner is on. */
 const RACE = addDays(MONDAY, 7 * 10 + 6);
 
-const FNS = ["isoAdd", "dmon", "runDateLabelIso", "esc", "fmtTimeFull", "fmtPace", "applyProfile", "planStartIso", "blockStartIso",
+const FNS = ["isoAdd", "dmon", "runDateLabelIso", "esc", "fmtTimeFull", "fmtPace", "applyProfile", "fitnessAsOfFor", "fitSigOf", "planStartIso", "blockStartIso",
   "holdBeforeStart", "firstShownWeek", "returnKind", "adoptPlan", "recompute", "normalizeWeekStarts", "computeToday",
   "planDefaultWeek", "loadAdjust", "legacySid", "sidKeys", "saveProfileStore", "pauseTierFor", "pauseChanges",
   // the plan history and Your plans

@@ -30,7 +30,7 @@ import {
   honoursModel,
 } from "../science/intensity-distribution.ts";
 import { computeMas, masVo2Range } from "../science/mas.ts";
-import { deriveTrainingPaces, reconcileVo2, withHrZones } from "../science/paces.ts";
+import { deriveTrainingPaces, goalRaceForWeek, reconcileVo2, withHrZones } from "../science/paces.ts";
 import { sessionVolumeMeters } from "../domain/steps.ts";
 import { RACE_DISTANCES_M } from "../domain/units.ts";
 import { easeWeek } from "../adapt/missed-sessions.ts";
@@ -90,6 +90,13 @@ export type GenerateOptions = {
    * is exactly what it was. See `generateRoadPlan`.
    */
   road?: Road;
+  /**
+   * The day the runner's fitness (`athlete.recent`) was last measured — a retest, a race, a re-anchored pace. Race-pace
+   * work builds from the pace that fitness predicts toward the goal, starting from THAT week (`goalRaceForWeek`), so a
+   * fitness check part-way through a block restarts the build from where the runner now is. Absent, or before the
+   * block began, the build starts at week one.
+   */
+  fitnessAsOfIso?: string;
 };
 
 /** Stage B14: one stage of a road, and how many calendar weeks it lasts. */
@@ -1426,7 +1433,15 @@ function phaseInAddedDays(first: PlannedWeek[], added: DayAdded[], weeksAt: (day
       const cap = easy.length ? Math.max(ADDED_DAY_OPEN_MIN, Math.min(...easy)) : ADDED_DAY_OPEN_MIN;
       const want = Math.min(ADDED_DAY_OPEN_MIN + ADDED_DAY_STEP_MIN * k, cap);
       if (capped || weekRunMin(n) <= om + want) { full = true; out.push(n); return; }
-      const h = withNewDayRun(o, n, Math.round(want), paces);
+      let h = withNewDayRun(o, n, Math.round(want), paces);
+      // ⚠️ THE JOINING WEEK HOLDS ITS 1.2× IN THE MINUTES IT DELIVERS (2026-12-01). The start check above adds exactly
+      // ADDED_DAY_OPEN_MIN, but the run is set by distance, rounded to 100 m, so "20 minutes" can come out at 20.8 — and on
+      // 16 of 672 habit-builders' roads a week sitting on the line tipped over: 127 -> 153 minutes against 152.4, once the
+      // speed-work changes moved those weeks by a minute (test/road-days-added.test.ts). There, and only there, the first
+      // run steps down a minute at a time until the week holds: a limit holds in the units the plan is delivered in
+      // (the long-run lift clamp's lesson). Everywhere else the new day still opens at twenty minutes.
+      for (let m = Math.round(want) - 1; h && k === 0 && !o.isDeload && prev > 0 && m >= ADDED_DAY_OPEN_MIN - 3
+        && weekRunMin(h) > prev * ADDED_DAY_RISE_MAX + 1e-9; m--) h = withNewDayRun(o, n, m, paces);
       if (!h) { full = true; out.push(n); return; }
       out.push(h);
       // ⚠️ COMPARED BEFORE ROUNDING: rounded, a 27.4-minute cap gave a 27-minute run that never "reached" it, and the
@@ -1691,6 +1706,24 @@ function generatePlanCore(
   const schedule = annotate(
     phaseSchedule(structuredWeeks, goal.distance, returning, schedulesRecoveryWeeks(athlete, goal)),
   );
+  // ⚠️⚠️ THE GOAL PACE BUILDS (owner, 2026-12-01): each week's race-pace work is at `goalRaceForWeek` — from the pace
+  // today's fitness predicts toward the goal, which it reaches GOAL_PACE_FULL_WEEKS before the race. ONLY THE RACE-PACE
+  // BAND MOVES: every other gear is the runner's fitness and stays one set for the block, and the race itself
+  // (`applyRaceDay`) and the plan's own `paces.goalRace` stay the goal. A week whose band is the goal's gets the very
+  // same `paces` object, so a goal no quicker than today's fitness builds exactly the plan it always did.
+  const week1Monday = addDays(raceMonday, -(structuredWeeks - 1) * 7);
+  const fromWeek = options.fitnessAsOfIso
+    ? Math.min(structuredWeeks, Math.max(1, Math.floor(daysBetween(week1Monday, options.fitnessAsOfIso) / 7) + 1))
+    : 1;
+  const pacesForWeek = (weekIndex: number): TrainingPaces => {
+    if (!(goal.targetTimeSeconds > 0)) return paces;
+    const goalRace = goalRaceForWeek({ recent: athlete.recent, goal, weeklyKm: athlete.weeklyVolumeKmCurrent,
+      week: weekIndex, fromWeek, raceWeek: structuredWeeks });
+    return goalRace.minSecPerKm === paces.goalRace.minSecPerKm && goalRace.maxSecPerKm === paces.goalRace.maxSecPerKm
+      ? paces : { ...paces, goalRace };
+  };
+  // The marathon-pace long runs (owner, 2026-12-01): which weeks, and each one's share of its week.
+  const mpShares = marathonPaceWeeks(schedule, athlete, goal);
 
   const targetPeakKm = targetPeakWeeklyKm(athlete);
   const nonTaperCount = schedule.filter((s) => s.phase !== "taper").length;
@@ -1833,7 +1866,7 @@ function generatePlanCore(
         // The beginner track's ceiling is its OWN endpoint, `beginnerLongPeakMin`, not `peakLong` —
         // buildBeginnerWeek never reads peakLong and its ramp is deliberately gentler.
         return { weekIndex, startDateIso, wp, ceilMin: beginnerLongPeakMin,
-          ctx: { athlete, goal, paces, returning, longMin: beginnerLongPeakMin,
+          ctx: { athlete, goal, paces: pacesForWeek(weekIndex), returning, longMin: beginnerLongPeakMin,
             begFrac: begFrac[weekIndex] ?? 1,
             begLongMin: begLadder[weekIndex] } as WeekContext };
       }
@@ -1856,9 +1889,11 @@ function generatePlanCore(
       );
       return { weekIndex, startDateIso, wp, ceilMin: peakLong,
         ctx: {
-          athlete, goal, paces, returning, longMin, vScale, taperMult,
+          athlete, goal, paces: pacesForWeek(weekIndex), returning, longMin, vScale, taperMult,
           easyRamp: easyRampFor(wp, easyFrac[weekIndex] ?? 1, easyStartFracFor(athlete)),
           qRefMin,
+          ...(mpShares.has(weekIndex) ? { mpShare: mpShares.get(weekIndex) } : {}),
+          easyFloor: TID_TARGETS[model].easy - TID_TOLERANCE,
         } as WeekContext };
     });
     const buildOne = (i: number, over?: Partial<WeekContext>): PlannedWeek => {
@@ -2215,6 +2250,18 @@ type WeekContext = {
    * hard-session day is a full easy run, as that week's is, rather than the ground a hard session would have covered.
    */
   standInFull?: boolean;
+  /**
+   * A MARATHON-PACE LONG RUN WEEK (owner, 2026-12-01; `marathonPaceWeeks`): the share of this week's distance its long
+   * run spends at marathon pace, 0.15 rising to 0.25 across the block's three or four of them. Absent on every other week.
+   */
+  mpShare?: number;
+  /** The week's easy-fraction floor (the intensity model's), read by the post-condition at the end of `buildWeek`. */
+  easyFloor?: number;
+  /**
+   * The most minutes of work (race pace, or a steady finish) the long run may carry this week. Written ONLY by
+   * `buildWeek`'s floor post-condition, on the one rebuild it makes; absent everywhere else.
+   */
+  longWorkCapMin?: number;
 };
 
 /**
@@ -2444,14 +2491,28 @@ function buildWeek(
   // measures at 67.0% easy, under the floor. The gate is derived from the long run's CONTENT
   // (a work step of 10+ minutes at RPE 4+), never from the rotation index — deriving gates from
   // the rotation is the documented trap that made formats unreachable.
-  const long = longRunFor(wp, ctx);
-  const longCarriesWork = long.steps.some(
+  let long = longRunFor(wp, ctx);
+  let longCarriesWork = long.steps.some(
     (st) => (st.targetRpe?.min ?? 0) >= 4 && (st.durationSeconds ?? 0) >= 10 * 60,
   );
   const baseQuality = qualitySessionsThisWeek(wp, runningDays, ctx.returning, ctx.vScale ?? 1, youthLimitsFor(ctx.athlete.age) != null,
     ctx.athlete.hardDays);
+  // ⚠️ 2026-12-01 (owner, the speed-work audit): A 5 KM OR 10 KM LONG RUN'S STEADY FINISH GIVES WAY TO THE SECOND HARD
+  // SESSION, NOT THE OTHER WAY ROUND. A four-day week gets its second quality session in the peak block and nowhere
+  // else — and a short-event long run's 10–20′ steady finish counted as a key day here, so it removed that session in
+  // 56% of 5 km and 38% of 10 km four-day peak weeks: the race-pace rehearsal those weeks exist for, swapped for steady
+  // running that is aerobic support. So in those weeks the long run runs plain and both sessions stay — still two hard
+  // days in four, which is the shape the four-day peak was designed with. The half and the marathon are untouched:
+  // their long-run blocks ARE race pace, and there the long run rightly counts as one of the week's key days.
+  const shortEvent = ctx.goal.distance === "5k" || ctx.goal.distance === "10k";
+  if (shortEvent && runningDays <= 4 && longCarriesWork && baseQuality >= 2 && !ctx.noQuality) {
+    long = longRun(ctx.paces, Math.max(ctx.longMin, ctx.longMinFloor ?? 0));
+    longCarriesWork = false;
+  }
   // §10 piece 3: a regular runner's Rebuild week (and a Base week too small to carry one safely) has none.
-  const usualQuality = runningDays <= 4 && longCarriesWork ? Math.min(baseQuality, 1) : baseQuality;
+  // ⚠️ A MARATHON-PACE LONG RUN WEEK HAS ONE MIDWEEK SESSION, AND A SHORT THRESHOLD (qualityContentsFor): the long run is
+  // the week's race-specific session, and its block is up to a quarter of the week.
+  const usualQuality = ctx.mpShare != null || (runningDays <= 4 && longCarriesWork) ? Math.min(baseQuality, 1) : baseQuality;
   const qualityCount = ctx.noQuality ? 0 : usualQuality;
   // ⚠️ AND THE HARD SESSION'S DAY BECOMES AN EASY RUN OF THE GROUND THAT SESSION WOULD HAVE COVERED — not a full-length easy
   // run, and not a fixed shorter one. An easy run counts every minute as ground covered where a hard session's warm-up
@@ -2628,11 +2689,19 @@ function buildWeek(
     const hillReps = ei === sprintSlot && !seventh && !weekAlreadyClimbs && !rotWouldStride
       ? hillSprintDose(wp, index, ctx.returning)
       : 0;
+    // ⚠️ 2026-12-01 (owner, the speed-work audit): THE TAPER KEEPS ITS STRIDES. `canStride` is base and build only, so
+    // from the first taper week to the race a runner did no fast relaxed running at all outside one hard session — and a
+    // taper's job is freshness WITH sharpness. The first easy day of each taper week is "easy + strides" (6 × 20″),
+    // never the seventh-day recovery jog, never for a runner coming back (the same rule as `canStride`), and the
+    // race-eve shakeout carries four (`shakeoutSession`). The strides' jogs come out of the run's own easy minutes.
+    const taperStrides = wp.phase === "taper" && ei === 0 && !seventh && !ctx.returning && !ctx.easyOnly;
     const make = (m: number) => (seventh
       ? recoveryRun(ctx.paces, m)
       : hillReps > 0
         ? easyHillStrides(ctx.paces, m, hillReps)
-        : easyVariant(ctx.paces, m, index + ei, canStride, ctx.easyOnly));
+        : taperStrides
+          ? easyRun(ctx.paces, m, true)
+          : easyVariant(ctx.paces, m, index + ei, canStride, ctx.easyOnly));
     let built = make(minutes);
     // ⚠️ MEASURE THE SESSION THAT WAS BUILT, NOT THE MINUTES ASKED FOR. "37′ easy + strides" and
     // "37′ easy + hill sprints" are LONGER than 37 minutes — the strides and the walk-backs are added
@@ -2676,6 +2745,13 @@ function buildWeek(
     dayOf.push(qualityDays[qi]!);
   }
 
+  // ⚠️ THE MARATHON-PACE BLOCK IS SIZED NOW, AGAINST THE WEEK AS BUILT (withMarathonPaceBlock): every run in it is in
+  // place, and strength and mobility, still to come, cover no ground. The long run is the first session pushed.
+  if (ctx.mpShare != null && sessions[0]?.type === "long") {
+    const weekKm = sessions.reduce((m, s) => m + (s.trainingDistanceMeters ?? s.estimatedDistanceMeters ?? 0), 0) / 1000;
+    sessions[0] = withMarathonPaceBlock(sessions[0], weekKm, Math.max(ctx.longMin, ctx.longMinFloor ?? 0), ctx);
+  }
+
   // Strength (shares days with runs, per the research brief's weekly structure).
   addStrength(wp, ctx, sessions, dayOf);
 
@@ -2709,6 +2785,31 @@ function buildWeek(
   const finalized = finalize(sessions, dayOf, startDateIso);
   const plannedDistanceMeters = finalized.reduce((m, s) => m + sessionVolumeMeters(s), 0);
   const qualitySessionCount = countQuality(finalized);
+
+  // ⚠️⚠️ POST-CONDITION (2026-12-01, the speed-work changes): THE LONG RUN'S WORK GIVES WAY BEFORE THE WEEK GOES UNDER THE
+  // EASY FLOOR. The owner's changes made the long runs carry more — a marathon-pace block up to a quarter of the week, a
+  // half's goal-pace finish up to 45′ — and measured with nothing else changed, weeks under the 68% floor went 24 → 46
+  // of 18,216, every new one a week whose long run carried that work (a fast four-day marathoner's marathon-pace week at
+  // 65.8%, a five-day half runner's peak at 66.9%). So a week under the floor is rebuilt ONCE with its long run's work
+  // trimmed by exactly what the floor needs (`longWorkCapMin`), and the midweek sessions — the plan's key sessions —
+  // stay as they are. The rebuild is this same function: one definition of a week, not a second assembly path.
+  // ⚠️ ONLY THE LONG RUN'S WORK MOVES, AND NEVER BELOW TEN MINUTES ON A HALF OR MARATHON (`longRunFor`'s cap10), so a
+  // week whose deficit lies elsewhere is left exactly as it was — this is not a licence to reshape weeks. A short race's
+  // steady finish, which is aerobic support, may go altogether.
+  if (ctx.easyFloor != null && ctx.longWorkCapMin == null) {
+    const d = computeDistribution(finalized);
+    const longS = finalized.find((s) => s.type === "long");
+    if (longS && d.totalSeconds > 0 && d.easy < ctx.easyFloor) {
+      // Work as the distribution counts it in a long run: steps at RPE 4 and up.
+      const workSec = longS.steps.reduce((t, st) => t + ((st.targetRpe?.min ?? 0) >= 4 ? (st.durationSeconds ?? 0) : 0), 0);
+      if (workSec > 0) {
+        // Half a point over the floor, so rounding the block to whole minutes cannot land it back under.
+        const shortSec = (ctx.easyFloor + 0.005 - d.easy) * d.totalSeconds;
+        const capMin = Math.max(0, Math.floor((workSec - shortSec) / 60));
+        return buildWeek(index, startDateIso, wp, { ...ctx, longWorkCapMin: capMin });
+      }
+    }
+  }
 
   return {
     index,
@@ -2828,11 +2929,16 @@ function applyRaceDay(weeks: PlannedWeek[], goal: Goal, paces: TrainingPaces): v
   }
 }
 
-/** The day before a goal race: legs turned over, nothing taken out of them. */
+/**
+ * The day before a goal race: legs turned over, nothing taken out of them.
+ * ⚠️ WITH FOUR RELAXED STRIDES SINCE 2026-12-01 (owner, the speed-work audit): twenty seconds of quick, relaxed running,
+ * four times, is the standard pre-race sharpener — it wakes the legs up without tiring them. A "strides" session is not
+ * in `HARD_BEFORE_RACE`, by the same reasoning: strides are not hard work.
+ */
 function shakeoutSession(paces: TrainingPaces, weekStartIso: string, dow: number): Session {
   return {
-    ...easyRun(paces, 20),
-    title: "Pre-race shakeout",
+    ...easyRun(paces, 20, true, 4),
+    title: "Pre-race shakeout + strides",
     id: sessionIdFor(weekStartIso, dow, "shakeout"),
     dayOfWeek: dow,
     source: "generated",
@@ -3570,6 +3676,15 @@ function qualityContentsFor(
     ...(youthQualityWorkCapSec(ctx) != null ? { maxWorkSec: youthQualityWorkCapSec(ctx)! } : {}),
   };
 
+  // ⚠️ A MARATHON-PACE LONG RUN WEEK (marathonPaceWeeks): ONE midweek session, and a SHORT threshold — the build's small
+  // formats (25′ continuous tempo, 2 × 10′ true tempo, 10′ steady → 10′ threshold), asked for by name of the phase that
+  // has them, because no small threshold format lists "peak". The long run carries the week's race pace, up to a quarter
+  // of its distance, so the midweek session keeps the threshold ticking over and nothing more (Pfitzinger's shape).
+  if (ctx.mpShare != null) {
+    out.push(thresholdSession(p, rot, { ...fctx, phase: "build", isDeload: true }));
+    return out.slice(0, count);
+  }
+
   if (wp.phase === "taper") {
     // ⚠️⚠️ A TAPER CUTS VOLUME AND HOLDS INTENSITY **AND SPECIFICITY**, AND THIS BRANCH USED TO DISCARD
     // THE SPECIFICITY ENTIRELY. It pushed `taperSession(p)` — one hardcoded `vo2-10x1`, identical for
@@ -3586,12 +3701,13 @@ function qualityContentsFor(
     // intensity MAINTAINED while volume falls 41–60%. Ten minutes is not a maintained intensity; it
     // is a detraining week with one hard session bolted on.
     //
-    // So the taper now draws what the PEAK phase would have drawn, at a reduced dose:
-    //   * half and marathon get `raceSpecificSession` — the goal-pace work the block was built around
-    //   * 5 km and 10 km get a small `vo2Session`, because for those events goal pace IS the interval
-    //     work (`paces.goalRace` sits on top of threshold/VO2) and "3 × 10′ at goal race pace" would
-    //     be thirty minutes at 5 km pace — longer than the race, and the same unrunnable prescription
-    //     this file records removing from short-event long runs.
+    // So the taper now draws what the PEAK phase would have drawn, at a reduced dose: `raceSpecificSession`,
+    // the goal-pace work the block was built around.
+    // ⚠️⚠️ FOR EVERY DISTANCE SINCE 2026-12-01 (owner, the speed-work audit). The 5 km and 10 km used to get a
+    // small `vo2Session` here, because their race-specific pool then held only "3 × 10′ at goal race pace" —
+    // thirty minutes at 5 km pace, longer than the race. They have their own sessions now (RACE_FORMATS), and
+    // the smallest, "4 × 1 km at goal race pace", is exactly what coaches give in the week before a 5 km or a
+    // 10 km: race pace practised weekly for the last four to six weeks, not only in the two or three peak weeks.
     //
     // ⚠️ RACE WEEK KEEPS `taperSession`, AND THAT IS DELIBERATE ON THREE COUNTS. It is the smallest
     // dose, which is the progressive shape the evidence asks for (bigger then smaller as the race
@@ -3618,7 +3734,11 @@ function qualityContentsFor(
     // there is the progressive shape the evidence describes, rather than a step down to the floor
     // followed by nothing. The big formats stay out either way, which is the safety-relevant filter.
     const tctx: FormatCtx = { ...fctx, phase: "peak", isDeload: true };
-    out.push(isShortEvent ? vo2Session(p, rot, tctx) : raceSpecificSession(p, rot, tctx));
+    // ⚠️ UNDER 15 THE TAPER KEEPS ITS SMALL VO2 SESSION, the peak and build branches' rule (YouthLimits.allowRacePaceWork).
+    // It could not fire here while a 5 km taper drew VO2 anyway; since the 5 km's first taper week is race pace, a
+    // 12-year-old's would have been "4 × 1 km at goal race pace" — caught by test/youth-plan-limits.test.ts.
+    const racePaceOk = youthLimitsFor(ctx.athlete.age)?.allowRacePaceWork ?? true;
+    out.push(racePaceOk ? raceSpecificSession(p, rot, tctx) : vo2Session(p, rot, tctx));
     return out.slice(0, count);
   }
   if (wp.phase === "peak") {
@@ -3646,19 +3766,35 @@ function qualityContentsFor(
     return out.slice(0, count);
   }
   if (wp.phase === "build") {
-    // ⚠️ LATE BUILD INTRODUCES GOAL PACE — but only for the half and the marathon, and that restriction
-    // is the whole point rather than an omission. For a 5 km or 10 km runner goal pace IS the interval
-    // work: `paces.goalRace` sits on top of threshold/VO2, so the build phase already rehearses it every
-    // week under a different name. Handing a 5 km runner "3 × 10′ at goal race pace" would be thirty
-    // minutes at 5 km pace — longer than their race, and exactly the unrunnable prescription this file
-    // records removing from short-event long runs.
-    //
-    // For the half and marathon, goal pace is genuinely its own gear, slower than threshold and quicker
-    // than easy, and nothing in base or build touched it — measured at 0.0% of running time before this.
-    // Alternate weeks in the second half of the build, never on a deload: an introduction, not a peak.
+    // ⚠️ LATE BUILD INTRODUCES GOAL PACE. Alternate weeks in the second half of the build, never on a deload:
+    // an introduction, not a peak. For the half and marathon, goal pace is genuinely its own gear, slower than
+    // threshold and quicker than easy, and nothing in base or build touched it — measured at 0.0% of running
+    // time before this.
+    // ⚠️⚠️ AND FOR THE 5 KM AND 10 KM TOO SINCE 2026-12-01 (owner, the speed-work audit). They were left out
+    // because their only race-specific session was then "3 × 10′ at goal race pace" — thirty minutes at 5 km
+    // pace, longer than the race — on the argument that their interval work already WAS the rehearsal. The
+    // audit measured the cost: about 2.5 race-pace sessions in the last 8 weeks, all in the 2–3 peak weeks,
+    // where coaches practise race pace weekly for 4–6 weeks. They have their own sessions now (RACE_FORMATS:
+    // 5 × 1 km, 3 × 3 km, the cut-downs), so the build can introduce race pace as it does for the longer races.
     const lateBuild = wp.ordinalInPhase > Math.ceil(wp.phaseTotal / 2);
-    const introRace = !isShortEvent && lateBuild && !wp.isDeload && rot % 2 === 0;
+    // ⚠️ AND A 5 KM OR 10 KM RUNNER'S LAST TWO BUILD WEEKS ALWAYS — so race pace runs on from the build into the peak and
+    // the taper, the 4–6 weeks coaches give it. Alternate weeks alone missed the whole build in 24 of 72 short-race plans
+    // (measured on test/speed-work-race-specific.test.ts's grid): a short late build has one or two weeks, and the
+    // rotation's parity can land on neither. The half and marathon keep alternate weeks — their long runs carry goal
+    // pace through the build already.
+    const buildEnd = isShortEvent && wp.ordinalInPhase >= wp.phaseTotal - 1;
+    const introRace = lateBuild && !wp.isDeload && (rot % 2 === 0 || buildEnd);
     if (introRace) {
+      const racePaceOk = youthLimitsFor(ctx.athlete.age)?.allowRacePaceWork ?? true;
+      // ⚠️ A 10 KM RUNNER'S RACE PACE TAKES THE THRESHOLD SLOT AND THE VO2 SESSION STAYS. 10 km pace sits just
+      // quicker than threshold, so it is the threshold work in race clothes; the VO2 session is the one thing
+      // in the week it does not already cover. A 5 km runner's race pace IS VO2-pace work, so for them (and
+      // for the half and marathon, below) it is the VO2 slot that gives way.
+      if (ctx.goal.distance === "10k" && racePaceOk) {
+        out.push(raceSpecificSession(p, rot, fctx));
+        if (count >= 2) out.push(vo2Session(p, rot + 5, fctx));
+        return out.slice(0, count);
+      }
       // ⚠️ On a two-quality week it replaces the VO2 slot, never the threshold one: threshold is the
       // backbone of a build phase for these events, and goal pace for a half or marathon is far closer
       // to what the VO2 work was buying than to what the tempo work is.
@@ -3673,15 +3809,12 @@ function qualityContentsFor(
        * week the race-pace session "takes that slot outright", and a 12-17 week is always a
        * one-quality week. See YouthLimits.allowRacePaceWork.
        */
-      // WARNING: THE !racePaceOk ARM IS UNREACHABLE TODAY, BEHIND TWO INDEPENDENT GATES, and it is
-      // kept deliberately. This whole branch needs `introRace`, which requires `!isShortEvent`; and
-      // allowRacePaceWork is false only under 15, where Y1 offers a 5k and nothing else. So it would
-      // take a half or marathon goal at 14 to reach it, which the goal filter forbids. Re-broken and
-      // watched NOT failing. It is kept because the peak branch's identical rule DOES fire: a reader
-      // who found the rule applied in one sibling and not the other would reasonably assume the peak
-      // one was the mistake, and removing a safety line because it is currently unreachable is how the
-      // next change quietly reopens the hole.
-      const racePaceOk = youthLimitsFor(ctx.athlete.age)?.allowRacePaceWork ?? true;
+      // WARNING: THE !racePaceOk ARM WAS UNREACHABLE UNTIL 2026-12-01 AND IS LIVE NOW. allowRacePaceWork is
+      // false only under 15, where Y1 offers a 5k and nothing else — and this branch used to need a half or a
+      // marathon. Since the 5 km gets race pace in the build, a 14-year-old's late-build week reaches it, and
+      // the threshold session takes the slot exactly as the peak branch's identical rule always did. That is
+      // why the line was kept when it could not fire: removing a safety line because it is currently
+      // unreachable is how the next change quietly reopens the hole — and this change was that next change.
       if (count >= 2 || !racePaceOk) out.push(thresholdSession(p, rot, fctx));
       if (racePaceOk) out.push(raceSpecificSession(p, rot, fctx));
       return out.slice(0, count);
@@ -3915,15 +4048,25 @@ function longRunFor(wp: AnnotatedWeek, ctx: WeekContext): SessionContent {
   const phase = wp.phase;
   const dist = ctx.goal.distance;
   if (wp.isDeload || phase === "taper" || phase === "base") return longRun(ctx.paces, min);
+  // ⚠️ A MARATHON-PACE LONG RUN STARTS PLAIN HERE AND GETS ITS BLOCK IN `buildWeek`, because the block is a share of
+  // the WEEK's distance, and the week only exists once it is built (`withMarathonPaceBlock`).
+  if (ctx.mpShare != null) return longRun(ctx.paces, min);
 
   const LR_SEED: Record<Goal["distance"], number> = { "1mile": 1, "5k": 3, "10k": 4, half: 7, marathon: 9 };
   const rot = wp.ordinalInPhase + ctx.athlete.daysPerWeek + LR_SEED[dist];
+  // ⚠️ THE FLOOR POST-CONDITION'S CAP (`buildWeek`, 2026-12-01): absent, every dose below is exactly what it was. A half
+  // or marathon block never goes under 10 minutes for it — that keeps the long run a key day in `buildWeek`'s count, so
+  // trimming it can never hand a four-day week a second hard session in its place. Never raises a dose.
+  const workCap = ctx.longWorkCapMin;
+  const cap10 = (n: number) => (workCap == null ? n : Math.min(n, Math.max(10, workCap)));
 
   if (dist !== "half" && dist !== "marathon") {
     // Short events: at most a modest steady finish, and only every other week.
-    if (rot % 2 === 0) {
+    // ⚠️ Under the floor's cap it shrinks, and below ten minutes it goes: it is aerobic support, not the week's work.
+    const steadyMin = Math.min(20, Math.round(min * 0.2), workCap ?? Infinity);
+    if (rot % 2 === 0 && (workCap == null || steadyMin >= 10)) {
       return longRun(ctx.paces, min, {
-        steadyFinishMin: Math.min(20, Math.round(min * 0.2)),
+        steadyFinishMin: steadyMin,
         titleSuffix: "· steady finish",
       });
     }
@@ -3959,7 +4102,7 @@ function longRunFor(wp: AnnotatedWeek, ctx: WeekContext): SessionContent {
     switch (rot % 3) {
       case 0:
         return longRun(ctx.paces, min, {
-          raceBlockMin: Math.min(buildCap, Math.round(min * (fewDays ? 0.12 : 0.18))),
+          raceBlockMin: cap10(Math.min(buildCap, Math.round(min * (fewDays ? 0.12 : 0.18)))),
           racePace: ctx.paces.goalRace,
           raceLabel,
           raceRpe,
@@ -3967,7 +4110,7 @@ function longRunFor(wp: AnnotatedWeek, ctx: WeekContext): SessionContent {
         });
       case 1:
         return longRun(ctx.paces, min, {
-          steadyFinishMin: Math.min(capped(30), Math.round(min * 0.25)),
+          steadyFinishMin: cap10(Math.min(capped(30), Math.round(min * 0.25))),
           titleSuffix: "· steady finish",
         });
       default:
@@ -3976,11 +4119,20 @@ function longRunFor(wp: AnnotatedWeek, ctx: WeekContext): SessionContent {
   }
 
   // Peak: race-specific work on tired legs, in honest doses.
-  const finishCap = capped(marathon ? (fewDays ? 30 : 40) : (fewDays ? 25 : 35));
+  // ⚠️ THE HALF'S CAP IS 45′ (35′ ON FOUR DAYS OR FEWER) SINCE 2026-12-01, WAS 35′ (25′) — owner, the speed-work audit.
+  // It bound for most recreational half runners (30% of a 120–145′ long run is past it), so their longest unbroken
+  // stretch at goal pace was 4–6 km where Hansons builds to 9.7 km (six miles) at half pace. At 45′ a 1:55 runner holds
+  // goal pace for about 8 km, still inside a long run that is mostly easy.
+  const finishCap = capped(marathon ? (fewDays ? 30 : 40) : (fewDays ? 35 : 45));
   switch (rot % 3) {
     case 0:
       return longRun(ctx.paces, min, {
-        raceBlockMin: Math.min(finishCap, Math.round(min * (fewDays ? 0.22 : 0.3))),
+        // ⚠️ AND THE HALF'S SHARE OF THE RUN IS 35% (27% ON FOUR DAYS OR FEWER), WAS 30% (22%), for the same audit finding:
+        // 30% of a 110–145′ long run bound before the 45′ cap did, so the cap alone moved the longest unbroken goal-pace
+        // stretch only 5.6 -> 6.8 km on average. Measured over 768 plans: 0.35 -> 7.1 km (up to 10.4), 0.38 -> 7.2 —
+        // diminishing — with weeks under the floor 0 and under 75% easy 591 at every value. The marathon keeps 30%: its
+        // marathon-pace long runs (`withMarathonPaceBlock`) carry that event's long block.
+        raceBlockMin: cap10(Math.min(finishCap, Math.round(min * (marathon ? (fewDays ? 0.22 : 0.3) : (fewDays ? 0.27 : 0.35))))),
         racePace: ctx.paces.goalRace,
         raceLabel,
         raceRpe,
@@ -3991,11 +4143,11 @@ function longRunFor(wp: AnnotatedWeek, ctx: WeekContext): SessionContent {
       // As many blocks as the run and the cap allow, floors first: the lead-in must leave real
       // tiredness for the blocks to land on.
       let count = min >= 110 ? 3 : 2;
-      const budget = Math.min(capped(marathon ? 45 : 36), Math.round(min * (fewDays ? 0.25 : 0.35)));
+      const budget = cap10(Math.min(capped(marathon ? 45 : 36), Math.round(min * (fewDays ? 0.25 : 0.35))));
       while (count > 1 && count * blockMin > budget) count--;
       if (count < 2) {
         return longRun(ctx.paces, min, {
-          raceBlockMin: Math.min(finishCap, Math.round(min * 0.22)),
+          raceBlockMin: cap10(Math.min(finishCap, Math.round(min * 0.22))),
           racePace: ctx.paces.goalRace,
           raceLabel,
           raceRpe,
@@ -4023,12 +4175,91 @@ function longRunFor(wp: AnnotatedWeek, ctx: WeekContext): SessionContent {
           // The same governor as the fast-finish sibling: an ungoverned progressive drew 57
           // minutes at marathon pace for a three-day-a-week runner. The aerobic middle gets
           // half again the final's cap — a bigger gear deserves a bigger share, not a blank cheque.
-          finalCapMin: finishCap,
+          finalCapMin: cap10(finishCap),
           midCapMin: Math.round(finishCap * 1.5),
         },
         titleSuffix: "· progressive",
       });
   }
+}
+
+/**
+ * MARATHON-PACE LONG RUNS (owner, 2026-12-01, from the speed-work audit) — the constants.
+ *
+ * ⚠️⚠️ NO MARATHON PLAN HAD ONE. The 2026-12-01 audit measured marathon pace at 11–13% of running time in the last eight
+ * weeks, with the biggest single dose 15–17% of its week, against the 20–25% Pfitzinger and Daniels build to; the long run
+ * capped it at 40′ (30′ on four days or fewer). The marathon-pace long run is the one session all three of Pfitzinger,
+ * Daniels and Hansons agree a marathoner needs — race pace on legs already tired, and race-day fuelling practised at it.
+ *   * three or four of them, every other week, in the last twelve weeks (never in the taper, never on a recovery week)
+ *   * the block grows from 15% of that week's distance to 25%
+ *   * Daniels' ceiling on a marathon-pace run: 110 minutes or 29 km, whichever comes first
+ *   * at least a quarter of the run easy before the block — race pace on tired legs, not a race from the start line
+ */
+const MP_RUN_WINDOW_WEEKS = 12;
+const MP_RUN_MAX = 4;
+const MP_SHARE_FIRST = 0.15;
+const MP_SHARE_LAST = 0.25;
+const MP_BLOCK_MAX_MIN = 110;
+const MP_BLOCK_MAX_KM = 29;
+const MP_BLOCK_MAX_OF_RUN = 0.75;
+
+/**
+ * Which weeks carry a marathon-pace long run, and the share of each week's distance it runs at marathon pace.
+ *
+ * ⚠️ FOUR RUNNING DAYS OR MORE. A three-day marathoner's week is already one long run and two short runs, and their long
+ * run keeps the milder doses it has (`longRunFor`): an hour at marathon pace in a three-run week is most of the week.
+ * ⚠️ CHOSEN BACKWARDS FROM THE LAST WEEK BEFORE THE TAPER, every other eligible week — so the last one lands three weeks
+ * out, where Pfitzinger puts his, and a short block gets the two or three that fit rather than four crammed together.
+ * ⚠️ READ FROM THE SCHEDULE, NEVER FROM THE BUILT WEEKS: the volume fit rebuilds the plan to a fixed point, and a
+ * selection that read what it was building would move under it.
+ */
+function marathonPaceWeeks(schedule: AnnotatedWeek[], athlete: Athlete, goal: Goal): Map<number, number> {
+  const out = new Map<number, number>();
+  if (goal.distance !== "marathon" || athlete.experience === "beginner" || runningDaysFor(athlete) < 4) return out;
+  const raceWeek = schedule.length;
+  const chosen: number[] = [];
+  for (let w = raceWeek - 3; w >= Math.max(1, raceWeek - (MP_RUN_WINDOW_WEEKS - 1)) && chosen.length < MP_RUN_MAX; w--) {
+    const wp = schedule[w - 1]!;
+    if (wp.isDeload || (wp.phase !== "build" && wp.phase !== "peak")) continue;
+    if (chosen.length && chosen[chosen.length - 1]! - w < 2) continue;
+    chosen.push(w);
+  }
+  chosen.reverse().forEach((w, i) => {
+    const f = chosen.length === 1 ? 0.5 : i / (chosen.length - 1);
+    out.set(w, MP_SHARE_FIRST + f * (MP_SHARE_LAST - MP_SHARE_FIRST));
+  });
+  return out;
+}
+
+/**
+ * THE MARATHON-PACE BLOCK, SIZED AGAINST THE WEEK IT SITS IN.
+ *
+ * The block replaces the END of the long run (the run keeps its minutes), and marathon pace covers more ground per
+ * minute than easy running, so the week grows as the block does. Solved rather than iterated: with `t` minutes at
+ * marathon pace (v_mp km/min) in place of easy running (v_e), the week is W + t × (v_mp − v_e) and the block is t × v_mp,
+ * so a block that is `share` of its own week is t = share × W / (v_mp − share × (v_mp − v_e)).
+ * ⚠️ `plain` IS THE SAME LONG RUN WITH NO BLOCK, and its own kilometres per minute are the easy running the block replaces.
+ */
+function withMarathonPaceBlock(plain: SessionContent, weekKm: number, min: number, ctx: WeekContext): SessionContent {
+  const share = ctx.mpShare!;
+  const vE = (plain.estimatedDistanceMeters ?? 0) / 1000 / Math.max(1, (plain.estimatedDurationSeconds ?? 0) / 60);
+  const mpSecPerKm = (ctx.paces.goalRace.minSecPerKm + ctx.paces.goalRace.maxSecPerKm) / 2;
+  const vM = 60 / mpSecPerKm;
+  const ideal = (share * weekKm) / Math.max(1e-6, vM - share * (vM - vE));
+  // ⚠️ AND NEVER PAST THE WEEK'S EASY FLOOR: `ctx.longWorkCapMin` is the floor post-condition's answer (buildWeek).
+  const blockMin = Math.max(10, Math.round(Math.min(ideal, MP_BLOCK_MAX_MIN, MP_BLOCK_MAX_KM / vM, min * MP_BLOCK_MAX_OF_RUN,
+    ctx.longWorkCapMin ?? Infinity)));
+  return longRun(ctx.paces, min, {
+    raceBlockMin: blockMin,
+    racePace: ctx.paces.goalRace,
+    raceLabel: "marathon effort",
+    raceRpe: { min: 4, max: 5 },
+    raceBlockText: {
+      label: "Marathon pace — settle into race rhythm and hold it to the end",
+      description: " Then a long block at marathon pace: settle in, hold it, and practise your race-day fuelling at it.",
+    },
+    titleSuffix: `· ${blockMin}′ at marathon pace`,
+  });
 }
 
 function addStrength(

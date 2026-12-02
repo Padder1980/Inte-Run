@@ -63,7 +63,7 @@ const WED = addDays(MONDAY, 2);
 const START = addDays(MONDAY, -35);
 const RACE = addDays(MONDAY, 7 * 10 + 6);
 
-const FNS = ["recoveryCard", "loadHandover", "isoAdd", "dmon", "runDateLabelIso", "esc", "applyProfile", "planStartIso", "blockStartIso", "holdBeforeStart",
+const FNS = ["recoveryCard", "loadHandover", "isoAdd", "dmon", "runDateLabelIso", "esc", "applyProfile", "fitnessAsOfFor", "fitSigOf", "planStartIso", "blockStartIso", "holdBeforeStart",
   "firstShownWeek", "returnKind", "adoptPlan", "recompute", "normalizeWeekStarts", "computeToday", "planDefaultWeek",
   "pauseTierFor", "pauseDaysLabel", "pauseChanges", "pausePlanHtml", "applyPause", "resumeFromPause", "pausedCard",
   "pausedWeekRow", "loadAdjust", "adjustFor", "eased", "easeWeekOptions", "legacySid", "sidKeys", "addDayEvidence", "wkLabelInner"];

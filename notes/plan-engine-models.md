@@ -605,3 +605,13 @@ re-breaks caught**, PLAN.md's own (a B-race in the taper) among them. The progre
 ⚠️ **RULED THE NEXT DAY (2026-10-05): "Easier weeks: keep the long run the longest run."** `easeWeek` now holds every
 eased week to it, so the week before a B-race no longer calls `keepLongRunLongest` itself. The last chapter of
 `notes/plan-adaptation.md`.
+
+## THE GOAL PACE BUILDS (owner, 2026-12-01; built 2026-12-02)
+
+Race-pace work is no longer at the goal from the first session. `goalRaceForWeek` (`src/science/paces.ts`) gives each week
+its own race-pace band: from the pace today's fitness predicts (`deriveGoalTimeSeconds`, the marathon correction included)
+to the goal, linearly, reaching it `GOAL_PACE_FULL_WEEKS` (4) before the race. `generatePlanCore` hands each week its own
+`paces` (`pacesForWeek`) with ONLY `goalRace` changed — every other gear is the runner's fitness. A goal no quicker than
+the prediction is byte-identical to before (the same `paces` object). The ramp starts at `GenerateOptions.fitnessAsOfIso`
+(the app's fitness stamp, `fitnessAsOfFor`), so a retest restarts the build from its own week. `PACE_MODEL_VERSION` → 3.
+The full chapter, with the other six speed-work changes and every measurement: the last chapter of `notes/plan-audits.md`.

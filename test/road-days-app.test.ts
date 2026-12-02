@@ -66,7 +66,7 @@ const FNS = [
   "roadCheckpoint", "currentRoadCheckpoint", "roadAnswered", "roadRaceWeeks", "roadBookRaceWeeks", "weekMondayOf", "roadWalkRun",
   "roadMergeRace", "roadSplitRace", "roadLegName", "roadStageJob", "roadWeeksLabel", "roadDayLabel", "roadCheckpointHtml", "answerRoad",
   // the plan
-  "applyProfile", "planStartIso", "blockStartIso", "holdBeforeStart", "firstShownWeek", "returnKind", "experienceFor", "resolvedStatus",
+  "applyProfile", "fitnessAsOfFor", "fitSigOf", "planStartIso", "blockStartIso", "holdBeforeStart", "firstShownWeek", "returnKind", "experienceFor", "resolvedStatus",
   "trainingYearsFor", "typeCeilingFor", "isNoRace", "noRaceGoalRoad",
   // the days
   "dayRaceBlockNow", "dayAddPhased", "roadDayAddedLast", "roadWithDayAdded", "roadDaysEdited", "roadDayAddFrom", "roadDayAddMonday", "roadDayOffer",

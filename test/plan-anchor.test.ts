@@ -56,7 +56,7 @@ function builder() {
     experienceFor: () => "recreational", strengthPrefsOf: () => null, progActive: () => false,
   };
   // blockStartIso joined it with the pause that picks up where you left off (test/pause-pickup.test.ts).
-  const src = ["applyProfile", "planStartIso", "blockStartIso", "returnKind"].map(fnBody).join("\n");
+  const src = ["applyProfile", "fitnessAsOfFor", "fitSigOf", "planStartIso", "blockStartIso", "returnKind"].map(fnBody).join("\n");
   const names = Object.keys(env);
   const api = new Function(...names, src + "\nreturn { applyProfile, planStartIso };")(...names.map((n) => env[n]));
   return { api, clock };

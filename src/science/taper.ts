@@ -85,7 +85,9 @@ const TAPERS: Record<RaceDistanceKey, TaperPlan> = {
   "5k": {
     weeks: 2,
     volumeMultiplierByWeek: [0.62, 0.58],
-    notes: ["~7–14 day taper; retain VO2 touches while the week before race week falls ~36%."],
+    // ⚠️ 2026-12-01: the first taper week holds race pace now (4 × 1 km) and the taper keeps its strides (owner, the
+    // speed-work audit); race week keeps its short VO2 sharpener. Measured on the fixture: still ~36% (37.9% before).
+    notes: ["~7–14 day taper; keep race-pace touches, strides and a short VO2 sharpener while the week before race week falls ~36%."],
   },
   // ⚠️ THE LEAD-IN WEEK IS 0.67, DEEPENED FROM 0.72 ON 2026-09-01 WITH THE BLOCK-LENGTH CAP, and the
   // mechanism is the one recorded for the 5k above: the depth is measured against the plan's own peak
@@ -97,10 +99,15 @@ const TAPERS: Record<RaceDistanceKey, TaperPlan> = {
   // 0.72 -> 29.9%, 0.68 -> 32.3%, 0.67 -> 35.1%, 0.66 -> 36.0%, 0.64 -> 37.3%, 0.60 -> 40.1%. 0.67 is
   // the shallowest value clearing 33% and is still shallower than race week's 0.55, so the taper stays
   // PROGRESSIVE rather than becoming a step — the shape the meta-analysis found better (SMD -0.51).
+  // ⚠️⚠️ 0.65 SINCE 2026-12-01, DEEPENED FROM 0.67, BY THIS SAME RULE. The first taper week now holds race pace —
+  // "4 × 1 km at goal race pace" where it had a 2.9 km Mona fartlek — and an easy day with strides (owner, the
+  // speed-work audit), and the week fell only 31.7% against the plan's peak: under the three-point margin, though
+  // over the floor. Swept on the fixture: 0.67 -> 31.7%, 0.65 -> 33.7%, 0.64 -> 34.1%, 0.63 -> 35.4%. 0.65 is the
+  // shallowest value clearing 33%, and still shallower than race week's 0.55.
   "10k": {
     weeks: 2,
-    volumeMultiplierByWeek: [0.67, 0.55],
-    notes: ["~7–14 day taper; keep threshold/VO2 intensity while the week before race week falls ~35%."],
+    volumeMultiplierByWeek: [0.65, 0.55],
+    notes: ["~7–14 day taper; keep race-pace touches, strides and a short VO2 sharpener while the week before race week falls ~34%."],
   },
   // ⚠️ 0.62, DEEPENED FROM 0.64 ON 2026-09-01, for the same reason and by the same sweep. At 0.64 the
   // capped block delivered 31.9% — passing, but 1.9 points above the floor where this file's own rule
@@ -113,11 +120,18 @@ const TAPERS: Record<RaceDistanceKey, TaperPlan> = {
     volumeMultiplierByWeek: [0.62, 0.55],
     notes: ["~7–14 day taper; hold threshold intensity while the week before race week falls ~35%."],
   },
+  // ⚠️⚠️ THE MIDDLE WEEK IS 0.59 SINCE 2026-12-01, DEEPENED FROM 0.62 — and the TAPER did not get heavier; the PEAK got
+  // lighter. A marathon-pace long run week (owner, the speed-work audit) has one short midweek session where its
+  // neighbours have two, so on the fixture the block's biggest week fell 57.9 -> 54.0 km and the week before race week,
+  // unchanged at 37.0 km, measured only 31.5% under it. The cut is measured against the plan's own peak, so it moved
+  // with the peak — the mechanism this file records twice above. Swept: 0.62 -> 31.5%, 0.60 -> 33.0%, 0.59 -> 33.3%,
+  // 0.58 -> 34.7%. 0.59 is the shallowest value clearing 33%, still shallower than race week's 0.5. The first week's
+  // 0.8 is left alone: it now falls ~18% (21.9% before) and the note says so.
   marathon: {
     weeks: 3,
-    volumeMultiplierByWeek: [0.8, 0.62, 0.5],
+    volumeMultiplierByWeek: [0.8, 0.59, 0.5],
     notes: [
-      "~14–21 day taper; volume falls ~20% then ~34% into race week, keep marathon-pace touches.",
+      "~14–21 day taper; volume falls ~18% then ~33% into race week, keep marathon-pace touches and strides.",
     ],
   },
 };

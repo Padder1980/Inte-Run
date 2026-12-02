@@ -2163,7 +2163,16 @@ function generatePlanCore(
 
 // ---- per-week assembly ----------------------------------------------------
 
-type AnnotatedWeek = WeekPlan & { ordinalInPhase: number; phaseTotal: number };
+type AnnotatedWeek = WeekPlan & {
+  ordinalInPhase: number;
+  phaseTotal: number;
+  /**
+   * The ordinals of this week's PHASE that are recovery weeks (`annotate`). Read by the build's race-pace introduction to
+   * count which of its race weeks this is, so consecutive ones take turns (2026-12-02). Absent on a hand-made week (the
+   * road's foundation weeks), where it reads as none.
+   */
+  phaseDeloads?: number[];
+};
 
 type WeekContext = {
   athlete: Athlete;
@@ -3786,12 +3795,29 @@ function qualityContentsFor(
     const introRace = lateBuild && !wp.isDeload && (rot % 2 === 0 || buildEnd);
     if (introRace) {
       const racePaceOk = youthLimitsFor(ctx.athlete.age)?.allowRacePaceWork ?? true;
+      // ⚠️⚠️ WHICH RACE SESSION: THE BUILD'S RACE WEEKS TAKE TURNS — COUNTED, NEVER READ OFF `rot` (owner, 2026-12-02).
+      // The gate above is `rot % 2 === 0` and a build's race pool is two formats, so `rot` as the format index was
+      // ALWAYS 0 in exactly the weeks the gate let through: every half and marathon build race session was "3 × 10′ at
+      // goal race pace" — 324 and 192 of them on a 3,072-plan grid, the cut-down never once — and 96 of 552
+      // back-to-back build race sessions repeated the one before. The gate-and-position-correlated trap
+      // `notes/plan-engine-models.md` records for the session library, in the one place it was not fixed.
+      // ⚠️ NO FUNCTION OF `rot` ALONE CAN FIX IT: alternate weeks need f(r) ≠ f(r+2), and a short race's last two build
+      // weeks need f(r) ≠ f(r+1) — with two formats those contradict. So this counts the race weeks before this one in
+      // the build (the same rule, recovery weeks left out) and steps through the pool once per race week, from the
+      // plan's own seed. WHICH weeks get race pace is untouched; only which session they draw.
+      const seed = rot - wp.ordinalInPhase;
+      const lateFrom = Math.ceil(wp.phaseTotal / 2);
+      let introRank = 0;
+      for (let o = lateFrom + 1; o < wp.ordinalInPhase; o++) {
+        if (!(wp.phaseDeloads ?? []).includes(o) && ((o + seed) % 2 === 0 || (isShortEvent && o >= wp.phaseTotal - 1))) introRank++;
+      }
+      const raceVariant = seed + introRank;
       // ⚠️ A 10 KM RUNNER'S RACE PACE TAKES THE THRESHOLD SLOT AND THE VO2 SESSION STAYS. 10 km pace sits just
       // quicker than threshold, so it is the threshold work in race clothes; the VO2 session is the one thing
       // in the week it does not already cover. A 5 km runner's race pace IS VO2-pace work, so for them (and
       // for the half and marathon, below) it is the VO2 slot that gives way.
       if (ctx.goal.distance === "10k" && racePaceOk) {
-        out.push(raceSpecificSession(p, rot, fctx));
+        out.push(raceSpecificSession(p, raceVariant, fctx));
         if (count >= 2) out.push(vo2Session(p, rot + 5, fctx));
         return out.slice(0, count);
       }
@@ -3816,7 +3842,7 @@ function qualityContentsFor(
       // why the line was kept when it could not fire: removing a safety line because it is currently
       // unreachable is how the next change quietly reopens the hole — and this change was that next change.
       if (count >= 2 || !racePaceOk) out.push(thresholdSession(p, rot, fctx));
-      if (racePaceOk) out.push(raceSpecificSession(p, rot, fctx));
+      if (racePaceOk) out.push(raceSpecificSession(p, raceVariant, fctx));
       return out.slice(0, count);
     }
     if (count >= 2) {
@@ -4409,9 +4435,12 @@ function annotate(schedule: WeekPlan[]): AnnotatedWeek[] {
   const totals: Record<Phase, number> = { base: 0, build: 0, peak: 0, taper: 0 };
   for (const w of schedule) totals[w.phase]++;
   const seen: Record<Phase, number> = { base: 0, build: 0, peak: 0, taper: 0 };
+  const deloads: Record<Phase, number[]> = { base: [], build: [], peak: [], taper: [] };
+  const ord: Record<Phase, number> = { base: 0, build: 0, peak: 0, taper: 0 };
+  for (const w of schedule) { ord[w.phase]++; if (w.isDeload) deloads[w.phase].push(ord[w.phase]); }
   return schedule.map((w) => {
     seen[w.phase]++;
-    return { ...w, ordinalInPhase: seen[w.phase], phaseTotal: totals[w.phase] };
+    return { ...w, ordinalInPhase: seen[w.phase], phaseTotal: totals[w.phase], phaseDeloads: deloads[w.phase] };
   });
 }
 

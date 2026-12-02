@@ -132,3 +132,30 @@ test("a deload in the BUILD is never the week goal pace is introduced", () => {
     }
   }
 });
+
+test("a build's race weeks take turns between its sessions — never one session stamped out", () => {
+  // ⚠️ THE DEFECT (found 2026-12-01, fixed 2026-12-02): the build's race pool is two formats and the gate that picks
+  // race weeks is `rot % 2 === 0`, so the format index `rot % 2` was 0 in every week the gate let through. Every half and
+  // marathon build race session was "3 × 10′ at goal race pace" (324 and 192 on a 3,072-plan grid, the cut-down never
+  // once), and 96 of 552 back-to-back build race sessions repeated the one before. After: 0 repeats, both formats reached
+  // (half 180 cut-down / 144 3 × 10′, marathon 84 / 108) — and the weeks that carry race pace are byte-identical.
+  const seen: Record<string, Set<string>> = {};
+  let pairs = 0, repeats = 0;
+  for (const distance of ["5k", "10k", "half", "marathon"] as const) {
+    for (const days of [3, 4, 5, 6]) for (const weeks of [10, 14, 18, 24, 30]) for (const back of [false, true]) {
+      const race = new Date(Date.UTC(2026, 10, 1) + (weeks * 7 + 6) * 86_400_000).toISOString().slice(0, 10);
+      const tt = { "5k": 1500, "10k": 3120, half: 6900, marathon: 14400 }[distance];
+      const p = generatePlan({ ...athlete(days), returningFromBreak: back },
+        { distance, targetTimeSeconds: tt, raceDateIso: race, startDateIso: "2026-11-02" });
+      const seq = p.weeks.filter((w) => w.phase === "build")
+        .map((w) => w.sessions.find((s) => s.type === "race-specific")?.title).filter((t): t is string => !!t);
+      for (const t of seq) (seen[distance] ??= new Set()).add(t);
+      for (let i = 1; i < seq.length; i++) { pairs++; if (seq[i] === seq[i - 1]) repeats++; }
+    }
+  }
+  assert.ok(pairs >= 50, `only ${pairs} back-to-back build race sessions to judge`);
+  assert.equal(repeats, 0, `${repeats} of ${pairs} build race sessions repeat the one before`);
+  for (const d of ["5k", "10k", "half", "marathon"]) {
+    assert.ok((seen[d]?.size ?? 0) >= 2, `${d}: the build only ever draws ${[...(seen[d] ?? [])].join(", ")}`);
+  }
+});

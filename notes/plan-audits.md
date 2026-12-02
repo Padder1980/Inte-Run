@@ -880,9 +880,34 @@ marathon-pace long run with the usual two sessions. Rule 3 — the stricter, tra
 3. **The 10 km taper back to 0.67** — over the 30% floor, so only the note-figure guard sees it (and its first tolerance of
    ±1.5 let a one-point stale note through; every figure is within 0.7 of its week, so ±1).
 
-### Found, not fixed — on the Road Map
+### Found, not fixed — on the Road Map (✅ FIXED THE SAME DAY, his yes — the next chapter)
 
 ⚠️ **A HALF OR MARATHON BUILD ALWAYS DRAWS "3 × 10′ AT GOAL RACE PACE", NEVER THE CUT-DOWN.** `introRace` gates on
 `rot % 2 === 0` and the build's race pool is exactly two formats, so the format index `rot % 2` is always 0 — the
 gate-and-position-correlated trap `notes/plan-engine-models.md` records for the session library. Pre-existing; short
 races escape it only because their last two build weeks now draw whatever the rotation says. Road Map `pc-build-race-variety`.
+
+## ✅ THE BUILD'S RACE WEEKS TAKE TURNS (owner, 2026-12-02: *"Yes, fix it here"*)
+
+The defect the speed-work chapter found: `introRace` gates on `rot % 2 === 0` and a build's race pool is two formats, so
+`rot` as the format index was 0 in every week the gate let through. Measured on a 3,072-plan grid (4 races × 3–6 days ×
+5 km 20/25/30 min × 8 runways × 2 abilities × with and without a comeback): half builds 324 × "3 × 10′" and the cut-down
+never; marathon 192 × "3 × 10′"; across all four races **96 of 552 back-to-back build race sessions repeated the one
+before**.
+
+⚠️⚠️ **NO FUNCTION OF `rot` ALONE CAN FIX IT, AND THAT IS WHY IT IS COUNTED.** Alternate race weeks need f(r) ≠ f(r+2); a
+short race's last two build weeks (2026-12-01) need f(r) ≠ f(r+1); with two formats those contradict, so every remapping of
+`rot` (⌊rot/2⌋, ⌈rot/2⌉, rot + ⌊rot/2⌋) fails one sequence or the other — worked through before choosing. `qualityContentsFor`
+now counts the race weeks before this one in the build by the gate's own rule (`introRank`) and draws
+`seed + introRank`, so the pool is stepped once per race week from the plan's own seed. ⚠️ **RECOVERY WEEKS ARE LEFT OUT OF
+THE COUNT** (`AnnotatedWeek.phaseDeloads`, filled by `annotate`): counted, a recovery week between two race weeks made the
+second repeat the first — re-broken and caught, so it is load-bearing.
+
+**Measured, after:** half 180 cut-down / 144 "3 × 10′", marathon 84 / 108; repeats **96 → 0**; the weeks that carry race
+pace are **byte-identical** (a fingerprint of which build weeks hold a race session, same hash before and after) — only the
+session they draw moved. Audits against the speed-work commit: weeks under the floor 0 → 0; rises >1.10 on minutes 800 →
+**825** of 8,412 and on km 1,247 → 1,254 (the cut-down is longer than "3 × 10′" for a slower runner, so build race weeks now
+vary in length — the cost of variety, stated); rule 3 transitions 57 → 60 (still under the 74 of before 2026-12-01), worst
+unchanged; under 75% easy 597 → 596, under 80% 2,097 → 2,155; deload 29.3 → 29.4%, taper mean 34.5 → 34.6%.
+Guarded by `test/race-pace-progression.test.ts` (0 repeats and both formats reached, per race); **3 of 3 re-breaks caught**
+(the half/marathon slot back on `rot`, the 10 km slot back on `rot`, recovery weeks counted).

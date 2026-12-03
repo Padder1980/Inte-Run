@@ -3,6 +3,8 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { searchRaces, raceFlag, raceCountryName, racePlanName, RACE_DIST_LABEL } from "../src/plan/races.ts";
 import { RACE_DIRECTORY } from "../src/plan/race-directory.ts";
+import { saturdaysFrom, mentionsParkrun, parkrunName, parkrunPlaceTyped, searchParkruns } from "../src/plan/parkruns.ts";
+import { PARKRUN_DIRECTORY } from "../src/plan/parkrun-directory.ts";
 
 /**
  * FIND YOUR RACE, ON SCREEN (owner, 2026-12-01): "when it asks if they're training for a race, I want the app to pull up a
@@ -32,13 +34,16 @@ const konst = (name: string) => {
   return m![0];
 };
 const nocomment = (s: string) => s.replace(/^\s*\/\*[\s\S]*?\*\//gm, " ").replace(/(^|[^:'"\\])\/\/[^\n]*/g, "$1 ");
-const RC = { searchRaces, raceFlag, raceCountryName, racePlanName, RACE_DIST_LABEL, RACE_DIRECTORY };
+// R4: and what the list asks to offer a parkrun.
+const RC = { searchRaces, raceFlag, raceCountryName, racePlanName, RACE_DIST_LABEL, RACE_DIRECTORY,
+  saturdaysFrom, mentionsParkrun, parkrunName, parkrunPlaceTyped, searchParkruns, PARKRUN_DIRECTORY };
 const ICON = { search: "<svg></svg>", chevDown: "<svg></svg>" };
 
 function finder(today = "2026-12-01") {
   return new Function("RC", "ICON", "todayIso",
     konst("MONTHS") + "\n" + konst("RACE_BADGE") + "\n" + konst("RACE_CHIP") + "\n" + konst("RACE_POPULAR_FIRST") + "\n" + konst("RACE_FINDER") + "\n" +
-    ["esc", "raceEventOf", "raceDateLabel", "racePlaceLabel", "raceRowInner", "raceFromIso", "raceRowsHtml", "raceResultsHtml", "raceFinderHtml"].map(fn).join("\n") +
+    ["esc", "raceEventOf", "raceDateLabel", "racePlaceLabel", "raceRowInner", "raceFromIso", "raceRowsHtml", "raceResultsHtml", "raceFinderHtml",
+      "parkrunSats", "parkrunRowsFor", "parkrunRowHtml"].map(fn).join("\n") +
     "\nreturn { RACE_FINDER, raceEventOf, raceResultsHtml, raceFinderHtml, raceDateLabel };")(RC, ICON, () => today);
 }
 

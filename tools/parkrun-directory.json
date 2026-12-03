@@ -1,0 +1,6 @@
+{
+  "about": "The built-in UK parkrun list (PLAN.md Track R, R4). EMPTY ON PURPOSE until parkrun gives permission or an official feed exists: parkrun's website blocks automated collection, so nothing may be copied from it. When permission arrives, fill in asOf (the day the list was taken, YYYY-MM-DD), permission (who said yes and when, or the official feed's address) and events (one { name, town, region } per parkrun, the name ending in lower-case parkrun), then run node tools/build-parkrun-directory.mjs. Typing a parkrun's name in the app works without this list.",
+  "asOf": "",
+  "permission": "",
+  "events": []
+}

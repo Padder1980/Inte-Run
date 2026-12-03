@@ -75,6 +75,8 @@ const FNS = ["isoAdd", "dmon", "runDateLabelIso", "esc", "applyProfile", "fitnes
   // R3: the sheet's three states, the finder it reuses, and the name.
   "isBRaceSession", "bRaceEvent", "bRaceLabel", "sessionTitleShown", "bRaceSuggestion", "bRaceManual", "bRacePick", "bRaceMisfit",
   "bRaceResultsHtml", "raceSheetHtml", "wireRaceSheet", "raceFinderHtml", "raceResultsHtml", "raceRowsHtml", "raceRowInner",
+  // R4: the list offers a parkrun (its row), and a 5K plan's no-room sheet says why a parkrun cannot be a second race.
+  "parkrunSats", "parkrunRowsFor", "parkrunRowHtml", "parkrunNoRoomHtml", "parkrunTestAhead",
   "raceEventOf", "raceDateLabel", "racePlaceLabel", "raceFromIso", "raceAwayLabel"];
 const CONSTS = ["MONTHS", "MON_SHORT", "ADJ_QUALITY", "PRIMARY_TYPES", "B_RACE_NAME", "B_RACE_IN_A_SENTENCE", "ADJUST_KEY", "SKIP_KEEP_DAYS",
   "DIST_M", "RACE_BADGE", "RACE_CHIP", "RACE_POPULAR_FIRST", "RACE_FINDER"];
@@ -250,7 +252,7 @@ test("BLOCKER: Add a race opens on the race list, limited to what fits — the l
   const html = box.els.sheetBody.innerHTML;
   // R2's ONE finder, in its sheet shape: the search, chips for the distances that fit, the list and the way out — and
   // never the MAIN race's hidden field, which a B-race is not.
-  assert.match(html, /<div class="q rf-q rf-page" data-rfb>/, "the sheet does not draw R2's finder in its Add a race shape");
+  assert.match(html, /<div class="q rf-q rf-page" data-rfshape="b" data-rfb>/, "the sheet does not draw R2's finder in its Add a race shape");
   assert.match(html, /id="rfQ"/, "there is no search");
   assert.match(html, /data-rfmanual>Add it yourself</, "there is no way out for a race the list does not have");
   assert.ok(!/s_raceevent|data-rfchange|Your plan will be called/.test(html), "the sheet carries the MAIN race's field or wording");

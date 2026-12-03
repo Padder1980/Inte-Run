@@ -81,6 +81,10 @@ const typeRace = (q) => "(() => { const el = document.getElementById('rfQ'); el.
 // R3: Manage plan's Add a race sheet, from the Plan tab's own Manage plan; a race picked from its list; and saved.
 const ADD_RACE = ["document.querySelector('#nav [data-tab=\"plan\"]').click()", "(() => { planAction('manage'); manageAction('race'); return 1; })()"];
 const PICK_RACE = "(() => { const r = document.querySelector('#sheetBody [data-rfpick]'); if (!r) return 'no race fits'; r.click(); return 'picked'; })()";
+// R4: "A parkrun" opened from the list it is in; its name typed and the nth Saturday chip tapped.
+const PARKRUN_OPEN = "(() => { const r = document.querySelector('[data-rfparkrun]'); if (!r) return 'no parkrun row'; r.click(); return 'panel'; })()";
+const PARKRUN_FILL = (name, nth) => "(() => { const f = document.getElementById('prName'); if (!f) return 'no name box'; f.value = " + JSON.stringify(name) +
+  "; f.dispatchEvent(new Event('input', { bubbles: true })); const c = document.querySelectorAll('[data-prsat]')[" + nth + "]; if (!c) return 'no Saturday'; c.click(); return 'filled'; })()";
 // The Undo toast is taken down at once, so it does not stand over the rows the picture is of.
 const SAVE_RACE = "(() => { const b = document.getElementById('raceSave'); if (!b) return 'no save'; b.click();" +
   " const t = document.getElementById('undoToast'); if (t) t.classList.remove('on'); return 'saved'; })()";
@@ -122,6 +126,23 @@ export const SCENES = [
     wait: 900, scroll: "(() => { const h = document.querySelector('.wk-close'); if (h) h.scrollIntoView({ block: 'start' }); return 1; })()" },
   { name: "addrace-calendar", seed: profileSeed(), steps: [...ADD_RACE, PICK_RACE, SAVE_RACE, "(() => { state.screen = 'calendar'; render(); return 1; })()"],
     wait: 900, scroll: "(() => { const n = profile.bRace && profile.bRace.event ? profile.bRace.event.name : ''; const t = [...document.querySelectorAll('.cal-t')].find((x) => x.textContent === n); if (t) t.scrollIntoView({ block: 'center' }); return t ? 1 : 'no row'; })()" },
+  // R4 — a parkrun as a race: its row on the race page, its panel (which parkrun, which Saturday), the read-back, the goal
+  // page after "Train for this parkrun", a search that names a parkrun, the same in Manage plan's Add a race (a half 20 weeks
+  // out), and a 5K plan's Add a race, which has no room for one. Any day works; --date 2027-03-07 matches R3's pictures.
+  { name: "parkrun-panel", seed: "new", steps: [wizardAt("race"), PARKRUN_OPEN], wait: 500 },
+  { name: "parkrun-filled", seed: "new", steps: [wizardAt("race"), PARKRUN_OPEN, PARKRUN_FILL("hartlepool", 2)], wait: 500,
+    scroll: "(() => { const s = document.getElementById('prSum'); if (s) s.scrollIntoView({ block: 'center' }); return 1; })()" },
+  { name: "parkrun-goal", seed: "new", steps: [wizardAt("race"), PARKRUN_OPEN, PARKRUN_FILL("hartlepool", 2),
+    "(() => { const b = document.querySelector('[data-pruse]'); if (!b) return 'no use'; b.click(); return 'wizard: ' + wizStepIds()[state.wizStep]; })()"], wait: 700 },
+  { name: "parkrun-typed", seed: "new", steps: [wizardAt("race"), typeRace("hartlepool parkrun")], wait: 500 },
+  { name: "parkrun-addrace-panel", seed: profileSeed(), steps: [...ADD_RACE, PARKRUN_OPEN, PARKRUN_FILL("albert", 0)], wait: 600 },
+  { name: "parkrun-addrace-chosen", seed: profileSeed(), steps: [...ADD_RACE, PARKRUN_OPEN, PARKRUN_FILL("albert", 0),
+    "(() => { const b = document.querySelector('#sheetBody [data-pruse]'); if (!b) return 'no use'; b.click(); return 'chosen'; })()"], wait: 700 },
+  { name: "parkrun-5k-noroom", seed: profileSeed({ goalDist: "5k", targetS: 1440 }), steps: [...ADD_RACE], wait: 600 },
+  // The same 5K plan on the road plan setup lays (a checkpoint every four weeks): the sheet points to the next one.
+  { name: "parkrun-5k-checkpoint", seed: profileSeed({ goalDist: "5k", targetS: 1440 }), steps: [
+    "(() => { profile.road = roadFromProposal(roadProposalFor(profile), profile); recompute(); computeToday(); saveProfileStore(); render(); return roadLegsNow(profile) ? 'road' : 'no road'; })()",
+    ...ADD_RACE], wait: 600 },
 ];
 
 // ---- the clock: the page's Date moved to a chosen day, 07:10, and running on from there ------------------------

@@ -11,6 +11,11 @@ export { parseDuration } from "../src/domain/units.ts";
 // FIND YOUR RACE (2026-12-01): the race directory (every race with a date its organiser published) and its search.
 export { searchRaces, raceFlag, raceCountryName, racePlanName, raceId, RACE_DIST_LABEL } from "../src/plan/races.ts";
 export { RACE_DIRECTORY, RACE_DIRECTORY_AS_OF } from "../src/plan/race-directory.ts";
+// R4 (PLAN.md Track R): a parkrun as a race — its name from what is typed, the Saturdays, and the built-in UK list
+// (EMPTY until parkrun gives permission; the search switches itself on the day it has rows).
+export { parkrunName, parkrunEvent, isParkrunEvent, isSaturday, saturdaysFrom, saturdayOnOrBefore, mentionsParkrun, parkrunPlaceTyped,
+  searchParkruns } from "../src/plan/parkruns.ts";
+export { PARKRUN_DIRECTORY, PARKRUN_DIRECTORY_AS_OF } from "../src/plan/parkrun-directory.ts";
 // ⚠️ HARD_BEFORE_RACE and sessionIdFor: the race-eve set and the one definition of a session's id, so the
 // app refuses a week-move onto race eve with the engine's own list (stage B4) and can carry an id written
 // in the old week-number form across to the calendar-week form without a second copy of the format.

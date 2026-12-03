@@ -317,3 +317,112 @@ sheet, a 13-year-old's list, the goal page with the race on it, and the goal edi
 **Pushed 2026-12-03 (`9b9586d`, Pages deployed) and confirmed by the owner on his phone the same day: "It looks good".**
 **The two found problems wait, by his word (2026-12-03, asked with both on screen): "Leave the two small things for later."**
 Do not re-ask; they stay on the Road Map (`pc-close-race-weeks`, `pc-today-greeting-gap`) until he raises them.
+
+## ✅ R4 — A PARKRUN AS A RACE (Track R, built 2026-12-03)
+
+**The owner's ask** (PLAN.md Track R, from planning): "a parkrun is one Saturday he picks", and he wants "a built-in UK
+parkrun list". PLAN.md R4: the finder gains "A parkrun" — which parkrun, then which Saturday — saved as
+`{ kind: "parkrun", name: "Hartlepool parkrun", dist: "5k", date }`, the plan called "Hartlepool parkrun Plan"; a 5K main race
+at every age from 12; an extra race inside a longer plan; no room in a 5K plan, said plainly with the checkpoint test; the
+list only from a lawful source; "parkrun" in lower case, no logo, one line that Inte-Run is not affiliated.
+
+**The engine piece** (`src/plan/parkruns.ts`, pure, exported through `web/entry.ts`): `parkrunName(typed)` ("hartlepool" →
+"Hartlepool parkrun": the word parkrun / parkruns / park run taken out wherever it was and added back in lower case,
+capitals put on a place typed all in one case, anything else kept as typed, the place held to `PARKRUN_PLACE_MAX` = 40,
+"" when no place is left; idempotent), `parkrunEvent(name, date)` (null unless a named parkrun on a real Saturday),
+`isParkrunEvent`, `isSaturday`, `saturdaysFrom(from, to, n)` (itself if a Saturday; `to` inclusive, "" = no end),
+`saturdayOnOrBefore`, `mentionsParkrun(q)` ("parkrun", "park run", or its start from FIVE letters — "park" alone is not
+enough: "Hyde Park 10K" is a race), `parkrunPlaceTyped(q)`, and `searchParkruns(dir, q)` (the race search's rule: every
+typed word starts a word of the name, town or region; "parkrun" is not a search word; names starting with it first, then
+A to Z; nothing typed lists nothing).
+
+**⚠️⚠️ THE BUILT-IN UK LIST SHIPS EMPTY, ON PURPOSE.** parkrun's site blocks automated collection and gives data access by
+application, so nothing was taken from it. `tools/parkrun-directory.json` (`asOf`, `permission`, `events`) →
+`node tools/build-parkrun-directory.mjs` (`--check`; `--src`/`--out` for another file) → `src/plan/parkrun-directory.ts`
+(`PARKRUN_DIRECTORY`, `PARKRUN_DIRECTORY_AS_OF`). The builder REFUSES any rows without `asOf` (a real day) and `permission`
+(who said yes and when, or the official feed), a name not ending in lower-case " parkrun", a row with no town, any key
+but name / town / region, and a name listed twice. **The app searches the list only while it has rows** — it switches
+itself on with no code change. A late-2025 report (a change.org petition update) says parkrun now gives official API access
+by application, with approval criteria; planning could not confirm their terms. **His part: send `PARKRUN-REQUEST.md`**
+(written 2026-12-03, Road Map `pc-parkrun-permission`); on a yes, fill the JSON from the source they name and run the builder.
+
+**On screen — one finder, three shapes, as R3 left it** (`raceFinderHtml`; the wrapper now carries `data-rfshape` = `page` /
+`card` / `b`):
+- **The row.** `parkrunRowsFor(q, dist, dists, bw)` → `{ html, said }`, called by `raceResultsHtml` and `bRaceResultsHtml`.
+  Nothing typed: **"A parkrun"** (`parkrunRowHtml("")`, a 5 badge, "A Saturday you pick · 5K", "Choose your parkrun and the
+  Saturday") FIRST, above "Popular races" / "Coming up" / the no-race note — only where a 5K may be chosen (`dists`), the
+  chip is All or 5K, and a Saturday fits (`parkrunSats(bw, 1)`; in Add a race, inside the window). So a 12–14 year old whose
+  5K list has run dry still has a 5K to pick. Typed and naming a parkrun ("hartlepool parkrun", "hartlepool parkr"): that
+  parkrun's row first, the races matching after it, and NO "No race in our list matches" (`said`). Typed otherwise: the race
+  list as before, then any matches from the built-in list (none while it is empty).
+- **The panel** (`RACE_FINDER.pr = { shape, name, date, err }` while open, else null — a question in flight, never stored;
+  `parkrunOpen(name, shape)` from the row, drawn only in the shape it was opened in, so a race-page panel never appears in
+  the goal card or Add a race): "All races" (`data-prback`), **Which parkrun?** (`#prName`, text, the list's matches under
+  it in `#prList` once there is a list), **Which Saturday?** (`parkrunSatsHtml`: the next eight as a 4×2 grid of the pause
+  sheet's `.po-day` chips, `data-prsat`), "Another Saturday" (`#prDate`, `type=date`, `min` = the first Saturday, `step="7"`,
+  `max` = the window's last Saturday in Add a race only), the refusal (`#prErr`), the read-back (`#prSum`: the parkrun's row
+  exactly as it will be saved — no place line, the app knows none — the time to go, "Your plan will be called … Plan" for the
+  main race, and ONE button: **Train for this parkrun** on the race page, **Use this parkrun** in the goal card and Add a
+  race, `data-pruse`), then "Inte-Run is not affiliated with parkrun." under a hairline.
+- **The date box refuses rather than snaps** (`parkrunDateChange`): "Sun 7 Mar 2027 is not a Saturday. Pick a Saturday." ·
+  "Pick a Saturday from ‹first› on." · in Add a race, "That is too close to your half marathon: pick a Saturday up to
+  ‹last›." — and the choice already made stands. A chip clears the box.
+- ⚠️ **TYPING REPAINTS THE PANEL'S PARTS, NEVER THE BOX** (`parkrunPaint`: the chips, the refusal, the read-back, the matches).
+  The delegated listeners in `wireRaceFinder` (added once, on the document) now also take `input` on `#prName`, a NEW
+  `change` listener for `#prDate`, and clicks on `data-rfparkrun`, `data-prback`, `data-prsat`, `data-prname`, `data-pruse`.
+  Which finder a tap is in is read from the DOM (`data-rfshape`, `data-rfb`), as R3's rule is.
+
+**Where it goes** (`parkrunUse(inB)`, which returns "" or what is missing: "Type the name of your parkrun." / "Pick the
+Saturday of your parkrun."):
+- **The main race → `racePick(ev)`** — still the one writer of a race into the draft. It now takes a parkrun object as well
+  as a directory id, and REMAKES it through `RC.parkrunEvent` (a forged Sunday or a nameless one is refused). It writes
+  `s_dist` = 5k, `s_date` = the Saturday and `s_raceevent`, clears a target set for another distance (as for any race), and
+  in plan setup `wizAdvance()` follows. **Next on the race page takes a finished panel too** (`wizNext`, before the page's own
+  check; an unfinished one shows its reason as `state.wizErr`). Everything after is R1/R2's, unchanged: `raceEventOf`
+  accepts the shape, `raceEventFor` keeps it while the goal is its 5K and Saturday, **`raceDayFixed` holds its day** (a parkrun
+  is a named race; the runner moves it by changing the race — his R1 ruling), `racePlanName` names the plan, `wizRaceChosen`,
+  the goal page's chosen card and "Race day is …" line, Change race (which now also closes a panel).
+- **A smaller race → Add a race's `RACE_DRAFT = { distance: "5k", dateIso, event }`** — R3's "race from the list" state: its
+  card, "What this does to your plan" naming it ("Week 9: Albert parkrun on 20 Mar, with one sharp session before it"), Add
+  this race, the toast, Planned breaks, `sessionTitleShown`. ⚠️ Display only, as R3's: the engine gets `{ distance, dateIso }`
+  (measured: byte-identical weeks to an unnamed 5K on that day) and no stored title is renamed.
+- **A 5K plan has no room** (`bRaceWindow()` is null: the engine takes only races shorter than the goal). The no-room sheet
+  adds `parkrunNoRoomHtml()`: "**A parkrun?** A parkrun is a 5K, the same distance as your race, so this plan has no room for
+  one as a race of its own." and, where it is true, "It already has a place for one: your next checkpoint is the week of
+  ‹Mon›, and a parkrun can be its test run[ once your longest run is about 4.5 km]." (`parkrunTestAhead()`: the road's next
+  checkpoint — the last week of a block, never the last block, whose end is race day; not one already answered — only where
+  `RC.blockTestsFor` can offer a parkrun at all: never "Just getting started" or back from injury; gated as the checkpoint is,
+  by `roadTestOffer`). A plan with no road is told the first sentence only. PLAN.md assumed every 5K plan offers a parkrun at
+  its checkpoints; it does not, so the pointer is derived rather than promised.
+
+**Wording.** "parkrun" is lower case everywhere, so no sentence starts with it; it is never put in `.rf-h` (the list's heading
+is `text-transform: uppercase`); no image. ⚠️ `.q label` (12.5px, `--ink-soft`) out-ranks a class on a label: the panel's
+question style is `.pr-q .pr-l`. The app's date boxes stop at 230px (`input.sel[type="date"]`); the panel's takes its width.
+
+**Tests.** `test/parkrun-race.test.ts` (new, 10): **the engine** — a 5K main race on a Saturday (three Saturdays × ages 12, 13,
+15, 17, 40 × 3–5 days: one race, on the Saturday, nothing after it, nothing hard the day before); a parkrun inside a half plan
+(first, middle and last Saturday of the window: a 5K race on it marked as the B-race's, no run the day after, nothing hard the
+day before, the half still on its day and its race week byte-identical; in the taper nothing changes); a 5K plan's window
+has no 5K and a second 5K changes nothing — then the name, the Saturdays (400 days swept against the calendar), the shape, the
+search words, the list shipped empty and `--check`, the builder's eight refusals on a throwaway file, and the search the day
+it has rows. `test/parkrun-app.test.ts` (new, 11), lifted from the build: the row in every shape and chip, a named search, the
+list switching on (a fixture), the panel, the date box, the main race through the REAL `racePick` / `raceEventFor` /
+`raceDayFixed` (and a 13-year-old), the refusals, a parkrun in a half plan through the REAL engine and R3's sheet, a 5K plan's
+no-room with the checkpoint pointer (the real `returnKind` — a stand-in is shadowed by the lifted function), every control
+wired and the real listeners driven, and the lower-case sweep (string literals, `.rf-h`, CSS, no image).
+`test/parkrun-browser.test.ts` (new, 1; R2's harness): a new runner's real taps and typing at 375×812 — the row, the panel,
+Next refused, the box never rebuilt, a Sunday refused, a chip, the read-back, Train for this parkrun, the goal page, Start my
+plan → `profile.raceEvent` the parkrun, `raceDayFixed`, the race on the Saturday in RAW, "Hartlepool parkrun Plan" on the Plan
+page — then the same plan's Add a race (no room); every state fits 375 wide and every word "parkrun" on screen is drawn with
+`text-transform: none`. Restated for the new markup (not relaxed): `race-page` (the parkrun row first exactly where a 5K is
+on offer; the dry list still offers it), `race-finder-app`, `b-race-app`, `race-kept` (harness lists: `parkrunSats`,
+`parkrunRowsFor`, `parkrunRowHtml`, and in b-race-app `parkrunNoRoomHtml`, `parkrunTestAhead` — a lifted function calls them).
+`tools/screen-shots.mjs`: eight `parkrun-*` scenes (panel, filled, goal, typed, addrace-panel, addrace-chosen, 5k-noroom,
+5k-checkpoint); seen at 375×812 in light and dark, `--date 2027-03-07`.
+**52 of 52 re-breaks caught** against the final code (files copied aside and copied back, never `git checkout`; the runner
+refuses an anchor that is not unique and a re-break that does not build). The first pass caught 50: the parkrun list's
+"names first" order passed because every fixture name started with the query, and a Saturday past Add a race's window was
+only ever refused by the date box in front of it — both tests were strengthened (a parkrun found by its town; a taper
+Saturday handed straight to Use) and the whole set run again. `npm run verify` also caught a Road Map batch comment that
+quoted "parkrun" (its guard reads every quoted word there as a step id): reworded.
+`npm run verify`: "verify OK · build 0 · voices clean · 3 blocks · tsc 1 pinned · tests 2463/0 ×3 tz · audits ok · 8m12s".

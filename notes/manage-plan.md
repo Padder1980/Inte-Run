@@ -1426,3 +1426,16 @@ is not unique). `npm run verify`: "verify OK · build 0 · voices clean · 3 blo
 `-calendar`), best taken with `--date 2027-03-07` (a spring of popular 5Ks and 10Ks inside the window). Seen at 375×812 in
 light and dark: the list, "manchester" (Great Manchester Run 10K offered; the Manchester Marathon and Half greyed with their
 reasons), a race picked, Add it yourself, Planned breaks and the menu row, the plan week and the calendar with the name.
+
+## ✅ R4 — ADD A RACE OFFERS A PARKRUN (Track R, built 2026-12-03)
+
+The full record is the last chapter of `notes/plan-setup-wizard.md`. For Manage plan: **Add a race's list** (`bRaceResultsHtml`)
+now heads with "A parkrun" whenever a 5K fits the plan and a Saturday is inside `bRaceWindow()`; its panel (which parkrun,
+which Saturday — chips and a date box held to the window's Saturdays) ends in **Use this parkrun**, which sets R3's
+"race from the list" draft, `RACE_DRAFT = { distance: "5k", dateIso, event: { kind: "parkrun", name, dist: "5k", date } }`.
+From there it is R3's sheet exactly: the card, "What this does to your plan" naming the parkrun, Add this race, the toast,
+Planned breaks and `sessionTitleShown` — the name display only, never sent to the engine or written into a stored title.
+**A 5K plan has no room** for it (the window takes only races shorter than the goal): the no-room sheet now says so in a
+sentence of its own and, where the road has one ahead that can take a parkrun test, names the week of the next checkpoint
+(`parkrunNoRoomHtml`, `parkrunTestAhead`). `openRaceSheet`, Change race and racePick also close any parkrun panel left open
+(`RACE_FINDER.pr = null`).

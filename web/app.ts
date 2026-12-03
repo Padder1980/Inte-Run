@@ -6158,6 +6158,27 @@ html.kbup .club-txc { bottom: var(--kbh, 0px); }
 .rc-fact + .rc-fact { border-top: 1px solid var(--line); }
 .rc-fact dt { flex: none; font-size: var(--t-meta); color: var(--ink-soft); }
 .rc-fact dd { margin: 0; min-width: 0; text-align: right; font-size: var(--t-body); font-weight: 650; color: var(--ink); }
+/* R4 (PLAN.md Track R, 2026-12-03): a parkrun as a race — its row in the list, and its panel: which parkrun, which
+   Saturday, then the read-back. The Saturdays are the pause sheet's chips in a grid of four (two rows of four at 375), on
+   the --s4 rhythm the sheet uses. ⚠️ NOTHING HERE IS IN SMALL CAPS: "parkrun" is written in lower case, and .rf-h (the
+   list's heading) would print it in capitals, so no parkrun text is ever put in one. */
+.pr { display: flex; flex-direction: column; gap: var(--s4); }
+.pr > * { margin: 0; }
+.pr-back { align-self: flex-start; min-height: var(--tap); }
+.pr-back svg { width: 16px; height: 16px; }
+.pr-q { display: flex; flex-direction: column; gap: var(--s2); }
+.pr-q > * { margin: 0; }
+/* .pr-q .pr-l, not .pr-l: the old .q label rule (12.5px, --ink-soft) is more specific and greyed the first question. */
+.pr-q .pr-l { display: block; margin: 0; font-size: var(--t-body); font-weight: 700; color: var(--ink); }
+/* The date box takes the panel's width like the name box above it (the app's date boxes stop at 230px elsewhere). */
+.pr input.sel[type="date"] { max-width: none; }
+.pr-sats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--s2); }
+.pr-sats .po-day { min-width: 0; padding: 0 4px; text-align: center; white-space: nowrap; }
+.pr-err { font-size: var(--t-meta); line-height: 1.5; font-weight: 600; color: var(--rest); }
+.pr-err:empty, .pr .rf-list:empty { display: none; }
+.pr-sum { display: flex; flex-direction: column; gap: var(--s2); }
+.pr-sum > * { margin: 0; }
+.pr-aff { padding-top: var(--s3); border-top: 1px solid var(--line); }
 .rc-name { font-size: var(--t-body); line-height: 1.5; color: var(--ink-soft); }
 .rc-name b { color: var(--ink); }
 .rc-acts { display: flex; flex-direction: column; gap: var(--s2); }
@@ -20089,7 +20110,7 @@ function openRaceSheet() {
   const b = bRaceAhead();
   const e = b ? bRaceEvent(b) : null;
   RACE_DRAFT = !b ? null : e ? { distance: b.distance, dateIso: b.dateIso, event: e } : { distance: b.distance, dateIso: b.dateIso };
-  RACE_FINDER.q = ""; RACE_FINDER.dist = ""; RACE_FINDER.more = false;
+  RACE_FINDER.q = ""; RACE_FINDER.dist = ""; RACE_FINDER.more = false; RACE_FINDER.pr = null;
   renderRaceSheet();
 }
 /** The plan's own suggestion for a race added by hand: six weeks before the main race (PLAN.md's example), the longest distance that fits. */
@@ -20150,23 +20171,26 @@ function bRaceResultsHtml(q, dist, w) {
   const fit = { fromIso: w.fromIso, toIso: w.toIso, dists: w.distances, dist: dist || "" };
   const out = "Tap ‘Add it yourself’ below.";
   const qt = String(q || "").trim();
+  // R4: a parkrun on a Saturday inside the window, offered as on the race page (a 5K must fit the plan: its distances).
+  const pr = parkrunRowsFor(qt, dist, w.distances, w);
   if (!qt) {
     const all = RC.searchRaces(RC.RACE_DIRECTORY, "", Object.assign({ limit: 400 }, fit));
     const pop = all.filter((e) => e.popular === true);
     if (pop.length) {
       const shown = RACE_FINDER.more ? pop : pop.slice(0, RACE_POPULAR_FIRST.sheet);
-      return '<div class="rf-h">Popular races that fit</div>' + raceRowsHtml(shown) +
+      return pr.html + '<div class="rf-h">Popular races that fit</div>' + raceRowsHtml(shown) +
         (pop.length > shown.length ? '<button type="button" class="mini-btn rf-more" data-rfmore>Show more popular races</button>' : "");
     }
-    if (all.length) return '<div class="rf-h">Races that fit your plan</div>' + raceRowsHtml(all.slice(0, 8));
-    return '<p class="rf-note">Our list has no race ' + (dist ? "at this distance " : "") + 'that fits your plan. ' + out + '</p>';
+    if (all.length) return pr.html + '<div class="rf-h">Races that fit your plan</div>' + raceRowsHtml(all.slice(0, 8));
+    return pr.html + '<p class="rf-note">Our list has no race ' + (dist ? "at this distance " : "") + 'that fits your plan. ' + out + '</p>';
   }
   const hits = RC.searchRaces(RC.RACE_DIRECTORY, qt, Object.assign({ limit: 8 }, fit));
+  if (pr.said) return pr.html + raceRowsHtml(hits);
   const got = hits.map((e) => e.id);
   const off = RC.searchRaces(RC.RACE_DIRECTORY, qt, { fromIso: raceFromIso(), dist: dist || "", limit: 40 })
     .filter((e) => got.indexOf(e.id) < 0 && bRaceMisfit(e, w)).slice(0, 4);
-  if (!hits.length && !off.length) return '<p class="rf-note">No race in our list matches <b>' + esc(qt) + '</b>. ' + out + '</p>';
-  return (hits.length ? raceRowsHtml(hits) : '<p class="rf-note">No race that fits your plan matches <b>' + esc(qt) + '</b>.</p>') +
+  if (!hits.length && !off.length) return '<p class="rf-note">No race in our list matches <b>' + esc(qt) + '</b>. ' + out + '</p>' + pr.html;
+  return (hits.length ? raceRowsHtml(hits) : '<p class="rf-note">No race that fits your plan matches <b>' + esc(qt) + '</b>.</p>') + pr.html +
     (off.length ? '<div class="rf-h">Don’t fit your plan</div>' +
       off.map((e) => '<div class="rf-row rf-no">' + raceRowInner(e, bRaceMisfit(e, w)) + '</div>').join("") : "");
 }
@@ -20187,7 +20211,7 @@ function raceSheetHtml(w) {
     return '<div class="br-sheet">' + head("There is no room for another race in this plan") +
       '<p class="br-lead">A race inside your plan has to be shorter than your ' + esc(goalName) + ', at least a week into ' +
       'the plan and before your taper starts, because the taper belongs to your ' + esc(goalName) + '. ' +
-      'This plan has no days left that fit.</p>' +
+      'This plan has no days left that fit.</p>' + parkrunNoRoomHtml() +
       '<div class="act-pair"><button class="ap-no" id="raceCancel">Close</button></div></div>';
   }
   const span = esc(runDateLabelIso(w.fromIso)) + ' and ' + esc(runDateLabelIso(w.toIso));
@@ -20254,7 +20278,7 @@ function wireRaceSheet(w) {
   const save = $("raceSave");
   if (save) save.onclick = saveRaceDraft;
   const find = $("raceFind");
-  if (find) find.onclick = () => { RACE_DRAFT = null; RACE_FINDER.q = ""; RACE_FINDER.dist = ""; RACE_FINDER.more = false; renderRaceSheet(); };
+  if (find) find.onclick = () => { RACE_DRAFT = null; RACE_FINDER.q = ""; RACE_FINDER.dist = ""; RACE_FINDER.more = false; RACE_FINDER.pr = null; renderRaceSheet(); };
   const date = $("raceDate");
   if (date && w) date.onchange = () => {
     // ⚠️ HELD INSIDE THE WINDOW RATHER THAN REFUSED: a typed date past either end moves to that end, and the
@@ -32138,6 +32162,8 @@ function raceDateLabel(iso) {
   return ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"][d.getUTCDay()] + " " + d.getUTCDate() + " " + MONTHS[d.getUTCMonth()] + " " + d.getUTCFullYear();
 }
 function racePlaceLabel(e) {
+  // R4: a parkrun has no place of its own here (its name says where), so it has no place line.
+  if (!e || !e.city) return "";
   const where = e.country === "GB" ? (e.region || "United Kingdom") : RC.raceCountryName(e.country);
   return (RC.raceFlag(e.country) ? RC.raceFlag(e.country) + " " : "") + e.city + (where && where !== e.city ? ", " + where : "");
 }
@@ -32145,7 +32171,7 @@ function raceRowInner(e, why) {
   return '<span class="rf-badge" aria-hidden="true">' + (RACE_BADGE[e.dist] || "") + '</span>' +
     '<span class="rf-txt"><span class="rf-name">' + esc(e.name) + '</span>' +
     '<span class="rf-meta">' + esc(raceDateLabel(e.date)) + ' · ' + esc(RC.RACE_DIST_LABEL[e.dist] || "") + '</span>' +
-    '<span class="rf-place">' + esc(racePlaceLabel(e)) + '</span>' +
+    (racePlaceLabel(e) ? '<span class="rf-place">' + esc(racePlaceLabel(e)) + '</span>' : "") +
     // R3: a race that does not fit the plan says why, in the row (Add a race's greyed rows).
     (why ? '<span class="rf-why">' + esc(why) + '</span>' : "") + '</span>';
 }
@@ -32180,20 +32206,23 @@ function raceResultsHtml(q, dist, dists) {
   if (RACE_FINDER.b) return bRaceResultsHtml(q, dist, RACE_FINDER.b);
   const opts = { fromIso: raceFromIso(), dists: dists, dist: dist || "" };
   const out = RACE_FINDER.page ? "Tap ‘Add it yourself’ below." : "Choose your distance and date below instead.";
+  // R4: "A parkrun" heads the list (a 5K the runner may choose, the chip allowing it); a search that names a parkrun offers it.
+  const pr = parkrunRowsFor(q, dist, dists, null);
   if (!String(q || "").trim()) {
     const all = RC.searchRaces(RC.RACE_DIRECTORY, "", Object.assign({ limit: 400 }, opts));
     const pop = all.filter((e) => e.popular === true);
     if (pop.length) {
       const shown = RACE_FINDER.more ? pop : pop.slice(0, RACE_FINDER.page ? RACE_POPULAR_FIRST.page : RACE_POPULAR_FIRST.card);
-      return '<div class="rf-h">Popular races</div>' + raceRowsHtml(shown) +
+      return pr.html + '<div class="rf-h">Popular races</div>' + raceRowsHtml(shown) +
         (pop.length > shown.length ? '<button type="button" class="mini-btn rf-more" data-rfmore>Show more popular races</button>' : "");
     }
-    if (all.length) return '<div class="rf-h">Coming up</div>' + raceRowsHtml(all.slice(0, 8));
-    return '<p class="rf-note">Our list has no race ' + (dist ? "at this distance" : "at your distances") + ' yet. ' + out + '</p>';
+    if (all.length) return pr.html + '<div class="rf-h">Coming up</div>' + raceRowsHtml(all.slice(0, 8));
+    return pr.html + '<p class="rf-note">Our list has no race ' + (dist ? "at this distance" : "at your distances") + ' yet. ' + out + '</p>';
   }
   const hits = RC.searchRaces(RC.RACE_DIRECTORY, q, Object.assign({ limit: 8 }, opts));
-  if (!hits.length) return '<p class="rf-note">No race in our list matches <b>' + esc(String(q).trim()) + '</b>. ' + out + '</p>';
-  return raceRowsHtml(hits);
+  if (pr.said) return pr.html + raceRowsHtml(hits);
+  if (!hits.length) return '<p class="rf-note">No race in our list matches <b>' + esc(String(q).trim()) + '</b>. ' + out + '</p>' + pr.html;
+  return raceRowsHtml(hits) + pr.html;
 }
 function raceFinderHtml(cur, dists) {
   // R3: cur.bWin — the finder in Manage plan's Add a race sheet, for a smaller race inside the plan (bRaceWindow). It
@@ -32231,6 +32260,12 @@ function raceFinderHtml(cur, dists) {
       '<div class="rf-after"><p class="rf-note">Your plan will be called <b>' + esc(RC.racePlanName(ev.name)) + '</b>.</p>' +
       '<button type="button" class="mini-btn" data-rfchange>Change race</button></div></div>' + hidden + '</div>';
   }
+  // R4: "A parkrun" — its panel (which parkrun, which Saturday) stands in the search's place, in the shape it was opened in
+  // (RACE_FINDER.pr.shape: a panel opened on plan setup's race page is never drawn into the goal card, or the other way).
+  const shape = bw ? "b" : cur.page ? "page" : "card";
+  if (RACE_FINDER.pr && RACE_FINDER.pr.shape === shape && dists.indexOf("5k") >= 0 && parkrunSats(bw, 1).length) {
+    return '<div class="q rf-q rf-page" data-rfshape="' + shape + '"' + (bw ? " data-rfb" : "") + '><div class="rf">' + parkrunPanelHtml(bw) + '</div>' + hidden + '</div>';
+  }
   const fd = dists.indexOf(RACE_FINDER.dist) >= 0 ? RACE_FINDER.dist : "";
   const chips = [["", "All"]].concat(dists.map((d) => [d, RACE_CHIP[d] || d]));
   const page = cur.page || !!bw;
@@ -32239,7 +32274,7 @@ function raceFinderHtml(cur, dists) {
       '<button type="button" class="ctrl rf-manual-btn" data-rfmanual>Add it yourself</button>' +
       '<p class="rf-note">' + (bw ? "You’ll choose its distance and day yourself." : "You’ll choose its distance and date on the next page.") + '</p></div>'
     : '<p class="rf-note">Don’t see your race? Choose the distance and date below.</p>';
-  return '<div class="q rf-q' + (page ? " rf-page" : "") + '"' + (bw ? " data-rfb" : "") + '>' + (page ? "" : '<label for="rfQ">Find your race</label>') + '<div class="rf">' +
+  return '<div class="q rf-q' + (page ? " rf-page" : "") + '" data-rfshape="' + shape + '"' + (bw ? " data-rfb" : "") + '>' + (page ? "" : '<label for="rfQ">Find your race</label>') + '<div class="rf">' +
     '<div class="sup-search"><span class="sup-si" aria-hidden="true">' + (ICON.search || "") + '</span>' +
       '<input id="rfQ" type="search" value="' + esc(RACE_FINDER.q) + '" placeholder="Race name, town or country" ' +
       'autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" aria-label="Search for your race"></div>' +
@@ -32253,13 +32288,205 @@ function raceFinderHtml(cur, dists) {
  * What is typed and the chip, kept across the goal card's redraws (module level: a question in flight, never stored).
  * R2: more — the whole popular list is asked for; page — the finder is the wizard's race page (raceFinderHtml sets it).
  * R3: b — the window when the finder is Manage plan's Add a race sheet, else null (raceFinderHtml sets it on every draw).
+ * R4: pr — the parkrun panel while it is open ({ shape, name, date, err }: which finder it was opened in, what is typed,
+ * the Saturday, and why the last date or tap was refused), else null.
  */
-const RACE_FINDER = { q: "", dist: "", more: false, page: false, b: null };
+const RACE_FINDER = { q: "", dist: "", more: false, page: false, b: null, pr: null };
 /** The distances this runner's goal card offers — the finder never shows a race the card would refuse. */
 function raceFinderDists() {
   const st = (state.screen === "wizard" ? draft.status : (draft.status || profile.status)) || "regular";
   const cfg = GOAL_BY_STATUS[st] || GOAL_BY_STATUS.regular;
   return goalsForAge(cfg.dists);
+}
+/**
+ * ⚠️⚠️ R4 (PLAN.md Track R, 2026-12-03) — A PARKRUN AS A RACE. The owner: "a parkrun is one Saturday he picks", and he wants
+ * "a built-in UK parkrun list". Every shape of the one finder (plan setup's race page, the goal card in Profile › Goal,
+ * Manage plan's Add a race) offers "A parkrun": which parkrun (typed — RC.parkrunName makes "hartlepool" into
+ * "Hartlepool parkrun"), then which Saturday (the next eight as chips, or another Saturday in a date box that takes only
+ * Saturdays). It is saved in a listed race's own shape, { kind: "parkrun", name, dist: "5k", date } (RC.parkrunEvent):
+ * as the MAIN race through racePick, so race day is held as any named race's is (raceDayFixed) and the plan is called
+ * "Hartlepool parkrun Plan"; as a SMALLER race through Add a race's RACE_DRAFT, its name display only, as R3's.
+ * ⚠️ THE BUILT-IN UK LIST IS EMPTY UNTIL parkrun SAYS YES (their site blocks automated collection): RC.PARKRUN_DIRECTORY
+ * is searched only while it has rows, and a typed name always works.
+ * ⚠️ WORDING (R4 item 4): "parkrun" in lower case everywhere — so no sentence here starts with it, and none is ever put in
+ * the list's small-caps heading (.rf-h) — no logo, and one line beside the choice: Inte-Run is not affiliated with parkrun.
+ * ⚠️ A 5K PLAN HAS NO ROOM FOR A PARKRUN AS A SECOND RACE (the engine's window takes only races shorter than the goal):
+ * Add a race says so plainly, and points to the checkpoint test a parkrun already counts for (parkrunNoRoomHtml).
+ */
+/** The Saturdays a parkrun can be on here: from tomorrow for the main race, inside the window (bw) for a smaller race. The chips are the next eight. */
+function parkrunSats(bw, n) {
+  return RC.saturdaysFrom(bw ? bw.fromIso : raceFromIso(), bw ? bw.toIso : "", n || 8);
+}
+/** The row that opens the parkrun panel: "A parkrun", or with a parkrun's name (typed into the search, or from the built-in list), that parkrun. */
+function parkrunRowHtml(name) {
+  return '<button type="button" class="rf-row rf-pr" data-rfparkrun="' + esc(name || "") + '">' +
+    '<span class="rf-badge" aria-hidden="true">' + RACE_BADGE["5k"] + '</span>' +
+    '<span class="rf-txt"><span class="rf-name">' + esc(name || "A parkrun") + '</span>' +
+    '<span class="rf-meta">A Saturday you pick · 5K</span>' +
+    '<span class="rf-place">' + (name ? "Choose the Saturday" : "Choose your parkrun and the Saturday") + '</span></span>' +
+    '<span class="rf-chev" aria-hidden="true">' + ICON.chevDown + '</span></button>';
+}
+/**
+ * What the race list offers for a parkrun — for what is typed (q), the chip (dist), the distances on offer and the window
+ * (bw, Add a race) — and whether the search NAMED a parkrun (then the races' "no match" line is not said: the runner was
+ * not looking for a race). Only where a 5K may be chosen, the chip allows it, and a Saturday fits.
+ */
+function parkrunRowsFor(q, dist, dists, bw) {
+  const none = { html: "", said: false };
+  if ((dist && dist !== "5k") || dists.indexOf("5k") < 0 || !parkrunSats(bw, 1).length) return none;
+  const qt = String(q || "").trim();
+  if (!qt) return { html: parkrunRowHtml(""), said: false };
+  const said = RC.mentionsParkrun(qt);
+  const typed = said ? RC.parkrunName(RC.parkrunPlaceTyped(qt)) : "";
+  const listed = RC.searchParkruns(RC.PARKRUN_DIRECTORY || [], qt, 6).map((r) => r.name).filter((n) => n !== typed);
+  if (!said && !listed.length) return none;
+  return { html: (said ? parkrunRowHtml(typed) : "") + listed.map(parkrunRowHtml).join(""), said: said };
+}
+/** The built-in list's matches under the name box — none while the list is empty (until parkrun says yes). */
+function parkrunMatchesHtml(name) {
+  const t = String(name || "").trim();
+  if (!t || !(RC.PARKRUN_DIRECTORY || []).length) return "";
+  const own = RC.parkrunName(t);
+  return RC.searchParkruns(RC.PARKRUN_DIRECTORY, t, 5).filter((r) => r.name !== own).map((r) =>
+    '<button type="button" class="rf-row pr-match" data-prname="' + esc(r.name) + '"><span class="rf-txt">' +
+    '<span class="rf-name">' + esc(r.name) + '</span><span class="rf-place">' + esc(r.town + (r.region && r.region !== r.town ? ", " + r.region : "")) + '</span>' +
+    '</span></button>').join("");
+}
+/** The Saturday chips: the next eight, the chosen one lit. */
+function parkrunSatsHtml(sats, on) {
+  return sats.map((iso) => {
+    const d = new Date(iso + "T00:00:00Z");
+    const label = d.getUTCDate() + " " + MONTHS[d.getUTCMonth()];
+    return '<button type="button" class="po-day pr-sat' + (iso === on ? " on" : "") + '" data-prsat="' + iso + '" aria-pressed="' + (iso === on) + '"' +
+      ' aria-label="' + esc(raceDateLabel(iso)) + '">' + label + '</button>';
+  }).join("");
+}
+/** The parkrun as it would be saved, or null: a name with a place in it, on one of the Saturdays allowed here. */
+function parkrunDraftEvent(bw) {
+  const p = RACE_FINDER.pr;
+  const ev = p ? RC.parkrunEvent(p.name, p.date) : null;
+  if (!ev) return null;
+  const first = parkrunSats(bw, 1)[0];
+  return first && ev.date >= first && (!bw || ev.date <= bw.toIso) ? ev : null;
+}
+/**
+ * The read-back under the two questions: the parkrun exactly as it will be saved (its name as the app writes it), how far
+ * off it is, what the plan will be called, and the one way on — "Train for this parkrun" in plan setup (Next does the same),
+ * "Use this parkrun" in the goal card and in Add a race (where the sheet then says what it does to the plan).
+ */
+function parkrunSumHtml(bw) {
+  const p = RACE_FINDER.pr || {};
+  const ev = parkrunDraftEvent(bw);
+  if (!ev) {
+    return '<p class="rf-note">' + (RC.parkrunName(p.name) ? "Now pick the Saturday." : p.date ? "Now type the name of your parkrun." : "Type the name of your parkrun, then pick the Saturday.") + '</p>';
+  }
+  const away = raceAwayLabel(ev.date);
+  const setup = !bw && RACE_FINDER.pr && RACE_FINDER.pr.shape === "page";
+  return '<div class="rf-row rf-chosen">' + raceRowInner(ev) + '</div>' +
+    '<p class="rf-note">' + (away ? esc(away) + ' to go.' : '') + (bw ? '' : (away ? ' ' : '') + 'Your plan will be called <b>' + esc(RC.racePlanName(ev.name)) + '</b>.') + '</p>' +
+    '<button type="button" class="ctrl rf-manual-btn" data-pruse>' + (setup ? "Train for this parkrun" : "Use this parkrun") + '</button>';
+}
+/** The panel: the way back to the race list, which parkrun, which Saturday, the read-back, and the line on parkrun itself. */
+function parkrunPanelHtml(bw) {
+  const p = RACE_FINDER.pr;
+  const sats = parkrunSats(bw);
+  const first = sats[0] || "", last = bw ? RC.saturdayOnOrBefore(bw.toIso) : "";
+  const other = p.date && sats.indexOf(p.date) < 0 ? p.date : "";
+  return '<div class="pr" id="prPanel">' +
+    '<button type="button" class="mini-btn pr-back" data-prback>' + (ICON.chevLeft || "") + 'All races</button>' +
+    '<div class="pr-q"><label class="pr-l" for="prName">Which parkrun?</label>' +
+      '<input class="sel" id="prName" type="text" maxlength="60" value="' + esc(p.name || "") + '" placeholder="Hartlepool, for example" ' +
+      'autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="done">' +
+      '<div class="rf-list" id="prList" aria-live="polite">' + parkrunMatchesHtml(p.name) + '</div></div>' +
+    '<div class="pr-q"><div class="pr-l" id="prSatL">Which Saturday?</div>' +
+      '<div class="pr-sats" id="prSats" role="group" aria-labelledby="prSatL">' + parkrunSatsHtml(sats, p.date) + '</div>' +
+      '<label class="adj-d"><span>Another Saturday</span>' +
+      '<input class="sel" id="prDate" type="date" value="' + esc(other) + '" min="' + esc(first) + '"' + (last ? ' max="' + esc(last) + '"' : "") + ' step="7"></label>' +
+      '<p class="pr-err" id="prErr" role="alert">' + esc(p.err || "") + '</p></div>' +
+    '<div class="pr-sum" id="prSum" aria-live="polite">' + parkrunSumHtml(bw) + '</div>' +
+    '<p class="rf-note pr-aff">Inte-Run is not affiliated with parkrun.</p></div>';
+}
+/** Repaint the panel's own parts in place: the chips, the refusal, the read-back and the matches — never the name box under the runner's finger. */
+function parkrunPaint() {
+  const p = RACE_FINDER.pr;
+  if (!p) return;
+  const bw = RACE_FINDER.b;
+  const s = $("prSats"); if (s) s.innerHTML = parkrunSatsHtml(parkrunSats(bw), p.date);
+  const e = $("prErr"); if (e) e.textContent = p.err || "";
+  const m = $("prSum"); if (m) m.innerHTML = parkrunSumHtml(bw);
+  const l = $("prList"); if (l) l.innerHTML = parkrunMatchesHtml(p.name);
+}
+/** Redraw the finder the way its own screen draws it: Add a race's sheet, or the race page / goal card (raceFinderRedraw). */
+function raceFinderRepaint(inB) {
+  if (inB) renderRaceSheet(); else raceFinderRedraw();
+}
+/** "A parkrun" (or a named parkrun's row): the panel opens in the search's place, in the finder it was tapped in, with any name the search already had. */
+function parkrunOpen(name, shape) {
+  RACE_FINDER.pr = { shape: shape || "card", name: String(name || ""), date: "", err: "" };
+  raceFinderRepaint(shape === "b");
+  if (!name) setTimeout(() => { const f = $("prName"); if (f) f.focus(); }, 0);
+}
+/** Another Saturday, from the date box: taken if it is a Saturday allowed here, otherwise refused with the reason — and nothing changes. */
+function parkrunDateChange(v) {
+  const p = RACE_FINDER.pr;
+  if (!p || !v) return;
+  const bw = RACE_FINDER.b;
+  const first = parkrunSats(bw, 1)[0] || "";
+  const last = bw ? RC.saturdayOnOrBefore(bw.toIso) : "";
+  if (!RC.isSaturday(v)) p.err = raceDateLabel(v) ? raceDateLabel(v) + " is not a Saturday. Pick a Saturday." : "Pick a Saturday.";
+  else if (first && v < first) p.err = "Pick a Saturday from " + raceDateLabel(first) + " on.";
+  else if (last && v > last) p.err = "That is too close to your " + (B_RACE_IN_A_SENTENCE[profile.goalDist] || "race") + ": pick a Saturday up to " + raceDateLabel(last) + ".";
+  else { p.date = v; p.err = ""; }
+  parkrunPaint();
+}
+/**
+ * "Train for this parkrun" / "Use this parkrun" (and Next on plan setup's race page): the parkrun goes where a race from the
+ * list goes — into Add a race's draft (the sheet then says what it does to the plan, and nothing is saved until "Add this
+ * race"), or into the plan form through racePick (the one function that writes a race into the draft), and plan setup moves
+ * on to the target. Returns "" when it is taken, else what is missing, in the runner's words.
+ */
+function parkrunUse(inB) {
+  const bw = inB ? bRaceWindow() : null;
+  if (inB && (!bw || bw.distances.indexOf("5k") < 0)) return "There is no room for a 5K inside this plan.";
+  const p = RACE_FINDER.pr || {};
+  const ev = parkrunDraftEvent(bw);
+  if (!ev) return RC.parkrunName(p.name) ? "Pick the Saturday of your parkrun." : "Type the name of your parkrun.";
+  const setup = p.shape === "page";
+  RACE_FINDER.pr = null;
+  if (inB) {
+    RACE_DRAFT = { distance: "5k", dateIso: ev.date, event: ev };
+    RACE_FINDER.q = ""; RACE_FINDER.dist = ""; RACE_FINDER.more = false;
+    renderRaceSheet();
+    return "";
+  }
+  racePick(ev);
+  if (setup && state.screen === "wizard" && wizRaceChosen()) { draft.raceManual = ""; wizAdvance(); }
+  return "";
+}
+/**
+ * A 5K plan's checkpoint a parkrun can be the test run of, or null: the next one ahead on the road (never race day itself),
+ * only where this runner's checkpoints can take a parkrun at all (RC.blockTestsFor — never for "Just getting started" or
+ * anyone back from injury), and gated, as the checkpoint is, until the longest run is about RC.PARKRUN_MIN_LONGEST_KM km.
+ */
+function parkrunTestAhead() {
+  let legs = null;
+  try { legs = roadLegsNow(profile); } catch (e) { legs = null; }
+  const r = legs ? roadOf(profile) : null;
+  if (!legs || !r) return null;
+  const could = RC.blockTestsFor({ level: resolvedStatus(profile), injured: returnKind(profile) === "injury", longestKm30d: RC.PARKRUN_MIN_LONGEST_KM });
+  if (could.indexOf("parkrun") < 0) return null;
+  const mon = weekMondayOf(todayIso());
+  const leg = legs.find((l, i) => (r.noRace === true || i < legs.length - 1) && roadMondayAfter(l.endIso, -1) >= mon && !roadAnswerAt(r, l.endIso));
+  if (!leg) return null;
+  return { iso: roadMondayAfter(leg.endIso, -1), gated: roadTestOffer(profile).indexOf("parkrun") < 0 };
+}
+/** Add a race in a 5K plan: a parkrun cannot be a second race inside it — said plainly, with the checkpoint it already counts for. */
+function parkrunNoRoomHtml() {
+  if (profile.goalDist !== "5k") return "";
+  const t = parkrunTestAhead();
+  return '<p class="br-lead"><b>A parkrun?</b> A parkrun is a 5K, the same distance as your race, so this plan has no room for one as a race of its own.' +
+    (t ? ' It already has a place for one: your next checkpoint is the week of ' + esc(roadDayLabel(t.iso)) + ', and a parkrun can be its test run' +
+      (t.gated ? ' once your longest run is about ' + RC.PARKRUN_MIN_LONGEST_KM + ' km' : '') + '.' : '') + '</p>';
 }
 /** Redraw the goal card after a race is chosen or cleared, the way each screen redraws it. */
 function raceFinderRedraw(toRacePage) {
@@ -32277,9 +32504,12 @@ function raceFinderRedraw(toRacePage) {
   refreshGoalBlock(draft.status || profile.status || "regular");
 }
 function racePick(id) {
-  const e = (RC.RACE_DIRECTORY || []).find((r) => r.id === id);
+  // R4: a parkrun comes as itself (parkrunUse — the runner's parkrun and Saturday, remade by RC.parkrunEvent so only a
+  // real Saturday and a named parkrun get in); a race from the list comes by its id.
+  const pr = id && typeof id === "object" && RC.isParkrunEvent(id) ? RC.parkrunEvent(id.name, id.date) : null;
+  const e = pr || (RC.RACE_DIRECTORY || []).find((r) => r.id === id);
   if (!e || raceFinderDists().indexOf(e.dist) < 0) return;
-  const ev = { id: e.id, name: e.name, dist: e.dist, date: e.date, city: e.city, region: e.region || "", country: e.country };
+  const ev = pr || { id: e.id, name: e.name, dist: e.dist, date: e.date, city: e.city, region: e.region || "", country: e.country };
   const sd = $("s_dist"), dt = $("s_date"), hid = $("s_raceevent");
   // A target set for another distance means nothing for this one: it goes, and the wheel starts again for this race.
   const before = sd ? sd.value : wizFieldVal("s_dist");
@@ -32290,7 +32520,7 @@ function racePick(id) {
   if (hid) hid.value = JSON.stringify(ev);
   raceDraftHold();
   draft.__f.s_dist = e.dist; draft.__f.s_date = e.date; draft.__f.s_raceevent = JSON.stringify(ev);
-  RACE_FINDER.q = ""; RACE_FINDER.dist = ""; RACE_FINDER.more = false;
+  RACE_FINDER.q = ""; RACE_FINDER.dist = ""; RACE_FINDER.more = false; RACE_FINDER.pr = null;
   raceFinderRedraw();
 }
 /**
@@ -32313,6 +32543,7 @@ function raceClear() {
   if (hid) hid.value = "";
   raceDraftHold();
   draft.__f.s_raceevent = "";
+  RACE_FINDER.pr = null;
   raceFinderRedraw(true);
   setTimeout(() => { const q = $("rfQ"); if (q) q.focus(); }, 0);
 }
@@ -32398,6 +32629,8 @@ function wireRaceFinder() {
   let t = 0;
   document.addEventListener("input", (ev) => {
     const q = ev.target;
+    // R4: the parkrun's name — kept as it is typed; only the panel's read-back and matches repaint, never the box itself.
+    if (q && q.id === "prName" && RACE_FINDER.pr) { RACE_FINDER.pr.name = q.value; RACE_FINDER.pr.err = ""; parkrunPaint(); return; }
     if (!q || q.id !== "rfQ") return;
     RACE_FINDER.q = q.value;
     clearTimeout(t);
@@ -32406,9 +32639,39 @@ function wireRaceFinder() {
       if (list) list.innerHTML = raceResultsHtml(RACE_FINDER.q, RACE_FINDER.dist, raceFinderDists());
     }, 120);
   });
+  // R4: another Saturday, from the date box — taken only if it is a Saturday that is allowed here (parkrunDateChange).
+  document.addEventListener("change", (ev) => {
+    const d = ev.target;
+    if (d && d.id === "prDate") parkrunDateChange(d.value);
+  });
   document.addEventListener("click", (ev) => {
     const tg = ev.target && ev.target.closest ? ev.target : null;
     if (!tg) return;
+    // R4: a parkrun — the row that opens its panel, the panel's way back, a Saturday, a parkrun from the built-in list (once
+    // there is one), and Use / Train for this parkrun. Which finder it is in is read from the DOM (data-rfshape), as R3's is.
+    const inB = !!tg.closest("[data-rfb]");
+    const prRow = tg.closest("[data-rfparkrun]");
+    if (prRow) { const sh = tg.closest("[data-rfshape]"); parkrunOpen(prRow.getAttribute("data-rfparkrun"), sh ? sh.getAttribute("data-rfshape") : "card"); return; }
+    if (tg.closest("[data-prback]")) { RACE_FINDER.pr = null; raceFinderRepaint(inB); return; }
+    const sat = tg.closest("[data-prsat]");
+    if (sat) {
+      if (!RACE_FINDER.pr) return;
+      RACE_FINDER.pr.date = sat.getAttribute("data-prsat"); RACE_FINDER.pr.err = "";
+      const box = $("prDate"); if (box) box.value = "";
+      parkrunPaint(); return;
+    }
+    const nm = tg.closest("[data-prname]");
+    if (nm) {
+      if (!RACE_FINDER.pr) return;
+      RACE_FINDER.pr.name = nm.getAttribute("data-prname"); RACE_FINDER.pr.err = "";
+      const f = $("prName"); if (f) f.value = RACE_FINDER.pr.name;
+      parkrunPaint(); return;
+    }
+    if (tg.closest("[data-pruse]")) {
+      const why = parkrunUse(inB);
+      if (why && RACE_FINDER.pr) { RACE_FINDER.pr.err = why; parkrunPaint(); }
+      return;
+    }
     const pick = tg.closest("[data-rfpick]");
     // R2: in plan setup a tapped race is CONFIRMED first (its sheet); in the goal editor it lands at once, as before.
     // R3: in Manage plan's Add a race sheet (the finder drawn with data-rfb) it is the smaller race, and lands in that sheet.
@@ -33852,6 +34115,12 @@ function wizNext() {
   const ids = wizStepIds();
   const id = ids[Math.max(0, Math.min(state.wizStep || 0, ids.length - 1))];
   captureSetupFields();
+  // R4: on the race page, a parkrun named and its Saturday picked is taken by Next as by its own button (parkrunUse).
+  if (id === "race" && RACE_FINDER.pr && RACE_FINDER.pr.shape === "page" && !wizRaceChosen()) {
+    const why = parkrunUse(false);
+    if (why) { state.wizErr = why; render(); }
+    return;
+  }
   const err = wizStepError(id);
   if (err) { state.wizErr = err; render(); return; }
   state.wizErr = null;

@@ -57,7 +57,9 @@ function box(fns: string[], consts: string[], extra: Record<string, unknown> = {
   const names = Object.keys(env);
   return new Function(...names, body)(...names.map((n) => env[n]));
 }
-const FINDER_FNS = ["esc", "raceEventOf", "raceDateLabel", "racePlaceLabel", "raceRowInner", "raceFromIso", "raceRowsHtml", "raceResultsHtml", "raceFinderHtml"];
+// R4: the list offers a parkrun (its row) — parkrunRowsFor and the two it calls.
+const FINDER_FNS = ["esc", "raceEventOf", "raceDateLabel", "racePlaceLabel", "raceRowInner", "raceFromIso", "raceRowsHtml", "raceResultsHtml", "raceFinderHtml",
+  "parkrunSats", "parkrunRowsFor", "parkrunRowHtml"];
 const FINDER_CONSTS = ["MONTHS", "RACE_BADGE", "RACE_CHIP", "RACE_POPULAR_FIRST", "RACE_FINDER"];
 const picks = (html: string) => [...html.matchAll(/data-rfpick="([^"]+)"/g)].map((m) => m[1]!);
 const byId = new Map(RACE_DIRECTORY.map((r) => [r.id, r]));
@@ -130,8 +132,12 @@ test("BLOCKER: the popular list is never empty — for every level, every age an
     const F = box(FINDER_FNS, FINDER_CONSTS, {}, RACE_DIRECTORY_AS_OF);
     for (const set of sets) for (const chip of [""].concat(set)) {
       F.RACE_FINDER.page = page; F.RACE_FINDER.more = false;
-      const html = F.raceResultsHtml("", chip, set) as string;
+      const full = F.raceResultsHtml("", chip, set) as string;
       const who = "[" + set.join(",") + "] chip " + (chip || "All") + (page ? " (race page)" : " (goal card)");
+      // R4: "A parkrun" heads the list wherever a 5K is on offer and the chip allows it — and nowhere else.
+      const prRow = /^<button type="button" class="rf-row rf-pr" data-rfparkrun="">[\s\S]*?<\/button>/;
+      assert.equal(prRow.test(full), set.includes("5k") && (!chip || chip === "5k"), who + ": the parkrun row is not first exactly where a 5K is on offer");
+      const html = full.replace(prRow, "");
       assert.match(html, /^<div class="rf-h">Popular races<\/div>/, who + ": nothing typed does not open on the popular races");
       const ids = picks(html);
       assert.ok(ids.length >= 1, who + ": the popular list is empty");
@@ -164,7 +170,7 @@ test("BLOCKER: when the popular races have all gone the soonest races stand in, 
   assert.ok(lastPop && lastAny > lastPop, "the directory has no 5K after its last popular 5K — pick another distance to drive this with");
   const later = box(FINDER_FNS, FINDER_CONSTS, {}, lastPop);
   later.RACE_FINDER.page = true;
-  const html = later.raceResultsHtml("", "", ["5k"]) as string;
+  const html = (later.raceResultsHtml("", "", ["5k"]) as string).replace(/^<button type="button" class="rf-row rf-pr" data-rfparkrun="">[\s\S]*?<\/button>/, ""); // R4: the parkrun row first
   assert.match(html, /^<div class="rf-h">Coming up<\/div>/, "with no popular 5K ahead the list is not headed Coming up");
   assert.ok(!/Popular races/.test(html), "races that are not flagged are listed under Popular races");
   const ids = picks(html);
@@ -172,10 +178,16 @@ test("BLOCKER: when the popular races have all gone the soonest races stand in, 
   for (const id of ids) assert.ok(byId.get(id)!.dist === "5k" && byId.get(id)!.date > lastPop && !byId.get(id)!.popular, id + " should not be on that list");
   // And when the list has run dry altogether: one sentence, with the way out named where it is on each screen.
   const dry = box(FINDER_FNS, FINDER_CONSTS, {}, lastAny);
+  // R4: and "A parkrun" still heads it — a Saturday is always ahead, so a 12–14 year old always has a 5K to pick.
+  const PR_ROW = /^<button type="button" class="rf-row rf-pr" data-rfparkrun="">[\s\S]*?<\/button>/;
   dry.RACE_FINDER.page = true;
-  assert.equal(dry.raceResultsHtml("", "", ["5k"]), '<p class="rf-note">Our list has no race at your distances yet. Tap ‘Add it yourself’ below.</p>');
+  const dry1 = dry.raceResultsHtml("", "", ["5k"]) as string;
+  assert.match(dry1, PR_ROW, "with the race list dry, a parkrun is not offered");
+  assert.equal(dry1.replace(PR_ROW, ""), '<p class="rf-note">Our list has no race at your distances yet. Tap ‘Add it yourself’ below.</p>');
   dry.RACE_FINDER.page = false;
-  assert.equal(dry.raceResultsHtml("", "5k", ["5k"]), '<p class="rf-note">Our list has no race at this distance yet. Choose your distance and date below instead.</p>');
+  const dry2 = dry.raceResultsHtml("", "5k", ["5k"]) as string;
+  assert.match(dry2, PR_ROW, "with the race list dry, a parkrun is not offered under the 5K chip");
+  assert.equal(dry2.replace(PR_ROW, ""), '<p class="rf-note">Our list has no race at this distance yet. Choose your distance and date below instead.</p>');
   // No match says so, and names the same way out.
   const F = box(FINDER_FNS, FINDER_CONSTS);
   F.RACE_FINDER.page = true;
@@ -284,10 +296,10 @@ test("BLOCKER: the race page — a search, the distances as chips, the popular r
   const html = racePage(34);
   assert.match(html, /^<section class="wz-sec">/, "the race page is not built from a section");
   assert.match(html, /class="wz-why"><b>Why we ask:<\/b>/);
-  assert.match(html, /<div class="q rf-q rf-page"><div class="rf">/, "the finder is not drawn as a page (it carries the goal card's label, or lost its class)");
+  assert.match(html, /<div class="q rf-q rf-page" data-rfshape="page"><div class="rf">/, "the finder is not drawn as a page (it carries the goal card's label, or lost its class)");
   assert.match(html, /<div class="sup-search">[\s\S]*<input id="rfQ" type="search"/, "the search field is not the app's own search");
   assert.deepEqual([...html.matchAll(/data-rfdist="([^"]*)"/g)].map((m) => m[1]), ["", "5k", "10k", "half", "marathon"], "the chips are not All and this runner's distances");
-  assert.match(html, /<div class="rf-list" id="rfList" aria-live="polite"><div class="rf-h">Popular races<\/div>/);
+  assert.match(html, /<div class="rf-list" id="rfList" aria-live="polite"><button type="button" class="rf-row rf-pr" data-rfparkrun="">[\s\S]*?<\/button><div class="rf-h">Popular races<\/div>/);
   assert.equal(picks(html).length, 6);
   assert.match(html, /<div class="rf-manual-t">Don’t see your race\?<\/div><button type="button" class="ctrl rf-manual-btn" data-rfmanual>Add it yourself<\/button>/);
   assert.ok(html.indexOf("data-rfmanual") > html.lastIndexOf("data-rfpick"), "Add it yourself is not after the list");
@@ -522,7 +534,7 @@ test("BLOCKER: in plan setup the goal page never searches — it carries the rac
 
 test("the goal editor keeps the search in the card, opening on three popular races with the distance and date still below", () => {
   const html = card({ dist: "half", date: "2027-06-06", target: "1:55:00", raceEvent: "" }, "setup");
-  assert.match(html, /<div class="q rf-q"><label for="rfQ">Find your race<\/label>/, "the goal card's finder lost its label");
+  assert.match(html, /<div class="q rf-q" data-rfshape="card"><label for="rfQ">Find your race<\/label>/, "the goal card's finder lost its label");
   assert.match(html, /<div class="rf-h">Popular races<\/div>/, "the goal editor still opens on an empty list");
   assert.equal(picks(html).length, 3, "the goal card does not open on three popular races");
   assert.match(html, /data-rfmore>Show more popular races</);

@@ -262,10 +262,10 @@ page `docs/submit/`, the store listing (`APPSTORE.md` §9), screenshots from `to
 `store-shots/`; the submission itself is his. ⚠️ CARTO's free tiles now all read "API KEY REQUIRED": an archive stops
 without `ios/mapbox-token.txt`. **Track R (approved 2026-12-03):** plan setup, Manage plan and the Profile to the
 Runna standard, from his screen recording — 14 build sessions under Track R in `PLAN.md`, one per session, each with
-its model. R0–**R3** are done (2026-12-03. R1: a save keeps your race; his ruling — race day never moves while a
-named race is chosen, `raceDayFixed`. R2: the race question is its own page in setup, popular races first. R3: Add a
-race searches the list, only races that fit; a B-race's name is display only (`sessionTitleShown`). Each is the last
-chapter of `notes/plan-setup-wizard.md` (R2) or `notes/manage-plan.md`). **R4, a parkrun as a race, is next.**
+its model. R0–**R4** are done (2026-12-03. R1: a save keeps your race; his ruling — race day never moves while a
+named race is chosen, `raceDayFixed`. R2: a race page, popular first. R3: Add a race searches; a B-race's name is
+display only (`sessionTitleShown`). R4: a parkrun as a race (`kind: "parkrun"`); its UK list ships empty until parkrun
+says yes. Each is the last chapter of `notes/plan-setup-wizard.md` (R2, R4) or `notes/manage-plan.md`). **R5 is next.**
 `PLAN.md` holds the full list and the Road Map is the live status; update both when a
 stage lands.
 
@@ -283,7 +283,7 @@ stage lands.
 | Progression audits (`tools/audit-progression.mjs`), deload depth, race-pace progression, the engine-handoff read-across, taper specificity (`taper.ts`), the speed-work changes (2026-12-02: marathon-pace long runs, goal pace that builds, 5K/10K race sessions, the long-run floor post-condition) | `notes/plan-audits.md` |
 | The coaching-book (Hudson) work: hill sprints, honest RPE bands, block lengths (`MAX_STRUCTURED_WEEKS`), two hard days, beginner quality, the no-recovery-week tier | `notes/plan-coaching-book.md` |
 | Profile answers → plan: `applyProfile`, status and experience, stated volume, age and max HR, running-day choices, `profileImpact`, the plan that never gets harder (the rebuild from today), the training dials (B8: growth, hard days, the long-run limit), goals without a race (§10 piece 4: `isNoRace`, rolling blocks) | `notes/plan-profile.md` |
-| The plan setup wizard (B15, 2026-11-29): its steps and chapters, the suggested starting level (`recommendLevel`), the big goal (`profile.ambition`), "Why we ask" / "What this means", the previews (`wizPreviewPf`), the race page (R2), `tools/screen-shots.mjs` | `notes/plan-setup-wizard.md` |
+| The plan setup wizard (B15, 2026-11-29): its steps and chapters, the suggested starting level (`recommendLevel`), the big goal (`profile.ambition`), "Why we ask" / "What this means", the previews (`wizPreviewPf`), the race page (R2), a parkrun as a race (R4), `tools/screen-shots.mjs` | `notes/plan-setup-wizard.md` |
 | First-visit screen tours (2026-11-29): `tourDefs` (11 tours), the seen store `interun_tour_seen_v1`, the spotlight overlay (z-index 84), who waits for whom (`tourKick`), Replay the tours, `test/screen-tours.test.ts` | `notes/screen-tours.md` |
 | The weekly review, "Make a week easier", the ease offer, the plan-rebuild moment, coming back after time off (B5), getting back on track after missed runs (B6) | `notes/plan-adaptation.md` |
 | Manage plan: pause, holiday / not 100%, skip one session (B2), a session's time of day (B3), move a session a week (B4) and session ids that name their calendar week, a pause that picks up where you left off (`blockFromIso`), week marking, plan history, Your plans and the plan queue, starting a stored plan (`adoptProf`), after race day (B9), move a workout (calendar drag), the menu's colours, a chosen race kept by every save and race day held while a race is named (R1) | `notes/manage-plan.md` |

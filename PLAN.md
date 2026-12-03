@@ -34,6 +34,8 @@ Rule: **Opus** where a mistake would be silent — engine guardrails, data migra
 | A7 standalone programmes ✅ | Opus | B5 return speed ✅ · B6 realignment ✅ | Opus | | |
 | A8 Strava WeightTraining ✅ | Sonnet | | | | |
 
+**Track R (approved 2026-12-03 — plan setup, Manage plan and Profile to the Runna standard) has its own stage and model table in Part 4:** Fable 5.2 for R1, R6, R8a, R9a, R9c · Opus 5.5 for R2, R3, R4, R7, R8b, R9b · Sonnet 5.5 for R5, R10. The same rule as above, moved up one tier now that Fable sits above Opus.
+
 Non-race modes and the accounts/sync/network/Android round are each a **separate planning round** — do not start them from inside a stage; flag it and stop.
 
 ---
@@ -384,6 +386,344 @@ Standing rules: every plan mutation uses the existing commit pattern (snapshot �
 **C1 · Server** — `alfie-proxy/src/garmin.ts` (routes) + `garmin-map.ts` (pure mapping, unit-tested) mirroring `strava.ts`: expected OAuth 2.0 + PKCE, single-use nonce, tokens at `gtok:<sha256("interun-garmin:"+deviceKey)>` via one `subjectHash()` commented for future re-keying to a user id, reverse index `guser:<garminUserId>` (webhooks arrive by Garmin user). Mapping: warmup→WARMUP, rep/steady→INTERVAL, recovery→RECOVERY, cooldown→COOLDOWN; duration→TIME, distance→DISTANCE; pace band → speed m/s; RPE-only steps open-target; rep+recovery with shared `repeatCount` fold into one repeat group (6 × 1 km = 2 steps × 6); names truncated to 15 chars; refuse >50 steps; strength never pushed. Phone POSTs a **plan snapshot** (next 28 days) to `/garmin/plan`; Worker pushes 14 days now and a cron `0 6 * * 1` (new `[triggers]` in `wrangler.toml`) re-pushes; `gpush:` maps session id → Garmin workout id so rebuilt sessions replace, not duplicate; stale snapshots (>21 days) skipped and reported. Webhook: 200 fast, verify, fetch detail in `waitUntil`, store `ginbox:` (30-day TTL); `/garmin/inbox` + `/garmin/ack`. Add the Garmin section to D1. **Confirm on approval:** OAuth version/scopes, workout JSON schema and real caps, schedule/delete endpoints, push vs ping and its auth, sample formats, rate limits, production review, key lifetime.
 **C2 · Phone** — replace the "Planned" row (`:20007`) with a Garmin row (`stravaDevMode()` gate pattern), `garminSheetHtml()` copied from `stravaSheetHtml`, key `interun_garmin_v1` in `BACKUP_NEVER`, `garminResume()` beside `stravaResume()` (`:36987`); snapshot upload from inside `syncWatch()` (`:9431`, the existing "plan changed, tell the device" point); inbox ingest calls **`ingestWatchRun(run, "garmin")`** (add a source parameter — one commit point); dedupe by `garmin:<id>` and a cross-source match (same day, start within 10 min or duration+distance within 5%) attaching the id to an existing run; pushed workout id → session title ticks the plan; Strava auto-send off for Garmin-sourced runs. Copy: "Garmin cannot play your coach's voice; strength stays in the app."
 **C3 · Hardware test** — you connect your Garmin; 14 days appear with readable names; run one interval session; sync; the run appears in Inte-Run **once** (also once with the Apple Watch recording too); splits, HR, plan tick correct; Strava shows one activity.
+
+### Track R — plan setup, Manage plan and Profile to the Runna standard (approved 2026-12-03)
+
+**Progress:** R0 ✅ done 2026-12-03 (this track written into `PLAN.md`, the plan page and the Road Map) · **R1 is next** (Fable 5.2). To start a stage: new session → pick the model in the table → "Do stage R‹n› from PLAN.md". One stage per session; every stage edits `web/app.ts`, so never two at once.
+
+#### Context
+
+On 3 Dec 2026 the owner recorded Runna's whole "create a new plan" journey (3 min 46 s, 22 screens, watched
+frame by frame for this plan). He likes how easy it is and wants Inte-Run as good or better. He raised four
+specific things, and answered three questions during planning:
+
+1. **A bug.** With a race chosen, changing a training preference on the Profile drops the race and the plan's
+   name falls back to "Half marathon plan". Training preferences should leave the Profile and live in Manage
+   plan; the Profile should look like Runna's (an account page).
+2. **Manage plan › Add a race** does not offer the race search.
+3. **parkrun**: add a parkrun as a race, and keep a parkrun barcode on the Profile.
+4. **The wizard's race question** should be its own page: popular races first, then a search bar.
+
+His answers: a parkrun is **one Saturday he picks** · he wants **a built-in UK parkrun list** · **"which days
+can you run" joins this plan** (a plan-engine change).
+
+**What the bug really is (traced in the running app).** A Profile save on its own keeps the race. The race
+lives in a hidden form field and is kept only while the plan's distance and date equal the race's
+(`raceEventFor` and `goalCardWithFinder`, `web/app.ts` ~31952–31967). Four flows move the plan's race date
+and leave the race's own date behind: "pick up where you left off" (`realignPickup` ~9071), a pause that
+shifts or picks up (`pauseChanges` ~18857), coming back early (`resumeFromPause` ~19810) and starting a saved
+plan whose race day has passed (`adoptProf` ~19439). The Plan header keeps showing the race name beside the
+moved date, so nothing looks wrong — until the next save of anything, which silently clears the race.
+
+#### The standard to beat — what the recording shows
+
+| # | Runna screen | What makes it easy |
+|---|---|---|
+| 1 | **What is your goal?** — 13 big cards | One question, one tap, no typing. |
+| 2 | **Find your race** — search, filter chips, "Popular races in United Kingdom", "Don't see your race? Add it manually" | Its own page. Useful before you type. A way out when the race is missing. |
+| 3 | **Race page** — name, distance, date, place, **Continue** | You confirm what you picked before it is used. |
+| 4 | **Running ability** — 4 cards with a plain test each, a "?" for more | Tests, not labels. Help one tap away. |
+| 5 | **Current race time** — distance chips, time wheel, "I can currently run a 5k in 25:00" | The answer is read back in words. |
+| 6 | **Days per week → which days (tick list) → long-run day (only ticked days)** | Each page depends on the last; an impossible week can't be made. |
+| 7 | **When do you want to start?** — Today / Tomorrow / Monday, each with the plan length it gives | Start date and plan length are one choice, consequence shown. |
+| 8 | **Set your training preferences** — two dials, already set, "Adjusted for your injury history and age", Edit | The app decides first; the runner changes it only if they want. "Revisit in Manage plan." |
+| 9 | **Your plan is nearly ready** — every answer read back, **Generate my plan** → building → **Your plan is ready** → 3 short guide pages | A read-back, a moment of reward, then teaching in three taps. |
+| 10 | **Plan tab** — plan card with the race on it; four shortcuts incl. **Manage plan** | Manage plan is one tap from the plan. |
+| 11 | **Profile** (person icon, top-left) — photo, name, Edit profile; My stuff (Connected apps, **parkrun barcode**…); My preferences (Units, Heart-rate zones, Notifications, Theme, Privacy, Download your data); Find a race, Pace calculator; Delete account | An ACCOUNT page. No training preferences on it at all. |
+
+**Five habits behind it — Inte-Run's rules for every screen in this track:**
+1. One question per page, answered by tapping a card.
+2. One primary button, pinned in the same place at the bottom.
+3. The app proposes, the runner confirms (already the "Always with the runner" rule).
+4. Every answer is read back in plain words; "you can change this later in Manage plan" is said where true.
+5. Help is one tap away, never a wall of text.
+
+**Where Inte-Run will be better, not just equal:** it keeps "What this means for your plan" (real engine
+numbers after each answer) and the honest target-time verdict, shows no invented popularity figures, needs no
+account, and never changes a plan without asking.
+
+#### Where Inte-Run is today (read from the code)
+
+| Area | Today | Gap |
+|---|---|---|
+| **Wizard** (`wizStepIds` ~32253, `wizBody` ~32649, `viewWizard` ~33204) | 12 steps, 6 chapters: safety · you · today · lately · level · fitness · dream · goal · plan · strength · schedule · summary. Back + Next side by side. | Race chosen INSIDE the goal step; start date and the dials folded into `schedule`; no read-back; no "ready" moment. |
+| **Race search** (`src/plan/races.ts`, `tools/race-directory.json` → `src/plan/race-directory.ts`, `raceFinderHtml` / `raceResultsHtml` ~31840) | 261 races (180 UK). **Shows nothing until you type.** No "popular" flag. | No own page, no popular list, no confirm, no parkrun. |
+| **Manage plan** (`managePlanHtml` ~18739, a bottom sheet) | Pause · Going away · Not feeling 100% · Easier week · Add a race · Training preferences · New plan · Your plans. | "Add a race" (`renderRaceSheet` ~19924) is distance chips + a date box: no search, no name. Main race, level and fitness can't be changed here. |
+| **Profile** (`viewProfile` ~27086, opened from the top-left avatar — already where Runna puts it) | Training profile (Goal, Current fitness, Training rhythm, Current context, Motivation) · Connections · Preferences · Account. | A training form, not an account page. |
+| **parkrun** | Only an end-of-block 5 km test (`src/plan/checkpoint.ts`). No barcode code anywhere. | Not a race you can pick. |
+| **Plan page** (`planActionsHtml` ~18622) | Tiles: overview · move · apps · manage · stickers. | Already matches Runna's shortcuts. Polish only. |
+| **Engine** | Takes HOW MANY days and the long-run day; places the rest itself. | "Which days" is new engine work (R9). |
+
+#### The stages
+
+Every stage follows `PLAN.md`'s shape (objective · in plain words · work · checks · risk), is **one fresh
+session**, ends with `npm run verify` green, a note at the end of the matching `notes/` file, and a new dated
+Road Map batch. All of it is web + engine, so it reaches the phone over the air — no Xcode build needed.
+
+| Stage | What you get | Model | Size |
+|---|---|---|---|
+| **R0** Write this plan into the repo | Track R in `PLAN.md`, `docs/plan/`, the Road Map | Fable 5.2 (this session) | small |
+| **R1** Stop the race being lost | Your race and plan name survive every edit | **Fable 5.2** | small–medium |
+| **R2** Find your race — its own page | Popular races first, search, confirm, add your own | Opus 5.5 | medium |
+| **R3** Add a race gets the search | Manage plan › Add a race searches the same list | Opus 5.5 | medium |
+| **R4** parkrun as a race | Pick a parkrun and a Saturday; UK list when lawful | Opus 5.5 | medium |
+| **R5** parkrun barcode | Your barcode on your Profile, ready to scan | Sonnet 5.5 | small–medium |
+| **R6** Manage plan holds training preferences | Goal, level, days, dials — all in Manage plan | **Fable 5.2** | large |
+| **R7** Profile becomes an account page | Runna-style Profile | Opus 5.5 | medium |
+| **R8a** Wizard: one tap per page | Back at the top, one Continue button, start-date page | **Fable 5.2** | medium |
+| **R8b** Wizard: set-for-you, read-back, ready | "Nearly ready" read-back and "plan is ready" moment | Opus 5.5 | medium |
+| **R9a** Which days — the engine | Plans that can keep to the days you tick (no screen yet) | **Fable 5.2** | large |
+| **R9b** Which days — setup | Tick your days when you build a plan | Opus 5.5 | medium |
+| **R9c** Which days — mid-plan | Change your days in Manage plan, from next Monday | **Fable 5.2** | large |
+| **R10** Plan page polish and close-out | Race card on the Plan page; tours, notes, screenshots | Sonnet 5.5 | small |
+
+**Order:** R0 → R1 → R2 → R3 → R4 → R5 → R6 → R7 → R8a → R8b → R9a → R9b → R9c → R10. Every stage edits
+`web/app.ts`, so they run one at a time, never side by side. Your four asks are done by the end of R7.
+
+##### Which model, and why
+
+| Model | Use it for | Why |
+|---|---|---|
+| **Fable 5.2** | R1, R6, R8a, R9a, R9c | Stages where a slip is SILENT (a lost race, a plan rebuilt wrongly, past weeks re-laid) or that set the look every later screen copies. It is the most capable, and uses your allowance roughly twice as fast as Opus. |
+| **Opus 5.5** | R2, R3, R4, R7, R8b, R9b | Real builds from a pattern that is already settled, with some logic and tests to restate. |
+| **Sonnet 5.5** | R5, R10 | Concrete, well-specified work: a barcode routine checked against known answers, rows from an existing pattern, docs. About half Opus's usage. |
+| **Haiku 5.5** | Never as a stage's main model | Fine only for helpers that search the 41,000-line file and report back. |
+
+This is the same rule `PLAN.md` already uses ("Opus where a mistake would be silent, Sonnet where the spec is
+concrete"), moved up one tier now that Fable sits above Opus. It is a judgement, not a measurement. If a stage
+on Opus or Sonnet stalls on the same failure twice, restart that stage on the next model up.
+To start a stage: new session → pick the model → "Do stage R‹n› from PLAN.md".
+
+---
+
+##### R0 · Write this plan into the repo — Fable 5.2, this session, on approval
+- **Work:** add Track R (the table above, each stage's work and checks, the model table) to `PLAN.md`; add it
+  to `docs/plan/index.html`; in `docs/roadmap/index.html` add a NEW dated batch with plain-English steps for
+  the two newly found problems (race lost after a date move; Add a race has no search) and update the
+  "state of play" line. No app code.
+- **Checks:** `node --test test/claude-md-size.test.ts test/release-gate-figures.test.ts`, then
+  `npm run verify:quick`. Commit and push `main` over SSH (the standing Ship rule).
+- Then stop: R1 is a fresh session.
+
+##### R1 · Stop the race being lost — Fable 5.2
+- **Objective:** a chosen race survives every edit that does not change the goal itself, and is never removed
+  silently.
+- **Work:**
+  1. Reproduce first on a throwaway port and browser profile: pick a race, let a pause shift the date, save
+     any Profile section, watch the race vanish.
+  2. `raceEventFor` and `goalCardWithFinder` (`web/app.ts` ~31952–31967): keep the stored `profile.raceEvent`
+     whenever the form's distance and date are unchanged from the STORED `profile.goalDist` /
+     `profile.raceDate`; clear it only when the runner edits the distance or date themselves (the existing
+     `test/race-finder-app.test.ts` rule stays).
+  3. The four date-moving flows (`realignPickup`, `pauseChanges`, `resumeFromPause`, `adoptProf`) must never
+     leave a named race on a date that is not its date. `adoptProf` must also clear `raceEvent` when the saved
+     plan has none (today it inherits the current plan's race name).
+  4. **Owner's decision, asked at the start of the stage with the reproduction on screen:** recommended —
+     a real race has a real date, so a flow that would move race day says so in its preview ("this moves your
+     plan off Hartlepool Half Marathon on 23 May") and, only if chosen, removes the race name then and there,
+     with "Find another race" beside it.
+- **Checks (each watched failing first, by re-breaking):** a derived round trip — every `SETUP_TOPICS` topic
+  saved with a race chosen keeps `raceEvent`, including with a drifted date; each date-moving flow ends in the
+  state the decision says; `adoptProf` from a saved plan without a race ends with none. `npm run verify`.
+- **Risk:** `draftFromForm` (~31161) is a commit point; a wrong carry-forward would keep a race after the
+  runner changed distance. The existing unit test covers exactly that.
+- **Your part:** after it lands, repeat the edit that lost your race. If it still happens, Support › Your data
+  › Back up, and send the file — that would mean a second cause.
+
+##### R2 · Find your race — its own page — Opus 5.5
+- **Work:**
+  1. First, a small tool every later stage uses: `tools/screen-shots.mjs` — any screen at 375×812 in light AND
+     dark, built on `openBrowser()` (`test/share-export-harness.ts`) and the fixtures in
+     `tools/store-shots.mjs`. Nothing does this today.
+  2. Data: a hand-picked `popular: true` flag in `tools/race-directory.json` (the UK's biggest races plus the
+     North East's main ones; a list the owner can edit) → `tools/build-race-directory.mjs` → `RaceEntry.popular`
+     (`src/plan/races.ts`) → an empty search returns popular races first. A flag only — no invented numbers.
+  3. Wizard steps (`wizStepIds`, `WIZ_STEP_CHAPTER`, `wizMeta`, `wizBody`, `wizStepError`): `dream` → **`aim`**
+     ("What is this plan for?" — a race / getting fitter with no race; today's `goalkind`) → **`race`** (only
+     for a race) → `goal` (target time; distance and date only when no race was picked) → `plan`.
+  4. The `race` page: search field (`.sup-search`), distance chips (`.seg.rf-seg`), "Popular races" list from
+     `raceRowInner` (a distance badge, not a photo — the app allows no outside images), "Don't see your race?
+     Add it yourself". Tapping a race opens a bottom sheet: name, date, place, weeks from today, "Your plan will
+     be called … Plan", **Train for this race**.
+  5. The same empty-state change reaches the goal editor in `viewSetup` (`goalCardWithFinder` is shared).
+- **Checks:** restate `test/plan-wizard-redesign.test.ts:64` (the step pairs), `test/youth-limits.test.ts:210`
+  (age before level, dream, goal), `test/race-finder-app.test.ts` (the three `goalCardWithFinder` callers);
+  new: popular list never empty for any allowed-distance set (12–14 year-olds see 5k only); a pick beats
+  `wizApplyDreamSuggestion`'s distance; every step still built from `wzSec` and fits 375 wide. Screenshots,
+  light and dark: popular list, typed "hart", no match, race sheet, a 13-year-old's list.
+
+##### R3 · Add a race gets the search — Opus 5.5
+- **Work:** `renderRaceSheet` (~19924) leads with the R2 finder, limited to what fits the plan
+  (`bRaceWindow()` ~19870: shorter than the main race, inside the allowed dates — `searchRaces` gains a `toIso`
+  option). Races that don't fit are shown greyed with the reason. "Add it yourself" keeps today's distance and
+  date form. `profile.bRace` grows to `{ distance, dateIso, event? }` and the race's name shows in Planned
+  breaks, the plan week and the calendar. The "What this does to your plan" panel (`profileImpact`) stays.
+- **Checks:** extend `test/b-race-app.test.ts` (named race survives a profile edit; pickers equal the engine's
+  window) and the `test/manage-plan.test.ts` dispatcher sweep. `npm run verify`, screenshots both themes.
+
+##### R4 · parkrun as a race — Opus 5.5
+- **Work:**
+  1. The finder (wizard and Add a race) gains "A parkrun": which parkrun, then which Saturday (the next eight
+     as chips, plus a date box limited to Saturdays). It saves `{ kind: "parkrun", name: "Hartlepool parkrun",
+     dist: "5k", date }` and the plan is called "Hartlepool parkrun Plan" (`racePlanName`).
+  2. As the main race it is a 5 km goal (allowed at every age from 12). Inside a longer plan it is an extra
+     race (R3). Inside a 5 km plan the engine has no room for a second 5 km: say so plainly and point to the
+     parkrun test the plan already offers at checkpoints.
+  3. **The built-in UK list (the owner's choice) needs a lawful source.** parkrun's site blocks automated
+     collection, and it now gives data access by application; planning could not confirm their terms. So:
+     typing the parkrun's name works from day one, and the list (`tools/parkrun-directory.json` → a builder →
+     `src/plan/parkrun-directory.ts`, searched like races, with an "as of" date) switches on when permission
+     or an official feed is in hand.
+  4. Wording: "parkrun" in lower case, no logo, and one line that Inte-Run is not affiliated with parkrun.
+- **Checks:** engine tests for a 5k main race on a Saturday and a parkrun B-race in a half plan; the
+  no-room message in a 5k plan; `npm run verify`.
+- **Your part (5 minutes, message drafted for you in the stage):** ask parkrun for permission to list event
+  names. Nothing else waits on the answer.
+
+##### R5 · parkrun barcode — Sonnet 5.5
+- **Work:** `src/barcode/code128.ts` (pure, no dependencies, unit-tested against published patterns, exported
+  through `web/entry.ts`), drawn as inline SVG. A new store `interun_parkrun_v1` (`interun_` prefix, so backup,
+  restore and Delete everything pick it up by themselves; deliberately NOT a profile field, because profile
+  saves rebuild the profile). Profile row "parkrun barcode" → a page: type your ID (A + digits), see the
+  barcode on a white card in both themes with the ID in large text. On a Saturday with a parkrun in the plan,
+  Today offers "Show my barcode".
+- **First step — confirm the barcode type** against the owner's printed barcode. It is believed to be
+  Code 128, but planning could not confirm it.
+- **Privacy (held to the code by tests):** add the athlete ID to `DPIA.md` §2.1 and the published "what's
+  kept" wording; nothing leaves the phone, so `PRIVACY_FLOWS` is unchanged; any "stays on this phone" sentence
+  goes in `CLAIMS` (`test/privacy-copy.test.ts`).
+- **Your part:** scan the on-screen barcode with the free parkrun Virtual Volunteer app on another phone.
+
+##### R6 · Manage plan holds training preferences — Fable 5.2
+- **Work:**
+  1. Manage plan becomes a full page (`state.screen = "manage"`, back to Plan), grouped:
+     **Your goal** (the race card → change race, date or target; Add a race) · **Your training** (Level and
+     fitness; Days and long-run day; How it builds — the three dials `volGrowth`, `hardDays`, `longMax`;
+     Strength; Coming back) · **Life happens** (Pause, Going away, Not feeling 100%, Easier week) ·
+     **Plans** (Start a new plan, Your plans). Each row shows its current value (the `profRow` pattern).
+  2. Each row opens ONE question, using the scoped editor that already exists (`openProfileEdit(topic)` ~27066
+     over `SETUP_TOPICS` ~30917), shows "What this does to your plan" (`openProfilePreview` ~7824) and returns
+     to Manage plan. No new save path: still `doSaveProfile` → `adoptPlan`.
+  3. The Profile's Training rows go. Age and sex stay with the Profile's "Edit profile" (they are personal),
+     through the same save and preview.
+- **Checks:** restate `test/manage-plan.test.ts` ("every control reaches something that exists"; the tile set),
+  `test/silent-defects.test.ts:716/816/847/1003` (Profile sections), `test/support-tools.test.ts:28`, the
+  Profile tour anchors in `tourDefs` (~48353) and `test/screen-tours.test.ts`. New: every training answer the
+  old Profile could change is reachable from Manage plan (derived from `SETUP_TOPICS`, not hand-listed).
+- **Risk — the highest in the track:** navigation state (`setupFocus`, `SHEET_CTX`, back targets) and the
+  commit point. A full page sits under sheets (z-index 70), so a question never opens behind it.
+
+##### R7 · Profile becomes an account page — Opus 5.5
+- **Work:** rebuild `viewProfile`: photo, name, **Edit profile**; a strip of real figures (runs · km · time ·
+  week streak from `logTotals()` ~21030 and `logStreakWeeks()` ~21077 — hidden when there are none, never 0);
+  one line "Your plan and training settings are in Manage plan →"; **My stuff** (Apps and devices, Shoes,
+  parkrun barcode, Best times, Motivation) · **My preferences** (Voice coaching, Notifications, Appearance,
+  Units, Heart-rate zones, Privacy and safety, Your data) · **Inte-Run** (Find a race → "Train for this race"
+  opens the wizard with it chosen; Pace calculator; Replay the tours; Help; Privacy policy and terms) ·
+  Delete everything (the existing flow). Only rows for things that exist — no subscription, referral or merch.
+- **Checks:** the same Profile tests as R6, restated for the new groups; every row wired; screenshots both
+  themes with and without run history.
+
+##### R8a · Wizard: one tap per page — Fable 5.2
+- **Work:** in `viewWizard`: Back becomes a chevron at the top-left beside the progress bar, with a close;
+  ONE full-width **Continue** pinned at the bottom with the reassurance line above it. "Why we ask" stays as
+  one quiet line (B15, kept on purpose); anything longer goes behind a "?". A new **start page** — "When do
+  you want to start?": Today / Tomorrow / Next Monday / Pick a date, each showing the weeks to race day from
+  the real preview (`wizPreviewPf`) — moved out of `schedule`.
+- **Checks:** `test/onboarding-wizard.test.ts` (every step fits 375 wide), `wizard-strength-and-rhythm`
+  (one spacing rhythm), `wizard-safety` (safety still first). Screenshots of all steps, both themes — look at
+  the gaps.
+
+##### R8b · Wizard: set-for-you, read-back, ready — Opus 5.5
+- **Work:** a **"Set for you"** page: the three dials as the app has chosen them, with the reason in words
+  ("eased because you are coming back from injury"), and Edit opening the SAME controls Manage plan uses (one
+  component, two doors). `summary` becomes **"Your plan is nearly ready"**: plan name, weeks · distance · race
+  date, every answer read back as a sentence, first week, the road. After **Start my plan**: the existing plan
+  moment, with the finish-time estimate the Plan page and stickers already show (`stickerFacts` ~18317), then
+  Today. The existing screen tours do the teaching — no duplicate guide pages.
+- **Checks:** every sentence in the read-back comes from a stored answer (no number the engine did not give);
+  `test/plan-wizard-redesign.test.ts`; screenshots both themes.
+
+##### R9 · Which days can you run — three sessions
+**How the engine works today:** it never checks spacing. It places every run by fixed steps from the long-run
+day (`QUALITY_REL = [2,4]`, `EASY_REL = [3,5,1,6]`, beginners `[2,4,6]` — `src/plan/generate-plan.ts` ~711;
+`buildWeek` ~2426, `buildBeginnerWeek` ~3295). Two traps: the set of weekdays is not even stable today (a
+4-day Sunday runner runs Sun/Tue/Wed/Fri most weeks but Sun/Tue/Wed/Thu at peak), and a session's id carries
+its weekday (`sessionIdFor` ~3049), so any new layout renames sessions.
+
+**The design:** an optional `availDays` on the profile (`Athlete.availableDays`, sorted 0–6; absent or all
+seven = "any day", exactly today's behaviour). A new pure module `src/domain/available-days.ts`, modelled on
+`running-days.ts`: `availableDaysOf`, `dayLayoutFor` (long run on the chosen ticked day; hard sessions on the
+ticked days furthest from it and from each other, chosen once per plan so the key day never jumps; easy runs
+on the rest), and `availableDaysVerdict` (too few · long-run day not ticked · hard days back to back · no rest
+between). Race day and a B-race day always win. If the ticked days can't be spaced well, the plan is built as
+ticked WITH a plain note and one-tap proposals — nothing dropped silently.
+
+**R9a · the engine and its plumbing — Fable 5.2 (large)**
+- Every `dayRel(longDay, …)` read asks one layout object; with no `availDays` the existing lines are MOVED,
+  not rewritten. Thread the field through `applyProfile` (~7593), `draftFromForm` (~31279 — it replaces the
+  profile whole, so it must carry the stored value when the control is off screen), `PLAN_PROF_FIELDS`
+  (~7166) and `adoptProf` (~19442 — set or delete explicitly, as `noRace` does). No screen yet.
+- **Checks:** a one-off comparison of full plan output, the commit before against this one, across the audit
+  matrix × 7 long-run days × B-race × roads × youth × beginner — recorded as "0 of N differ" (the repo rejects
+  re-blessable hashes, so this is a comparison, not a stored golden). Permanent guards: all-seven equals
+  absent; **no run except the race ever lands on an unticked weekday**, checked in calendar dates across the
+  matrix × every valid tick set; a verdict table; with exactly N ticks every full week uses the same weekdays;
+  equal pass counts in all three timezones; both engine audits print identical lines.
+
+**R9b · the setup screens — Opus 5.5 (medium)**
+- A wizard step `days` after `plan`: "Which days can you run?" — a tick list, "Pick at least N", then the
+  long-run day as chips of the ticked days only (moved out of `schedule`). The read-back names the days.
+  `wizMemoKey` (~32328) gains the key so the preview never shows a stale week.
+- **Checks:** the wizard tests restated; the step can't be left with too few days or an unticked long-run
+  day; youth caps (3 runs a week to age 14) set N.
+
+**R9c · changing your days mid-plan — Fable 5.2 (large)**
+- Manage plan › Days and long-run day gains the tick list. A change takes effect **from next Monday** (the
+  `daysAdded` precedent, `generate-plan.ts` ~1367–1440) so weeks already run are never re-laid — otherwise
+  session ids change, run links stop resolving and a checkpoint could read the runner as having missed runs.
+  The preview (`profileImpact` ~7729) gains a "Your running days" row with weekday names, the verdict, and how
+  many of the runner's own moves fall away. The writers that add a day without the form (`applyAddDay` ~47920,
+  the checkpoint offer ~11212) may never raise days above ticks. The move sheet labels unticked days; moving
+  there is still allowed.
+- **Checks:** no week before the Monday changes (re-broken); days never exceed ticks; `npm run verify`.
+
+##### R10 · Plan page polish and close-out — Sonnet 5.5
+- **Work:** a race card on the Plan page (name, date, place, days to go; tap for the race sheet; Change opens
+  Manage plan). Add the new screens to `tools/store-shots.mjs` if the App Store pictures should show them.
+  Sweep `notes/`, `PLAN.md`, the Road Map and the screen tours for anything still describing the old Profile.
+- **Checks:** `npm run verify`; screenshots both themes.
+
+#### Decisions made for you in this plan — say if any is wrong
+1. **No race photos.** Distance badges instead: the app allows no outside images, and photos need licences.
+2. **"Popular" is a hand-picked list**, with no popularity numbers shown.
+3. **"Why we ask" stays visible** as one line (your B15 decision); only longer help moves behind a "?".
+4. **Manage plan becomes a full page**, not a sheet — it will hold about a dozen rows.
+5. **Age and sex stay on the Profile**; every other training answer moves to Manage plan.
+6. **No made-up Profile rows** (subscription, referral, merch, language).
+7. **Which days — a mid-plan change starts next Monday**, so weeks you have already run are never rearranged.
+8. **Which days — the ticks are RUNNING days.** Strength and stretching may still sit on other days.
+9. **Which days — awkward days are built as you ticked them, with a plain note** and one-tap suggestions; the
+   app never quietly removes a hard session.
+
+#### For another day — ignore for now
+- parkrun as a regular Saturday fixture (an engine change; its own planning round).
+- Race descriptions, course profiles and website links (261 outside links would each need a privacy entry).
+- Turning screen brightness up automatically on the barcode page (needs a native change).
+
+#### Checks for the whole track
+- **Every stage:** `npm run verify` and quote its one summary line; every new guard watched failing first
+  (copy the file aside, never `git checkout`); `git status --short docs/voices/` clean after each build.
+- **Every screen:** `tools/screen-shots.mjs` at 375×812, light and dark, and the gaps looked at before it is
+  called done (one spacing rhythm; nothing touching the card above).
+- **In a browser:** serve `docs/` on a free, proven port with a throwaway browser profile — never over a stored
+  practice profile (a planning helper overwrote the `localhost:8777` one on 3 Dec; nothing real was lost).
+- **End to end, after R8b:** a new runner goes safety → Hartlepool Half Marathon from the popular list → target
+  → days → start → set-for-you → read-back → Start; the plan is named "Hartlepool Half Marathon Plan"; change
+  days in Manage plan, pause and resume — the race is still there; add a parkrun inside the plan by search;
+  the Profile shows the barcode and no training rows.
+- **Your part, on the phone:** each stage arrives over the air; open it, try the one thing the stage changed,
+  reply "good" or say what is off.
 
 ### Separate planning rounds (COMPLEX by your rules — not costed here)
 1. ✅ **Goals without a race — built 2026-11-19 as STAGES.md §10 piece 4** (rolling blocks on the road, not a separate

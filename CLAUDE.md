@@ -257,7 +257,10 @@ written up by the AI through the Worker (`mode`, `rl:brief:` budget), shown only
 dormant until he deploys the Worker. **All eleven features are built. D4's kit is ready (2026-10-06):** the checklist
 page `docs/submit/`, the store listing (`APPSTORE.md` §9), screenshots from `tools/store-shots.mjs` into the ignored
 `store-shots/`; the submission itself is his. ⚠️ CARTO's free tiles now all read "API KEY REQUIRED": an archive stops
-without `ios/mapbox-token.txt`. `PLAN.md` holds the full list and the Road Map is the live status; update both when a
+without `ios/mapbox-token.txt`. **Track R (approved 2026-12-03):** plan setup, Manage plan and the Profile to the
+Runna standard, from his screen recording — 14 build sessions under Track R in `PLAN.md`, one per session, each with
+its model. R0 (the plan written down) is done; **R1, the race lost after its date moves, is next.**
+`PLAN.md` holds the full list and the Road Map is the live status; update both when a
 stage lands.
 
 ## Notes index — read the file for the area before changing it

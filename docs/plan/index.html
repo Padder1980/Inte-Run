@@ -50,13 +50,14 @@
 
 <main id="main">
 <h1>Development plan</h1>
-<p class="meta">Where Inte-Run is, and where it goes next. Updated <time datetime="2026-10-05">5 October 2026</time></p>
+<p class="meta">Where Inte-Run is, and where it goes next. Updated <time datetime="2026-12-03">3 December 2026</time></p>
 
 <div class="lead">
   <b>The short version</b>
   <ul>
     <li><strong>Where we are:</strong> the app works end to end, and since 4 October your plan really does get harder week by week (before, it restarted from today every time it opened). Plans, runs with a spoken coach, strength training, Ask Alfie, the Apple Watch, safety checks, and a privacy policy. Build 562 is on your phone through TestFlight.</li>
     <li><strong>Next, all at once:</strong> you check build 562 on real runs and arrange the reviews; testers try it; Claude builds the <strong>eleven features</strong> that match and beat Runna. <strong>All eleven are built</strong> (adding a run by hand with best times, skipping one session, a time of day for a session, moving a session a week earlier or later, choosing how quickly to build back up after time off, getting back on track after missed runs, a smaller race inside your plan, three training dials, planning your next race with a hand-over after race day, a briefing before each run with an insight after it, and Alfie writing those up in its own words). Next: submit to Apple, with the <a href="../submit/">submit checklist</a>.</li>
+    <li><strong>New, 3 December:</strong> a plan to bring plan setup, Manage plan and the Profile up to the standard of Runna&rsquo;s, from your screen recording: <a href="#track-r">14 build sessions</a>, starting with the fix for your race being lost.</li>
     <li><strong>Then:</strong> submit to Apple and launch. <strong>After launch:</strong> watch strength, yoga and Pilates, the watch face, Garmin (once Garmin approves), and the coach saying each runner’s name.</li>
   </ul>
   <p>The day-to-day tick-list is the <a href="../roadmap/">Road Map</a>. Every stage’s detail is in <code>PLAN.md</code> in the project.</p>
@@ -128,6 +129,25 @@
   </ol>
   <p>Also quick: <strong>a Strava club</strong> for Inte-Run runners. You create the club on Strava, and the app gets one row pointing to it.</p>
   <p>Alongside these, Claude clears the known problems (below) and adds a few safety nets that stop old bugs coming back.</p>
+</article>
+
+<article class="card stage" id="track-r">
+  <h3><span class="n">★</span>New, 3 December: plan setup, Manage plan and Profile to the Runna standard <span class="who claude">Claude</span><span class="who you">3 small jobs for you</span></h3>
+  <p>On 3 December you recorded Runna&rsquo;s whole &ldquo;create a plan&rdquo; journey, and this is the plan you approved to make Inte-Run as easy or easier. It is <strong>14 build sessions, one at a time</strong>. Your four asks are done by the end of the seventh. Everything reaches your phone over the air.</p>
+  <ol>
+    <li><strong>Stop your race being lost.</strong> A Profile save on its own keeps your race. It is lost when the plan&rsquo;s race date has quietly moved away from the real race&rsquo;s date (a pause, &ldquo;pick up where you left off&rdquo;, or starting a saved plan can do that); the next save of anything then drops the race and the plan&rsquo;s name. <em>Fable 5.2.</em></li>
+    <li><strong>Find your race gets its own page</strong> in plan setup: popular races first, then the search, a confirm before it is used, and &ldquo;add it yourself&rdquo;. <em>Opus 5.5.</em></li>
+    <li><strong>Manage plan &rsaquo; Add a race searches the race list</strong> (today it is only a distance and a date). <em>Opus 5.5.</em></li>
+    <li><strong>A parkrun as a race:</strong> pick the parkrun and the Saturday. Typing its name works from day one; the built-in UK list you asked for switches on once parkrun says yes. <em>Opus 5.5.</em></li>
+    <li><strong>Your parkrun barcode</strong> on your Profile, ready to scan. <em>Sonnet 5.5.</em></li>
+    <li><strong>Training preferences move into Manage plan</strong>, which becomes a full page: your goal, level, days, how it builds, strength, plus pause and the rest. <em>Fable 5.2.</em></li>
+    <li><strong>The Profile becomes an account page</strong>, like Runna&rsquo;s: photo and name, your real totals, My stuff, My preferences. No training questions on it. <em>Opus 5.5.</em></li>
+    <li><strong>Plan setup, one tap per page:</strong> Back at the top, one Continue button, a start-date page <em>(Fable 5.2)</em>; then a &ldquo;set for you&rdquo; page, every answer read back, and a &ldquo;your plan is ready&rdquo; moment <em>(Opus 5.5)</em>.</li>
+    <li><strong>Choose which days you can run</strong> (you added this on 3 December). Three sessions: the plan engine <em>(Fable 5.2)</em>, ticking your days in setup <em>(Opus 5.5)</em>, and changing them mid-plan from the next Monday, so weeks you have already run are never rearranged <em>(Fable 5.2)</em>.</li>
+    <li><strong>A race card on the Plan page</strong>, and the close-out. <em>Sonnet 5.5.</em></li>
+  </ol>
+  <p><strong>Your three jobs:</strong> after the first fix lands, repeat the edit that lost your race; ask parkrun for permission to list their events (Claude drafts the message); and scan the on-screen barcode with a second phone.</p>
+  <p><strong>To start a stage:</strong> open a new session, pick the model named above, and say &ldquo;Do stage R1 from PLAN.md&rdquo; (then R2, and so on). Each stage&rsquo;s detail is under Track R in <code>PLAN.md</code>.</p>
 </article>
 
 <article class="card stage">

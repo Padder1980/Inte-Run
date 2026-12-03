@@ -315,3 +315,5 @@ runner refuses an anchor that is not unique and a re-break that does not build).
 Seen at 375×812 in light and dark with the new tool: the aim page, the popular list, typed "hart", no match, the confirm
 sheet, a 13-year-old's list, the goal page with the race on it, and the goal editor.
 **Pushed 2026-12-03 (`9b9586d`, Pages deployed) and confirmed by the owner on his phone the same day: "It looks good".**
+**The two found problems wait, by his word (2026-12-03, asked with both on screen): "Leave the two small things for later."**
+Do not re-ask; they stay on the Road Map (`pc-close-race-weeks`, `pc-today-greeting-gap`) until he raises them.

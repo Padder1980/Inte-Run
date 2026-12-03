@@ -1321,3 +1321,108 @@ both guards were tightened: the hidden field's place is now read from the parsed
 card's sentence is read off the real card with a queued plan whose race has passed, not off its source. `npm run verify`: "verify OK · build 0 · voices clean · 3 blocks · tsc 1 pinned · tests 2413/0 ×3 tz · audits ok · 9m06s".
 Driven in a browser at 375×812, light and dark (headless Chrome, a throwaway profile on port 8641).
 **Pushed 2026-12-03 (`7d9ef92`, Pages deployed) and confirmed by the owner on his phone the same day: "My race stayed."**
+
+## ✅ R3 — MANAGE PLAN › ADD A RACE GETS THE SEARCH (Track R, built 2026-12-03)
+
+**The owner's ask** (PLAN.md Track R, from his recording of Runna's journey): "Manage plan › Add a race does not offer the
+race search." B7's sheet (the B-race chapter of `notes/plan-engine-models.md`) was distance chips and a date box. It now
+opens on R2's race list, limited to what fits the plan, and a race from the list keeps its name.
+
+**The sheet now has three states** (`RACE_DRAFT`; `raceSheetHtml(w)` builds, `wireRaceSheet(w)` wires its own buttons,
+`renderRaceSheet` = both; split so the Manage plan dispatcher sweep reaches the builder and the wirer, as it does for "Make a
+week easier"):
+- **`null` — the race list.** "Find your race", a lead that names the window in words ("shorter than your half marathon …
+  between ‹from› and ‹to›. After that your taper starts."), then **R2's one finder** in a third shape:
+  `raceFinderHtml({ bWin: w }, w.distances)`. A new B-race always opens here (`openRaceSheet`).
+- **`{ distance, dateIso, event }` — a race from the list.** Its card (`raceRowInner`, `.rf-chosen`), "‹n› weeks to go."
+  (`raceAwayLabel`, the race's own figure) and **Change race** (`#raceFind`, back to the list). NO date box: the day is the
+  race's. The preview names it ("Week 8: Great Birmingham Run 10K on 2 May, with one sharp session before it").
+- **`{ distance, dateIso }` — added by hand.** B7's form exactly (chips, the date box bounded by the window, held inside it
+  rather than refused), reached by **"Add it yourself"** (`data-rfmanual` → `bRaceManual`: a race already added keeps its
+  own distance and day, else `bRaceSuggestion` — six weeks out, the longest distance that fits). Under it, "Is your race in
+  our list?" → **Find it in the list** (`#raceFind`).
+- The "What this does to your plan" panel (`profileImpact`, the lost-moves warning) stays under the last two, unchanged.
+  ⚠️ The preview and the save build `pf.bRace` as `{ distance, dateIso }` for the engine: **the name is display**.
+
+**The finder's third shape** (`cur.bWin`): no label, the same search and chips (the window's distances only — one distance,
+no chips), the list, and R2's "Don't see your race? / Add it yourself" foot ("You'll choose its distance and day yourself.").
+⚠️ It NEVER carries the main race's hidden `s_raceevent` (a B-race is not the goal: `racePick`, `raceEventFor` and
+`raceDayFixed` are untouched) and never draws a chosen race (the sheet draws its own card). The wrapper carries
+**`data-rfb`**, and the delegated listener in `wireRaceFinder` routes by it — a pick inside it → `bRacePick`, its way out →
+`bRaceManual` — before the R2 rules (the wizard's confirm, the goal editor's `racePick`). **Decided by the DOM, not the
+screen**: the sheet can be opened over any screen. `RACE_FINDER.b` holds the window for the LIST's repaints (typing, a chip,
+Show more), set by `raceFinderHtml` on every draw exactly as R2's `RACE_FINDER.page` is, and `raceResultsHtml` hands over to
+`bRaceResultsHtml` while it is set. A pick lands IN the sheet (no R2 confirm sheet: a second sheet would replace this one);
+the card that replaces the list is the confirm, and nothing is saved until "Add this race".
+
+**What fits** is `bRaceWindow()` (B7: the engine's `secondaryRaceWindow` read off the plan as it stands, from tomorrow, never
+before the plan starts, only distances the app knows). **`searchRaces` gained `toIso`** (`src/plan/races.ts`: the last day,
+inclusive; absent or "" = no end) so the list is the window: `{ fromIso: w.fromIso, toIso: w.toIso, dists: w.distances }`.
+- Nothing typed: **"Popular races that fit"** (R2's flag, `RACE_POPULAR_FIRST.sheet` = 4 so "Add it yourself" is on the
+  sheet's first screen, Show more for the rest); none → **"Races that fit your plan"**, soonest first (8); none at all → one
+  sentence and the way out. ⚠️ A FLAG, NEVER A FIGURE, as in R2.
+- Typed: the races that fit, then **"Don't fit your plan"** — up to four matches outside the window, **greyed, each with its
+  reason** (`bRaceMisfit(e, w)`, the same window, so a greyed race and a listed one can never disagree). Only greyed matches:
+  "No race that fits your plan matches ‹q›." above them.
+- The reasons, in order: "The same distance as your ‹goal›. A race inside your plan has to be shorter." · "Longer than your
+  ‹goal›. …" · "After your ‹goal›." · "The same day as your ‹goal›." · "Too close to your ‹goal›: your taper starts after
+  ‹last day›." · "Too soon for your plan. The first day that fits is ‹first day›."
+- ⚠️ **A GREYED RACE IS A `<div class="rf-row rf-no">`, NOT A BUTTON** — nothing to tap, nothing to wire — and `bRacePick`
+  refuses a misfit by id as well. Greyed the app's way (`.ew-off`): a DASHED edge, a grey badge, the name and date in
+  `--ink-soft`, never opacity (measured 2.13–2.55:1 when the share studio tried it); the reason (`.rf-why`, in
+  `raceRowInner(e, why)`) is in `--ink`, because it is the most important words in the row.
+
+**The name.** `profile.bRace` is `{ distance, dateIso, event? }`; `event` is the race's row in the same shape as
+`profile.raceEvent` (`{ id, name, dist, date, city, region, country }`), written by `saveRaceDraft` only when it is still
+that race's distance and day. `bRaceEvent(b)` is the one reader (null when the name no longer matches the distance or day,
+or for a race added by hand); `bRaceLabel(b)` is "‹name›" or "10K race".
+- Shown: **Planned breaks** ("Great Birmingham Run 10K" over "10K · 2 May · the week before is easier"), the **Manage plan
+  row** ("‹name› on ‹date› — change it here"), the toasts ("‹name› is in your plan." — with the date as well, a long name
+  wrapped the toast to four lines; "‹name› is out of your plan."), and the race session itself through
+  **`sessionTitleShown(sess)`**: the plan week (`weekDetail`), the calendar (`calSessionRow`, which now escapes it), the
+  session's page (`sessionSheetHtml`), Today's card (`heroWorkout`) and Next up (`viewToday`).
+- ⚠️⚠️ **DISPLAY ONLY, NEVER WRITTEN BACK.** A session's title is part of `doneKey` (week|day|title) and the calendar's
+  drag finds a session by it, so renaming the stored title would cost the race its tick and its move. The race session is
+  found by **`isBRaceSession`** (the engine's id rule, `RC.sessionIdFor`), which `raceKeyOf` now calls too (one rule).
+- ⚠️ **THE ENGINE NEVER SEES IT**: `applyProfile` sends `{ distance, dateIso }` as before. Measured: a named race and the
+  same race unnamed give byte-identical weeks.
+- It survives a profile edit (`draftFromForm` keeps `profile.bRace` whole — run for real in the test), travels in
+  `PLAN_PROF_FIELDS`, and is dropped by a new plan and by `reusePlan`, as B7's was. The week summary's badge stays "10K race"
+  (a tag has no room for a name).
+
+**Not changed, on purpose.** The main race's session is still called by its engine title on the plan week (the Plan
+header names the plan after it); the watch, reminders, notifications and the calendar FILE keep the engine's "10K race".
+Nothing of R4 (parkrun).
+
+**Found, NOT fixed (Road Map `pc-cal-badge-dark`, older than this work):** in dark mode the Calendar's "WEEK 9" badge is white
+writing on a white pill (`.cal-badge { color: #fff; background: var(--ink) }`, and `--ink` is near-white in dark) — the same
+fault as Today's week badge (`pc-week-badge-dark`), in a second place.
+
+**Tests.** `test/race-search.test.ts` (+1): `toIso` — inclusive, "" is no end, both ends one day wide, a typed search, the
+distances and a chip all held to it, the popular races still first within it, and the real directory never past it.
+`test/b-race-app.test.ts` (+7, the four B7 tests restated to reach the form through "Add it yourself"): the list is R2's
+finder in its sheet shape and the window's (popular races DERIVED from the directory, each chip, Show more, and every race
+ahead searched by its own name — nothing outside the window is ever a button); every greyed race carries ITS reason and is
+a `<div>`, each reason worded exactly, the real list showing same distance / longer / after (and the taper where the list
+has one); a pick lands in place, is saved with its name, the toast names it, the engine's weeks are byte-identical to the
+unnamed race's, the name is shown on exactly one session in the summary and the prescription and no stored title is
+renamed, Planned breaks names it, Undo; the five display sites and `doneKey`; Add it yourself, Find it in the list, a saved
+race reopening as it was saved (card or form) and a stale name not shown; every button any state draws is wired; and a
+named race through the REAL `draftFromForm` (a Training rhythm edit) placed on its own day, and dropped in plan setup. The
+list tests stand on a week DERIVED from the directory (eight weeks before its first popular 5K/10K two months after it
+was checked), so a refreshed list moves the fixture rather than stranding it. `test/race-page.test.ts`: the delegated
+listener driven inside `data-rfb` (a pick → `bRacePick`, the way out → `bRaceManual`, on any screen), and the finder's sheet
+shape added to the every-button-is-wired sweep. `test/manage-plan.test.ts`: the dispatcher sweep must reach
+`openRaceSheet`, `raceSheetHtml` and `wireRaceSheet` (and `renderRaceSheet`). Harness lists restated, because a lifted
+function now calls a new helper: `live-session-total` (`raceKeyOf` → `isBRaceSession`; without it every race silently lost
+its warm-up and the sweep reached race day on 0 plans) and `manual-runs` (`weekDetail` → `sessionTitleShown`).
+**30 of 30 re-breaks caught** against the final code (25 in the first pass; two re-breaks there broke nothing — a date
+compared with a stray letter on its end, and a renamed call the sweep could not see — and were replaced by real ones, and
+two guards were tightened: the dispatcher sweep now also walks `render‹Sheet›`, so an invented helper inside
+`renderRaceSheet` is caught by it, and a second fixture with more than four popular races holds the sheet to opening on
+four) (files copied aside and copied back, never `git checkout`; the runner refuses an anchor that
+is not unique). `npm run verify`: "verify OK · build 0 · voices clean · 3 blocks · tsc 1 pinned · tests 2441/0 ×3 tz · audits ok · 8m34s".
+**`tools/screen-shots.mjs` gained seven scenes** (`addrace-list`, `-search`, `-chosen`, `-manual`, `-breaks`, `-week`,
+`-calendar`), best taken with `--date 2027-03-07` (a spring of popular 5Ks and 10Ks inside the window). Seen at 375×812 in
+light and dark: the list, "manchester" (Great Manchester Run 10K offered; the Manchester Marathon and Half greyed with their
+reasons), a race picked, Add it yourself, Planned breaks and the menu row, the plan week and the calendar with the name.

@@ -83,6 +83,8 @@ const FNS = [
   "sessionsForIso", "runOnDay", "retickDay", "runForSession",
   // ...and the plan's week rows say it: Done with the run that was run, Missed where nothing was.
   "weekDetail", "uiSessionRow",
+  // R3: a row is shown under sessionTitleShown (a named B-race goes by its name; every other session by its own title).
+  "sessionTitleShown", "isBRaceSession", "bRaceEvent", "raceEventOf",
 ];
 const CONSTS = ["DAY_ORDER", "MONTHS", "MON_SHORT", "PRIMARY_TYPES", "SESSION_LABEL", "ADD_RUN_TYPES", "LINK_KEY", "UI_ROW_STATUS",
   "PACE_MODEL_VERSION", "UNDO_RUN", "COMM_BESTS", "PB_TYPED_KEY", "TIME_KEY", "XWEEK"];

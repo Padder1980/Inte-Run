@@ -38,7 +38,7 @@ function lift(name: string): string {
 // session silently loses its warm-up and the sweep measures nothing. The reach checks below are what catch that
 // (they did, when warmupUnwell arrived on 2026-11-30).
 const NAMES = ["stepSecs", "sessionStepSecs", "isStrideStep", "withGeneratedWarmup", "warmupCardFor", "warmupAbility",
-  "warmupUnwell", "resolvedStatus", "raceKeyOf", "readinessScore", "sessionDistanceDriven", "sessionHalfwayReached",
+  "warmupUnwell", "resolvedStatus", "raceKeyOf", "isBRaceSession", "readinessScore", "sessionDistanceDriven", "sessionHalfwayReached",
   "coachWhyTick"];
 /**
  * The app's own state, at its plain resting values: no forecast, no check-in answered, no B-race. Everything that

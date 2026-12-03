@@ -36,6 +36,33 @@ test("the filters: the runner's allowed distances, one distance chip, and the li
   assert.equal(searchRaces(fixture, "", { fromIso: FROM, limit: 2 }).length, 2);
 });
 
+test("R3 — toIso: the last day a race may be on, inclusive; absent means no end; it narrows every kind of search", () => {
+  // The window Manage plan's Add a race lists: a smaller race inside the plan must be before the taper.
+  const all = searchRaces(fixture, "", { fromIso: FROM }).map((r) => r.id);
+  assert.deepEqual(searchRaces(fixture, "", { fromIso: FROM, toIso: "" }).map((r) => r.id), all, "an empty toIso is not 'no end'");
+  assert.deepEqual(searchRaces(fixture, "", { fromIso: FROM, toIso: "2027-04-25" }).map((r) => r.id), ["g", "f", "d"],
+    "a race ON the last day is left out, or one after it is let in");
+  assert.deepEqual(searchRaces(fixture, "", { fromIso: FROM, toIso: "2027-04-24" }).map((r) => r.id), ["g", "f"], "a race the day after the last day is let in");
+  // Both ends together: one day wide finds that day's race and nothing else.
+  assert.deepEqual(searchRaces(fixture, "", { fromIso: "2027-07-11", toIso: "2027-07-11" }).map((r) => r.id), ["e"]);
+  assert.deepEqual(searchRaces(fixture, "", { fromIso: "2027-07-12", toIso: "2027-07-11" }), [], "an end before the start finds something");
+  // A typed search, the distances and a chip are all held to it too.
+  assert.deepEqual(searchRaces(fixture, "london", { fromIso: FROM, toIso: "2027-05-01" }).map((r) => r.id), ["d"], "a typed search ignores the end");
+  assert.deepEqual(searchRaces(fixture, "", { fromIso: FROM, toIso: "2027-05-01", dists: ["5k", "10k"] }).map((r) => r.id), ["g"]);
+  assert.deepEqual(searchRaces(fixture, "", { fromIso: FROM, toIso: "2027-05-01", dist: "half" }), [], "a chip lets in a race after the end");
+  // The popular races are still listed first, within the end.
+  const pop: RaceEntry[] = fixture.map((r) => (r.id === "b" || r.id === "e" ? { ...r, popular: true } : r));
+  assert.deepEqual(searchRaces(pop, "", { fromIso: FROM, toIso: "2027-07-31" }).map((r) => r.id), ["e", "g", "f", "d", "a"],
+    "the popular race inside the end is not listed first, or the one after it is listed");
+  // The real directory: nothing after the end, ever.
+  const end = "2027-06-30";
+  const real = searchRaces(RACE_DIRECTORY, "", { fromIso: RACE_DIRECTORY_AS_OF, toIso: end, limit: 1000 });
+  assert.ok(real.length > 0, "the real directory has no race before " + end);
+  assert.ok(real.every((r) => r.date <= end && r.date >= RACE_DIRECTORY_AS_OF), "a race outside the two days came back");
+  assert.equal(real.length, RACE_DIRECTORY.filter((r) => r.date >= RACE_DIRECTORY_AS_OF && r.date <= end).length,
+    "a race inside the two days was left out");
+});
+
 test("names, flags and ids", () => {
   assert.equal(racePlanName("Hartlepool Half Marathon"), "Hartlepool Half Marathon Plan");
   assert.equal(racePlanName("Couch to 5K Plan"), "Couch to 5K Plan", "a name already ending in Plan is not doubled");

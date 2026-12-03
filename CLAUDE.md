@@ -262,9 +262,10 @@ page `docs/submit/`, the store listing (`APPSTORE.md` §9), screenshots from `to
 `store-shots/`; the submission itself is his. ⚠️ CARTO's free tiles now all read "API KEY REQUIRED": an archive stops
 without `ios/mapbox-token.txt`. **Track R (approved 2026-12-03):** plan setup, Manage plan and the Profile to the
 Runna standard, from his screen recording — 14 build sessions under Track R in `PLAN.md`, one per session, each with
-its model. R0–**R2** are done (2026-12-03. R1: a save keeps your race; his ruling — race day never moves while a
-named race is chosen, `raceDayFixed`; `notes/manage-plan.md`, last chapter. R2: the race question is its own page in
-setup — popular races first, a confirm sheet; `notes/plan-setup-wizard.md`, last chapter). **R3, Add a race gets the search, is next.**
+its model. R0–**R3** are done (2026-12-03. R1: a save keeps your race; his ruling — race day never moves while a
+named race is chosen, `raceDayFixed`. R2: the race question is its own page in setup, popular races first. R3: Add a
+race searches the list, only races that fit; a B-race's name is display only (`sessionTitleShown`). Each is the last
+chapter of `notes/plan-setup-wizard.md` (R2) or `notes/manage-plan.md`). **R4, a parkrun as a race, is next.**
 `PLAN.md` holds the full list and the Road Map is the live status; update both when a
 stage lands.
 

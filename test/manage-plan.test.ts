@@ -86,7 +86,9 @@ test("BLOCKER: every control in the menu reaches something that exists", () => {
   const lower = (x: string) => x.charAt(0).toLowerCase() + x.slice(1);
   for (const n of [...reach]) {
     const stem = n.replace(/^open/, "");
-    for (const cand of ["wire" + stem, lower(stem) + "Html", lower(stem) + "SheetHtml"])
+    // R3: and the renderer that puts the builder on screen and wires it (renderRaceSheet), so a helper invented there is
+    // caught here too, not only by the sheet's own tests.
+    for (const cand of ["wire" + stem, lower(stem) + "Html", lower(stem) + "SheetHtml", "render" + stem])
       if (topLevel.has(cand)) reach.add(cand);
   }
   assert.ok(reach.size >= 10,
@@ -94,6 +96,10 @@ test("BLOCKER: every control in the menu reaches something that exists", () => {
   assert.ok(reach.has("openEaseWeekSheet") && reach.has("easeWeekSheetHtml") && reach.has("wireEaseWeekSheet"),
     "the walk does not reach the easier-week sheet, whose invented helpers this sweep exists to catch: " +
     [...reach].join(", "));
+  // R3 (2026-12-03): Add a race became a builder and a wirer (raceSheetHtml, wireRaceSheet) so this walk reaches the
+  // sheet's three states — the race list, a race from it, a race added by hand — and every helper they call.
+  assert.ok(reach.has("openRaceSheet") && reach.has("raceSheetHtml") && reach.has("wireRaceSheet") && reach.has("renderRaceSheet"),
+    "the walk does not reach the Add a race sheet's builder and wirer: " + [...reach].join(", "));
   const bodies = [...reach].map((n) => { try { return nostring(nocomment(fn(n))); } catch { return ""; } }).join("\n");
   // ⚠️ BARE IDENTIFIERS ONLY — a method call is a property of something else and is not ours to find.
   // The first version matched `.scrollIntoView(`, `JSON.stringify(` and `.toISOString(` and reported

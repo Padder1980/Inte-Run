@@ -354,13 +354,15 @@ function wired(screen: string) {
     state: { screen }, $: (id: string) => (id === "rfList" ? list : null), setTimeout: (f: () => void) => f(), clearTimeout: () => {},
     openRaceConfirm: rec("openRaceConfirm"), racePick: rec("racePick"), raceConfirm: rec("raceConfirm"), closeSheet: rec("closeSheet"),
     raceManualGo: rec("raceManualGo"), raceClear: rec("raceClear"), raceBackToDay: rec("raceBackToDay"), raceFixOpen: rec("raceFixOpen"),
+    bRacePick: rec("bRacePick"), bRaceManual: rec("bRaceManual"),
     raceResultsHtml: (q: string, d: string) => "LIST[" + q + "|" + d + "]", raceFinderDists: () => ALL,
   };
   const names = Object.keys(env);
   const R = new Function(...names, "let RACE_FINDER_WIRED = false;\n" + konst("RACE_FINDER") + "\n" + fn("wireRaceFinder") + "\nwireRaceFinder(); wireRaceFinder(); return RACE_FINDER;")(...names.map((n) => env[n]));
-  const click = (attr: string, value = "") => {
+  // inSheet: the control sits inside R3's Add a race finder (the finder drawn with data-rfb).
+  const click = (attr: string, value = "", inSheet = false) => {
     const hit = { getAttribute: (k: string) => (k === "data-" + attr ? value : null), parentElement: null };
-    listeners.click!({ target: { closest: (sel: string) => (sel === "[data-" + attr + "]" ? hit : null) } });
+    listeners.click!({ target: { closest: (sel: string) => (sel === "[data-" + attr + "]" ? hit : inSheet && sel === "[data-rfb]" ? {} : null) } });
   };
   return { calls, click, R, list, listeners };
 }
@@ -368,11 +370,14 @@ function wired(screen: string) {
 test("BLOCKER: every control the finder and its sheet draw is wired — and in plan setup a tapped race is confirmed first", () => {
   // Every data-rf… attribute any state of the finder, its results or its sheet can draw.
   const F = box(FINDER_FNS.concat(["raceConfirmHtml", "raceAwayLabel"]), FINDER_CONSTS);
+  const B = box(FINDER_FNS.concat(["bRaceResultsHtml"]), FINDER_CONSTS);
   const ev = JSON.stringify(HARTLEPOOL);
   const drawn = [
     F.raceFinderHtml({ raceEvent: "", page: true }, ALL), F.raceFinderHtml({ raceEvent: "" }, ALL),
     F.raceFinderHtml({ raceEvent: ev, page: true }, ALL), F.raceFinderHtml({ raceEvent: ev, raceOff: { dist: "half", date: "2027-06-06" } }, ALL),
     F.raceConfirmHtml(HARTLEPOOL),
+    // R3: the same finder in Manage plan's Add a race sheet.
+    B.raceFinderHtml({ bWin: { fromIso: "2026-12-04", toIso: "2027-06-20", distances: ["5k", "10k"] } }, ["5k", "10k"]),
   ].join("\n");
   const attrs = new Set([...drawn.matchAll(/<button[^>]*\sdata-(rf[a-z]+)[=> ]/g)].map((m) => m[1]!));
   for (const a of ["rfpick", "rfdist", "rfmore", "rfmanual", "rfchange", "rfback", "rfconfirm", "rfcancel"]) assert.ok(attrs.has(a), "the sweep never drew a data-" + a + " button");
@@ -389,6 +394,13 @@ test("BLOCKER: every control the finder and its sheet draw is wired — and in p
   const w = wired("wizard");
   w.click("rfconfirm", HARTLEPOOL.id); w.click("rfcancel"); w.click("rfmanual"); w.click("rfchange");
   assert.deepEqual(w.calls, ['raceConfirm("' + HARTLEPOOL.id + '")', "closeSheet()", "raceManualGo()", "raceClear()"]);
+  // R3: inside Manage plan's Add a race sheet the same finder's race and way out are the SMALLER race's — never racePick
+  // (the main race's one writer) and never plan setup's next page — on whichever screen the sheet was opened.
+  for (const screen of ["plan", "wizard"]) {
+    const b = wired(screen);
+    b.click("rfpick", HARTLEPOOL.id, true); b.click("rfmanual", "", true);
+    assert.deepEqual(b.calls, ['bRacePick("' + HARTLEPOOL.id + '")', "bRaceManual()"], "in the Add a race sheet (" + screen + ") a race or the way out reached the main race");
+  }
   // Show more repaints the LIST only, with the whole popular list asked for.
   const m = wired("wizard");
   m.R.q = ""; m.R.dist = "half";

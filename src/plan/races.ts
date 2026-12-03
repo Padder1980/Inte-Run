@@ -91,6 +91,11 @@ function haystack(r: RaceEntry): string[] {
 export interface RaceSearchOptions {
   /** Today (or the plan's start): a race before this is not offered. */
   fromIso: string;
+  /**
+   * The last day a race may be on, inclusive; absent means no end. R3 (2026-12-03): Manage plan's "Add a race" lists only
+   * races that fit the plan, and a smaller race inside the plan has to be before the taper (the app's bRaceWindow).
+   */
+  toIso?: string;
   /** The distances this runner may train for (their level and age); others are not offered. */
   dists?: readonly string[];
   /** One distance chip, or "" for all. */
@@ -113,6 +118,7 @@ export function searchRaces(dir: readonly RaceEntry[], query: string, opts: Race
   const hits: { r: RaceEntry; rank: number }[] = [];
   for (const r of dir) {
     if (!r || !r.date || r.date < opts.fromIso) continue;
+    if (opts.toIso && r.date > opts.toIso) continue;
     if (allowed && !allowed.has(r.dist)) continue;
     if (opts.dist && r.dist !== opts.dist) continue;
     if (q.length) {

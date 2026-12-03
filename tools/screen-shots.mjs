@@ -78,6 +78,13 @@ export function wizardAt(step, who, extra) {
 const typeRace = (q) => "(() => { const el = document.getElementById('rfQ'); el.value = " + JSON.stringify(q) +
   "; el.dispatchEvent(new Event('input', { bubbles: true })); return 1; })()";
 
+// R3: Manage plan's Add a race sheet, from the Plan tab's own Manage plan; a race picked from its list; and saved.
+const ADD_RACE = ["document.querySelector('#nav [data-tab=\"plan\"]').click()", "(() => { planAction('manage'); manageAction('race'); return 1; })()"];
+const PICK_RACE = "(() => { const r = document.querySelector('#sheetBody [data-rfpick]'); if (!r) return 'no race fits'; r.click(); return 'picked'; })()";
+// The Undo toast is taken down at once, so it does not stand over the rows the picture is of.
+const SAVE_RACE = "(() => { const b = document.getElementById('raceSave'); if (!b) return 'no save'; b.click();" +
+  " const t = document.getElementById('undoToast'); if (t) t.classList.remove('on'); return 'saved'; })()";
+
 /**
  * The scenes. { name, seed, runs (true: Sam's logged runs too), steps: [js, …], wait (ms after the last step),
  * ready (a JS condition to wait for), scroll (a JS expression run just before the picture, e.g. to bring a section
@@ -102,6 +109,19 @@ export const SCENES = [
   { name: "goal-editor", seed: profileSeed(), steps: ["document.getElementById('profileBtn').click()",
     "(() => { openProfileEdit('goal'); return 1; })()",
     "(() => { const b = document.querySelector('#sheetBody [data-rfchange]'); if (b) b.click(); return b ? 'cleared' : 'finder'; })()"], wait: 700 },
+  // R3 — Manage plan › Add a race gets the search. A half 20 weeks out has room for a smaller race; the list depends on
+  // the day, so take these with a fixed one: --date 2027-03-07 puts a spring of 5Ks and 10Ks inside the window.
+  { name: "addrace-list", seed: profileSeed(), steps: [...ADD_RACE], wait: 600 },
+  { name: "addrace-search", seed: profileSeed(), steps: [...ADD_RACE, typeRace("manchester")], wait: 600 },
+  { name: "addrace-chosen", seed: profileSeed(), steps: [...ADD_RACE, PICK_RACE], wait: 600 },
+  { name: "addrace-manual", seed: profileSeed(), steps: [...ADD_RACE,
+    "(() => { const b = document.querySelector('#sheetBody [data-rfmanual]'); if (!b) return 'no way out'; b.click(); return 'form'; })()"], wait: 600 },
+  { name: "addrace-breaks", seed: profileSeed(), steps: [...ADD_RACE, PICK_RACE, SAVE_RACE, "(() => { planAction('manage'); return 1; })()"], wait: 900 },
+  { name: "addrace-week", seed: profileSeed(), steps: [...ADD_RACE, PICK_RACE, SAVE_RACE,
+    "(() => { const w = PLAN.weeks.find((x) => x.secondaryRace && x.secondaryRace.role === 'race'); if (!w) return 'no race week'; selectPlanWeek(w.index); return 'week ' + w.index; })()"],
+    wait: 900, scroll: "(() => { const h = document.querySelector('.wk-close'); if (h) h.scrollIntoView({ block: 'start' }); return 1; })()" },
+  { name: "addrace-calendar", seed: profileSeed(), steps: [...ADD_RACE, PICK_RACE, SAVE_RACE, "(() => { state.screen = 'calendar'; render(); return 1; })()"],
+    wait: 900, scroll: "(() => { const n = profile.bRace && profile.bRace.event ? profile.bRace.event.name : ''; const t = [...document.querySelectorAll('.cal-t')].find((x) => x.textContent === n); if (t) t.scrollIntoView({ block: 'center' }); return t ? 1 : 'no row'; })()" },
 ];
 
 // ---- the clock: the page's Date moved to a chosen day, 07:10, and running on from there ------------------------

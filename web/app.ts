@@ -6356,6 +6356,26 @@ html.kbup .club-txc { bottom: var(--kbh, 0px); }
 .adj-d { min-width: 0; display: block; }
 .adj-d span { display: block; font-size: var(--t-label); font-weight: 650; color: var(--ink-soft);
   margin-bottom: 5px; }
+/* R3 (2026-12-03): Manage plan's Add a race sheet. One column on the --s4 rhythm with nothing in it keeping a margin of
+   its own (the finder's .q, the chips, the date row, the verdict and the buttons each brought a different gap), so this
+   block sits AFTER all of theirs. The heading is grouped close under its eyebrow and kept clear of the sheet's close
+   button. A race that does not fit is greyed the way this app marks an unavailable row (.ew-off): a DASHED edge and a
+   grey badge, never opacity, which measured 2.13-2.55:1 when the share studio tried it. The reason is the most
+   important words in the row, so it is in ink. */
+.br-sheet { display: flex; flex-direction: column; gap: var(--s4); }
+.br-sheet > * { margin: 0; }
+.br-head { display: flex; flex-direction: column; gap: 2px; padding-right: 36px; }
+.br-head .sheet-h { margin: 0; }
+.br-lead { font-size: var(--t-meta); line-height: 1.5; color: var(--ink-soft); }
+.br-note { font-size: var(--t-label); line-height: 1.55; color: var(--ink-soft); }
+.br-chosen { display: flex; flex-direction: column; gap: var(--s2); }
+.br-chosen .rf-after .rf-note { flex: 1; min-width: 0; }
+.br-chosen .rf-after .mini-btn { margin-top: 0; min-height: var(--tap); }
+.rf-no { cursor: default; background: transparent; border-style: dashed; }
+.rf-no:active { transform: none; }
+.rf-no .rf-badge { background: var(--surface-2); color: var(--ink-soft); }
+.rf-no .rf-name, .rf-no .rf-meta { color: var(--ink-soft); }
+.rf-why { margin-top: 2px; font-size: var(--t-meta); font-weight: 600; line-height: 1.4; color: var(--ink); }
 
 /* ---- An altered week ---------------------------------------------------------------------- */
 /* ⚠️ DASHED, BECAUSE THE CURRENT WEEK ALREADY OWNS THE SOLID ACCENT BORDER. Two weeks with the same
@@ -10183,7 +10203,7 @@ function heroWorkout() {
   const extra = list.length > 1 ? '<div class="hw-also">＋ also ' + esc(list.slice(1).map((x) => SESSION_LABEL[x.type] || x.type).join(", ").toLowerCase()) + '</div>' : "";
   return '<div class="hero-wk tap" id="todayCard" style="--c:var(--eff-' + eff + ')" data-open="1" data-oweek="' + curWeekNo() + '" data-oid="' + s.id + '">' +
     '<div class="hw-eyebrow">' + eyebrow + '</div>' +
-    '<div class="hw-title">' + esc(s.title) + '</div>' +
+    '<div class="hw-title">' + esc(sessionTitleShown(s)) + '</div>' +
     '<div class="hw-chips">' + chips.join("") + '</div>' + extra +
     '<div class="hw-go">View full session <span>›</span></div>' +
     '<div class="hw-glow"></div></div>';
@@ -11725,7 +11745,7 @@ function viewToday() {
   const nxt = todayNextUp();
   const nextUp = nxt ? '<div class="ui-section">Next up</div>' +
     '<div class="card" style="padding:2px 14px">' +
-    uiSessionRow({ day: DAY_ORDER[nxt.day].slice(0, 3).toUpperCase(), title: nxt.sess.title,
+    uiSessionRow({ day: DAY_ORDER[nxt.day].slice(0, 3).toUpperCase(), title: sessionTitleShown(nxt.sess),
       meta: [nxt.sess.durMin ? nxt.sess.durMin + " min" : "", nxt.sess.distKm ? nxt.sess.distKm + " km" : ""]
         .filter(Boolean).join(" \u00b7 "),
       status: "next", colour: "var(--eff-" + (nxt.sess.effort || "easy") + ")",
@@ -14402,7 +14422,7 @@ function calSessionRow(wIdx, s) {
   if (s.durMin) bits.push(s.durMin + "m");
   return '<div class="cal-sess' + (done ? " done" : "") + '">' +
     '<span class="cal-bar" style="background:var(--eff-' + s.effort + ')"></span>' +
-    '<button class="cal-open" data-open="1" data-oweek="' + wIdx + '" data-oid="' + s.id + '"><span class="cal-t">' + s.title + '</span><span class="cal-sub">' + bits.join(" • ") + '</span></button>' +
+    '<button class="cal-open" data-open="1" data-oweek="' + wIdx + '" data-oid="' + s.id + '"><span class="cal-t">' + esc(sessionTitleShown(s)) + '</span><span class="cal-sub">' + bits.join(" • ") + '</span></button>' +
     '<button class="cal-check" data-done="' + key + '" aria-label="Mark done">' + (done ? ICON.check : "") + '</button></div>';
 }
 /**
@@ -17058,7 +17078,7 @@ function sessionSheetHtml(sess, week) {
         '<div class="sd-move-n" id="sdTimeNote">' + esc(sessionTimeNote(tNow)) + '</div></div>'
     : "";
   return '<div class="sd-type" style="--sc:' + sc + '">' + (SESSION_LABEL[sess.type] || sess.type) + '</div>' +
-    '<div class="sd-title">' + esc(sess.title) + '</div>' +
+    '<div class="sd-title">' + esc(sessionTitleShown(sess)) + '</div>' +
     '<div class="sd-chips">' + chips.join("") + '</div>' +
     // B10: the briefing, for a run today or tomorrow, under the numbers it talks about and above the steps.
     briefingCardHtml(sess, sIso, week, { durMin: dur, dist: dist, wuMin: wuMin, rpe: sess.targetRpe }) +
@@ -18770,7 +18790,9 @@ function plannedBreaksHtml() {
   if (race) {
     // ⚠️ SAID WHEN IT NO LONGER FITS. A new goal, a new date or a pause can leave the race outside the window,
     // where the engine leaves the plan alone — so the row says so, and its Cancel tidies it away.
-    out += item("rRace", "var(--brass)", esc(B_RACE_NAME[race.distance] || "Race") + " race",
+    // R3: a race from the list goes by its own name, with its distance beside the date.
+    out += item("rRace", "var(--brass)", esc(bRaceLabel(race)),
+      (bRaceEvent(race) ? esc(B_RACE_NAME[race.distance] || "") + " \u00b7 " : "") +
       esc(runDateLabelIso(race.dateIso)) + " \u00b7 " + (bRacePlaced() ? "the week before is easier" : "no longer fits your plan"),
       'data-pbrace="1"', "Cancel your race");
   }
@@ -18872,7 +18894,7 @@ function managePlanHtml() {
       row("easier", "Make a week easier", "Shorter runs, and the hardest session made easy", "timer", "var(--taper)") +
       // B7: --brass, the medal colour, which no other row uses (and declared in all four theme blocks).
       (nr ? "" : row("race", bRaceAhead() ? "Your race" : "Add a race", bRaceAhead()
-        ? esc(B_RACE_NAME[bRaceAhead().distance] || "Race") + " on " + esc(runDateLabelIso(bRaceAhead().dateIso)) + " \u2014 change it here"
+        ? esc(bRaceEvent(bRaceAhead()) ? bRaceEvent(bRaceAhead()).name : B_RACE_NAME[bRaceAhead().distance] || "Race") + " on " + esc(runDateLabelIso(bRaceAhead().dateIso)) + " \u2014 change it here"
         : "A smaller race on the way to your main one", "rRace", "var(--brass)")) +
       row("prefs", "Training preferences", "Days, mileage, long-run day, how hard it feels", "gauge", "var(--accent)") +
       row("new", "Start a new plan", "A different goal or a different date", "plus", "var(--build)") +
@@ -20025,46 +20047,159 @@ function bRacePlaced() {
  * 10K on the way to a half would have been warmed up and fuelled as a half marathon.
  */
 function raceKeyOf(sess) {
-  const b = profile.bRace;
-  if (sess && sess.type === "race" && b && b.dateIso && b.distance &&
-      sess.id === RC.sessionIdFor(b.dateIso, (isoAdd(b.dateIso, 0).getUTCDay() + 6) % 7, "race")) return b.distance;
-  return profile.goalDist || null;
+  return isBRaceSession(sess) ? profile.bRace.distance : (profile.goalDist || null);
 }
-/** Open the sheet on the runner's own race, or on the plan's own suggestion: six weeks out (PLAN.md's example). */
+/** Is this session the B-race itself? Found by the engine's one id rule (RC.sessionIdFor), never by its title. */
+function isBRaceSession(sess) {
+  const b = profile.bRace;
+  return !!(sess && sess.type === "race" && b && b.dateIso && b.distance &&
+    sess.id === RC.sessionIdFor(b.dateIso, (isoAdd(b.dateIso, 0).getUTCDay() + 6) % 7, "race"));
+}
+/**
+ * R3 — THE RACE FROM THE LIST a B-race was picked from (profile.bRace.event, the same shape as profile.raceEvent), or null:
+ * only while it is still the B-race's own distance and day. A race added by hand has none.
+ */
+function bRaceEvent(b) {
+  const e = b ? raceEventOf(b.event) : null;
+  return e && e.dist === b.distance && e.date === b.dateIso ? e : null;
+}
+/** What the B-race is called on screen: the race's own name when it came from the list, "10K race" when it did not. */
+function bRaceLabel(b) {
+  const e = bRaceEvent(b);
+  return e ? e.name : (B_RACE_NAME[b && b.distance] || "Race") + " race";
+}
+/**
+ * R3 — THE TITLE A SESSION IS SHOWN UNDER: a B-race picked from the race list goes by its own name on its own day (the
+ * plan week, the calendar, the session's page, Today); every other session by its own title.
+ * ⚠️⚠️ DISPLAY ONLY, NEVER WRITTEN BACK INTO THE PLAN. A session's title is part of what marks it done (doneKey:
+ * week|day|title) and the calendar's drag finds a session by it, so a renamed race would lose its tick and its move. The
+ * engine never sees the name either: applyProfile sends the B-race's distance and day, nothing else.
+ */
+function sessionTitleShown(sess) {
+  if (!sess) return "";
+  const e = isBRaceSession(sess) ? bRaceEvent(profile.bRace) : null;
+  return e ? e.name : sess.title;
+}
+/**
+ * Open the sheet. ⚠️ R3 (PLAN.md Track R, 2026-12-03 — the owner: "Manage plan › Add a race does not offer the race
+ * search"): a new race starts at the race list; the runner's own race opens as it was saved — its card when it came from
+ * the list, its distance and day when it was added by hand.
+ */
 function openRaceSheet() {
-  const w = bRaceWindow();
   const b = bRaceAhead();
-  if (b) RACE_DRAFT = { distance: b.distance, dateIso: b.dateIso };
-  else if (w) {
-    let d = isoAdd(profile.raceDate, -42).toISOString().slice(0, 10);
-    if (d < w.fromIso) d = w.fromIso;
-    if (d > w.toIso) d = w.toIso;
-    RACE_DRAFT = { distance: w.distances[w.distances.length - 1], dateIso: d };
-  } else RACE_DRAFT = null;
+  const e = b ? bRaceEvent(b) : null;
+  RACE_DRAFT = !b ? null : e ? { distance: b.distance, dateIso: b.dateIso, event: e } : { distance: b.distance, dateIso: b.dateIso };
+  RACE_FINDER.q = ""; RACE_FINDER.dist = ""; RACE_FINDER.more = false;
+  renderRaceSheet();
+}
+/** The plan's own suggestion for a race added by hand: six weeks before the main race (PLAN.md's example), the longest distance that fits. */
+function bRaceSuggestion(w) {
+  let d = isoAdd(profile.raceDate, -42).toISOString().slice(0, 10);
+  if (d < w.fromIso) d = w.fromIso;
+  if (d > w.toIso) d = w.toIso;
+  return { distance: w.distances[w.distances.length - 1], dateIso: d };
+}
+/** R3 — "Add it yourself": the distance and the day, as the sheet always asked them. A race already added keeps its own. */
+function bRaceManual() {
+  const w = bRaceWindow();
+  if (!w) return;
+  const b = bRaceAhead();
+  RACE_DRAFT = b ? { distance: b.distance, dateIso: b.dateIso } : bRaceSuggestion(w);
   renderRaceSheet();
 }
 /**
- * B7 — THE SHEET: which race, which day, and what that does — worked out by the real applyProfile (pure; never
- * adopted here) and said in the runner's own weeks before anything is saved (profileImpact, whose lost-moves
- * warning it repeats). The pickers are the window: only distances it allows, a date between its two days.
+ * R3 — A RACE TAPPED IN THE LIST LANDS IN PLACE. This sheet IS the bottom sheet, so R2's confirm (a second sheet) would
+ * replace it; the race's own card and "What this does to your plan" stand in the list's place instead, and nothing is
+ * saved until "Add this race". Only a race that fits is taken: a greyed race is not a button.
  */
-function renderRaceSheet() {
+function bRacePick(id) {
   const w = bRaceWindow();
+  const e = (RC.RACE_DIRECTORY || []).find((r) => r.id === id);
+  if (!w || !e || bRaceMisfit(e, w)) return;
+  RACE_DRAFT = { distance: e.dist, dateIso: e.date,
+    event: { id: e.id, name: e.name, dist: e.dist, date: e.date, city: e.city, region: e.region || "", country: e.country } };
+  RACE_FINDER.q = ""; RACE_FINDER.dist = ""; RACE_FINDER.more = false;
+  renderRaceSheet();
+}
+/**
+ * R3 — WHY A RACE DOES NOT FIT, in the runner's words, or "" when it does. The list asks the same window (bRaceWindow:
+ * shorter than the main race, from its first day to the last before the taper), so a greyed race and a listed one can
+ * never disagree.
+ */
+function bRaceMisfit(e, w) {
+  const goal = B_RACE_IN_A_SENTENCE[profile.goalDist] || "main race";
+  if (w.distances.indexOf(e.dist) < 0) {
+    if (e.dist === profile.goalDist) return "The same distance as your " + goal + ". A race inside your plan has to be shorter.";
+    if ((DIST_M[e.dist] || 0) > (DIST_M[profile.goalDist] || 0)) return "Longer than your " + goal + ". A race inside your plan has to be shorter.";
+    return "Not a distance your plan can fit.";
+  }
+  if (e.date > profile.raceDate) return "After your " + goal + ".";
+  if (e.date === profile.raceDate) return "The same day as your " + goal + ".";
+  if (e.date > w.toIso) return "Too close to your " + goal + ": your taper starts after " + runDateLabelIso(w.toIso) + ".";
+  if (e.date < w.fromIso) return "Too soon for your plan. The first day that fits is " + runDateLabelIso(w.fromIso) + ".";
+  return "";
+}
+/**
+ * R3 — THE LIST IN THE ADD A RACE SHEET (R2's one finder, drawn by raceFinderHtml with bWin; raceResultsHtml hands over
+ * here). Nothing typed: the popular races that fit (R2's flag), or with none the races that fit, soonest first, or with
+ * none at all the way out. Typed: the races that fit, then — greyed, each with its reason — the races that match and do
+ * not fit, so a runner looking for one race is told why it is not on offer rather than left wondering whether the list
+ * has it. ⚠️ A GREYED RACE IS NOT A BUTTON: nothing to tap, nothing to wire.
+ */
+function bRaceResultsHtml(q, dist, w) {
+  const fit = { fromIso: w.fromIso, toIso: w.toIso, dists: w.distances, dist: dist || "" };
+  const out = "Tap ‘Add it yourself’ below.";
+  const qt = String(q || "").trim();
+  if (!qt) {
+    const all = RC.searchRaces(RC.RACE_DIRECTORY, "", Object.assign({ limit: 400 }, fit));
+    const pop = all.filter((e) => e.popular === true);
+    if (pop.length) {
+      const shown = RACE_FINDER.more ? pop : pop.slice(0, RACE_POPULAR_FIRST.sheet);
+      return '<div class="rf-h">Popular races that fit</div>' + raceRowsHtml(shown) +
+        (pop.length > shown.length ? '<button type="button" class="mini-btn rf-more" data-rfmore>Show more popular races</button>' : "");
+    }
+    if (all.length) return '<div class="rf-h">Races that fit your plan</div>' + raceRowsHtml(all.slice(0, 8));
+    return '<p class="rf-note">Our list has no race ' + (dist ? "at this distance " : "") + 'that fits your plan. ' + out + '</p>';
+  }
+  const hits = RC.searchRaces(RC.RACE_DIRECTORY, qt, Object.assign({ limit: 8 }, fit));
+  const got = hits.map((e) => e.id);
+  const off = RC.searchRaces(RC.RACE_DIRECTORY, qt, { fromIso: raceFromIso(), dist: dist || "", limit: 40 })
+    .filter((e) => got.indexOf(e.id) < 0 && bRaceMisfit(e, w)).slice(0, 4);
+  if (!hits.length && !off.length) return '<p class="rf-note">No race in our list matches <b>' + esc(qt) + '</b>. ' + out + '</p>';
+  return (hits.length ? raceRowsHtml(hits) : '<p class="rf-note">No race that fits your plan matches <b>' + esc(qt) + '</b>.</p>') +
+    (off.length ? '<div class="rf-h">Don’t fit your plan</div>' +
+      off.map((e) => '<div class="rf-row rf-no">' + raceRowInner(e, bRaceMisfit(e, w)) + '</div>').join("") : "");
+}
+/**
+ * B7, R3 — THE SHEET, in three states (RACE_DRAFT): null, the race list — R2's one finder, limited to what fits; a race
+ * from the list (its card and "Change race"); or a race added by hand (the distance and the date, the window's own
+ * pickers). Under the last two, what that does to the plan, worked out by the real applyProfile (pure; never adopted
+ * here) and said in the runner's own weeks before anything is saved (profileImpact, whose lost-moves warning it repeats).
+ * ⚠️ THE NAME IS DISPLAY: the preview and the save send the engine the distance and the day, as before.
+ */
+function raceSheetHtml(w) {
   const goalName = B_RACE_IN_A_SENTENCE[profile.goalDist] || "race";
-  ensureSheet(); SHEET_CTX = null;
-  if (!w || !RACE_DRAFT) {
+  const mine = !!bRaceAhead();
+  const head = (title) => '<div class="br-head"><div class="eyebrow">' + (mine ? "Your race" : "Add a race") + '</div>' +
+    '<h3 class="sheet-h">' + title + '</h3></div>';
+  if (!w) {
     // ⚠️ SAID, NOT HIDDEN: the row stays on the menu and the sheet says why there is no room, in plan terms.
-    $("sheetBody").innerHTML = '<div class="eyebrow">Add a race</div>' +
-      '<h3 class="sheet-h">There is no room for another race in this plan</h3>' +
-      '<p class="mp-note">A race inside your plan has to be shorter than your ' + esc(goalName) + ', at least a week into ' +
+    return '<div class="br-sheet">' + head("There is no room for another race in this plan") +
+      '<p class="br-lead">A race inside your plan has to be shorter than your ' + esc(goalName) + ', at least a week into ' +
       'the plan and before your taper starts, because the taper belongs to your ' + esc(goalName) + '. ' +
       'This plan has no days left that fit.</p>' +
-      '<div class="act-pair"><button class="ap-no" id="raceCancel">Close</button></div>';
-    $("raceCancel").onclick = () => { RACE_DRAFT = null; closeSheet(); };
-    $("sheetOv").classList.add("on");
-    return;
+      '<div class="act-pair"><button class="ap-no" id="raceCancel">Close</button></div></div>';
   }
+  const span = esc(runDateLabelIso(w.fromIso)) + ' and ' + esc(runDateLabelIso(w.toIso));
   const d = RACE_DRAFT;
+  if (!d) {
+    return '<div class="br-sheet">' + head("Find your race") +
+      '<p class="br-lead">A race that fits your plan is shorter than your ' + esc(goalName) + ' and falls between ' + span +
+      '. After that your taper starts.</p>' +
+      raceFinderHtml({ bWin: w }, w.distances) +
+      '<div class="act-pair"><button class="ap-no" id="raceCancel">Cancel</button></div></div>';
+  }
+  const ev = d.event ? raceEventOf(d.event) : null;
   const name = B_RACE_IN_A_SENTENCE[d.distance] || d.distance;
   const pf = Object.assign({}, profile, { bRace: { distance: d.distance, dateIso: d.dateIso } });
   const imp = profileImpact(pf);
@@ -20075,37 +20210,56 @@ function renderRaceSheet() {
     const bi = at("before"), ri = at("race");
     const km = (plan, i) => plan && plan.weeks[i] ? reentryKm(plan.weeks[i].distanceKm || 0) : "";
     if (ri >= 0) {
-      if (bi >= 0) lines.push("Week " + ws[bi].index + ": easier, so you arrive fresh \u2014 " + km(PLAN, bi) + " \u2192 " + km(imp.out.plan, bi) + " km");
-      lines.push("Week " + ws[ri].index + ": your " + name + " on " + runDateLabelIso(d.dateIso) + ", with one sharp session before it");
+      if (bi >= 0) lines.push("Week " + ws[bi].index + ": easier, so you arrive fresh — " + km(PLAN, bi) + " → " + km(imp.out.plan, bi) + " km");
+      lines.push("Week " + ws[ri].index + ": " + (ev ? ev.name : "your " + name) + " on " + runDateLabelIso(d.dateIso) + ", with one sharp session before it");
       lines.push("The two days after it: a rest day, then an easy 25-minute jog");
       lines.push("Your " + goalName + " on " + runDateLabelIso(profile.raceDate) + ", and its taper, stay exactly as they are");
     }
   }
+  const verdict = '<div class="po-verdict"><b>What this does to your plan</b>' +
+      (lines.length ? lines.map((l) => '<span>' + esc(l) + '.</span>').join("")
+        : '<span>That day does not fit your plan. Pick one between ' + span + '.</span>') +
+    '</div>' +
+    (imp && imp.lost ? '<div class="pi-warn"><b>' + imp.lost + (imp.lost === 1 ? " session you moved" : " sessions you moved") +
+      '</b> to a different day will go back to where the plan put them.</div>' : "");
+  const yes = mine ? "Save" : "Add this race";
+  const acts = '<div class="act-pair"><button class="ap-no" id="raceCancel">Cancel</button>' +
+    '<button class="ap-yes" id="raceSave">' + yes + '</button></div>';
+  if (ev) {
+    // A race from the list: its own day, so no date box (the day is the race's; another race is "Change race").
+    const away = raceAwayLabel(ev.date);
+    return '<div class="br-sheet">' + head("Your race") +
+      '<div class="br-chosen"><div class="rf-row rf-chosen">' + raceRowInner(ev) + '</div>' +
+      '<div class="rf-after"><p class="rf-note">' + (away ? esc(away) + ' to go.' : "") + '</p>' +
+      '<button type="button" class="mini-btn" id="raceFind">Change race</button></div></div>' +
+      verdict + acts + '<p class="br-note">Nothing is saved until you tap ' + yes + '.</p></div>';
+  }
   const dist = (k) => '<button class="po-day' + (d.distance === k ? " on" : "") + '" data-racedist="' + k +
     '" aria-pressed="' + (d.distance === k) + '">' + esc(B_RACE_NAME[k]) + '</button>';
-  $("sheetBody").innerHTML =
-    '<div class="eyebrow">' + (bRaceAhead() ? "Your race" : "Add a race") + '</div>' +
-    '<h3 class="sheet-h">Which race, and when?</h3>' +
+  return '<div class="br-sheet">' + head("Which race, and when?") +
     '<div class="po-days">' + w.distances.map(dist).join("") + '</div>' +
     '<div class="adj-dates"><label class="adj-d"><span>Race day</span>' +
       '<input class="sel" id="raceDate" type="date" value="' + esc(d.dateIso) + '" min="' + esc(w.fromIso) + '" max="' + esc(w.toIso) + '"></label></div>' +
-    '<div class="po-verdict"><b>What this does to your plan</b>' +
-      (lines.length ? lines.map((l) => '<span>' + esc(l) + '.</span>').join("")
-        : '<span>That day does not fit your plan. Pick one between ' + esc(runDateLabelIso(w.fromIso)) + ' and ' + esc(runDateLabelIso(w.toIso)) + '.</span>') +
-    '</div>' +
-    (imp && imp.lost ? '<div class="pi-warn"><b>' + imp.lost + (imp.lost === 1 ? " session you moved" : " sessions you moved") +
-      '</b> to a different day will go back to where the plan put them.</div>' : "") +
-    '<div class="act-pair"><button class="ap-no" id="raceCancel">Cancel</button>' +
-    '<button class="ap-yes" id="raceSave">' + (bRaceAhead() ? "Save" : "Add this race") + '</button></div>' +
-    '<p class="mp-note">A race inside your plan is shorter than your ' + esc(goalName) + ' and falls between ' +
-    esc(runDateLabelIso(w.fromIso)) + ' and ' + esc(runDateLabelIso(w.toIso)) + ': after that your taper starts, and it is ' +
-    'your ' + esc(goalName) + '\u2019s. Nothing is saved until you tap that.</p>';
-  $("raceCancel").onclick = () => { RACE_DRAFT = null; closeSheet(); };
-  $("raceSave").onclick = saveRaceDraft;
-  $("raceDate").onchange = () => {
+    verdict + acts +
+    '<p class="br-note">A race inside your plan is shorter than your ' + esc(goalName) + ' and falls between ' + span +
+    ': after that your taper starts, and it is your ' + esc(goalName) + '’s. Nothing is saved until you tap ' + yes + '.</p>' +
+    // R3: the way back to the list, laid out as the list's own way out ("Add it yourself") is.
+    '<div class="rf-manual"><div class="rf-manual-t">Is your race in our list?</div>' +
+      '<button type="button" class="ctrl rf-manual-btn" id="raceFind">Find it in the list</button></div></div>';
+}
+/** The sheet's own buttons. The list's (a race, a chip, Show more, Add it yourself) are wireRaceFinder's, delegated. */
+function wireRaceSheet(w) {
+  const cancel = $("raceCancel");
+  if (cancel) cancel.onclick = () => { RACE_DRAFT = null; closeSheet(); };
+  const save = $("raceSave");
+  if (save) save.onclick = saveRaceDraft;
+  const find = $("raceFind");
+  if (find) find.onclick = () => { RACE_DRAFT = null; RACE_FINDER.q = ""; RACE_FINDER.dist = ""; RACE_FINDER.more = false; renderRaceSheet(); };
+  const date = $("raceDate");
+  if (date && w) date.onchange = () => {
     // ⚠️ HELD INSIDE THE WINDOW RATHER THAN REFUSED: a typed date past either end moves to that end, and the
     // sheet then says what the plan will do with it.
-    let v = $("raceDate").value || RACE_DRAFT.dateIso;
+    let v = date.value || RACE_DRAFT.dateIso;
     if (v < w.fromIso) v = w.fromIso;
     if (v > w.toIso) v = w.toIso;
     RACE_DRAFT.dateIso = v;
@@ -20114,6 +20268,12 @@ function renderRaceSheet() {
   document.querySelectorAll("[data-racedist]").forEach((b) => {
     b.onclick = () => { RACE_DRAFT.distance = b.dataset.racedist; renderRaceSheet(); };
   });
+}
+function renderRaceSheet() {
+  const w = bRaceWindow();
+  ensureSheet(); SHEET_CTX = null;
+  $("sheetBody").innerHTML = raceSheetHtml(w);
+  wireRaceSheet(w);
   $("sheetOv").classList.add("on");
 }
 /**
@@ -20129,7 +20289,10 @@ function saveRaceDraft() {
   }
   const before = { bRace: profile.bRace || null, overrides: JSON.stringify(state.dayOverride || {}) };
   const ticks = todayTicks();
-  profile.bRace = { distance: d.distance, dateIso: d.dateIso };
+  // R3: a race from the list keeps its name beside the distance and the day (display only; the engine is sent neither).
+  const ev = d.event ? raceEventOf(d.event) : null;
+  profile.bRace = ev && ev.dist === d.distance && ev.date === d.dateIso
+    ? { distance: d.distance, dateIso: d.dateIso, event: ev } : { distance: d.distance, dateIso: d.dateIso };
   try { recompute(); } catch (e) {
     profile.bRace = before.bRace;
     toast("That did not work \u2014 your plan is unchanged."); return;
@@ -20138,7 +20301,8 @@ function saveRaceDraft() {
   seedDone(); restoreTicks(ticks); saveProfileStore();
   RACE_DRAFT = null;
   closeSheet();
-  toastUndo("Your " + (B_RACE_IN_A_SENTENCE[d.distance] || d.distance) + " on " + runDateLabelIso(d.dateIso) + " is in your plan.", () => {
+  // R3: a race from the list is named, and its name says the day (a long name and a date wrapped the toast to four lines).
+  toastUndo((ev ? ev.name : "Your " + (B_RACE_IN_A_SENTENCE[d.distance] || d.distance) + " on " + runDateLabelIso(d.dateIso)) + " is in your plan.", () => {
     const t2 = todayTicks();
     profile.bRace = before.bRace;
     try { state.dayOverride = JSON.parse(before.overrides); } catch (e) {}
@@ -20161,7 +20325,7 @@ function cancelBRace() {
   }
   computeToday(); state.planWeek = planDefaultWeek(); state.selWeek = CURRENT_WEEK; state.selDay = TODAY_DOW;
   seedDone(); restoreTicks(ticks); saveProfileStore();
-  toastUndo("Your " + (B_RACE_IN_A_SENTENCE[b.distance] || b.distance) + " is out of your plan.", () => {
+  toastUndo((bRaceEvent(b) ? bRaceEvent(b).name : "Your " + (B_RACE_IN_A_SENTENCE[b.distance] || b.distance)) + " is out of your plan.", () => {
     const t2 = todayTicks();
     profile.bRace = before.bRace;
     try { state.dayOverride = JSON.parse(before.overrides); } catch (e) {}
@@ -20601,7 +20765,7 @@ function weekDetail() {
       // B3 \u2014 a session's time leads its line, because it is the first thing a runner plans the day around.
       const meta = [sessionTimeAt(riso, s.id), s.durMin ? s.durMin + " min" : "", s.distKm ? s.distKm + " km" : "", s.pace || ""]
         .filter(Boolean).join(" \u00b7 ");
-      return uiSessionRow({ day: dn.slice(0, 3).toUpperCase(), title: s.title, meta: meta,
+      return uiSessionRow({ day: dn.slice(0, 3).toUpperCase(), title: sessionTitleShown(s), meta: meta,
         colour: "var(--eff-" + s.effort + ")", status: status,
         open: { week: w.index, id: s.id }, pday: di });
     }).join("");
@@ -31977,11 +32141,13 @@ function racePlaceLabel(e) {
   const where = e.country === "GB" ? (e.region || "United Kingdom") : RC.raceCountryName(e.country);
   return (RC.raceFlag(e.country) ? RC.raceFlag(e.country) + " " : "") + e.city + (where && where !== e.city ? ", " + where : "");
 }
-function raceRowInner(e) {
+function raceRowInner(e, why) {
   return '<span class="rf-badge" aria-hidden="true">' + (RACE_BADGE[e.dist] || "") + '</span>' +
     '<span class="rf-txt"><span class="rf-name">' + esc(e.name) + '</span>' +
     '<span class="rf-meta">' + esc(raceDateLabel(e.date)) + ' · ' + esc(RC.RACE_DIST_LABEL[e.dist] || "") + '</span>' +
-    '<span class="rf-place">' + esc(racePlaceLabel(e)) + '</span></span>';
+    '<span class="rf-place">' + esc(racePlaceLabel(e)) + '</span>' +
+    // R3: a race that does not fit the plan says why, in the row (Add a race's greyed rows).
+    (why ? '<span class="rf-why">' + esc(why) + '</span>' : "") + '</span>';
 }
 /**
  * The first day a race can be planned for: tomorrow. A race today cannot be trained for, and the goal's own checks
@@ -31992,8 +32158,9 @@ function raceFromIso() {
   return new Date(new Date(todayIso() + "T00:00:00Z").getTime() + 864e5).toISOString().slice(0, 10);
 }
 // R2: how many popular races the list opens with — six on the race page, three in the goal card, where the distance and
-// date sit BELOW the list and must stay within reach; "Show more popular races" brings the rest.
-const RACE_POPULAR_FIRST = { page: 6, card: 3 };
+// date sit BELOW the list and must stay within reach; "Show more popular races" brings the rest. R3: four in Manage plan's
+// Add a race sheet, so "Add it yourself" under the list is on the first screen of the sheet.
+const RACE_POPULAR_FIRST = { page: 6, card: 3, sheet: 4 };
 function raceRowsHtml(list) {
   return list.map((e) => '<button type="button" class="rf-row" data-rfpick="' + esc(e.id) + '">' + raceRowInner(e) +
     '<span class="rf-chev" aria-hidden="true">' + ICON.chevDown + '</span></button>').join("");
@@ -32009,6 +32176,8 @@ function raceRowsHtml(list) {
  * is the distance and date below (RACE_FINDER.page, set by raceFinderHtml each time the finder is drawn).
  */
 function raceResultsHtml(q, dist, dists) {
+  // R3: in Manage plan's Add a race sheet the list is limited to what fits the plan, and says why the rest do not.
+  if (RACE_FINDER.b) return bRaceResultsHtml(q, dist, RACE_FINDER.b);
   const opts = { fromIso: raceFromIso(), dists: dists, dist: dist || "" };
   const out = RACE_FINDER.page ? "Tap ‘Add it yourself’ below." : "Choose your distance and date below instead.";
   if (!String(q || "").trim()) {
@@ -32027,14 +32196,19 @@ function raceResultsHtml(q, dist, dists) {
   return raceRowsHtml(hits);
 }
 function raceFinderHtml(cur, dists) {
-  const ev = raceEventOf(cur.raceEvent);
+  // R3: cur.bWin — the finder in Manage plan's Add a race sheet, for a smaller race inside the plan (bRaceWindow). It
+  // never shows a chosen race (the sheet draws its own card), never carries the MAIN race's hidden field (a B-race is
+  // not the goal: racePick and s_raceevent are not for it), and its list is the window's (bRaceResultsHtml).
+  const bw = cur.bWin || null;
+  const ev = bw ? null : raceEventOf(cur.raceEvent);
   // R2: cur.page — the finder as the wizard's own race page (no label: the page's title says it; the way out is a
   // button, because the distance and date are on the NEXT page, not below). Remembered for the list's repaints.
   RACE_FINDER.page = !!cur.page;
+  RACE_FINDER.b = bw;
   // ⚠️ R1 (2026-12-03): THE HIDDEN FIELD SITS INSIDE THE QUESTION, so the profile page's "Goal" row owns it
   // (SETUP_TOPICS.goal, applySetupFocus). Outside it, the whole finder was hidden on that row: with a race chosen the
   // sheet showed a target time and nothing else, no race, no distance and no date.
-  const hidden = '<input type="hidden" id="s_raceevent" value="' + esc(ev ? JSON.stringify(ev) : "") + '">';
+  const hidden = bw ? "" : '<input type="hidden" id="s_raceevent" value="' + esc(ev ? JSON.stringify(ev) : "") + '">';
   if (ev) {
     // R1: a race kept on a plan that no longer builds to its day (cur.raceOff, goalCardWithFinder) says so, in dates.
     // ⚠️ AND IT ENDS IN A CHOICE, never a change: put the plan back on race day (only while that day is still to come), or
@@ -32059,12 +32233,13 @@ function raceFinderHtml(cur, dists) {
   }
   const fd = dists.indexOf(RACE_FINDER.dist) >= 0 ? RACE_FINDER.dist : "";
   const chips = [["", "All"]].concat(dists.map((d) => [d, RACE_CHIP[d] || d]));
-  const foot = cur.page
+  const page = cur.page || !!bw;
+  const foot = page
     ? '<div class="rf-manual"><div class="rf-manual-t">Don’t see your race?</div>' +
       '<button type="button" class="ctrl rf-manual-btn" data-rfmanual>Add it yourself</button>' +
-      '<p class="rf-note">You’ll choose its distance and date on the next page.</p></div>'
+      '<p class="rf-note">' + (bw ? "You’ll choose its distance and day yourself." : "You’ll choose its distance and date on the next page.") + '</p></div>'
     : '<p class="rf-note">Don’t see your race? Choose the distance and date below.</p>';
-  return '<div class="q rf-q' + (cur.page ? " rf-page" : "") + '">' + (cur.page ? "" : '<label for="rfQ">Find your race</label>') + '<div class="rf">' +
+  return '<div class="q rf-q' + (page ? " rf-page" : "") + '"' + (bw ? " data-rfb" : "") + '>' + (page ? "" : '<label for="rfQ">Find your race</label>') + '<div class="rf">' +
     '<div class="sup-search"><span class="sup-si" aria-hidden="true">' + (ICON.search || "") + '</span>' +
       '<input id="rfQ" type="search" value="' + esc(RACE_FINDER.q) + '" placeholder="Race name, town or country" ' +
       'autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" aria-label="Search for your race"></div>' +
@@ -32077,8 +32252,9 @@ function raceFinderHtml(cur, dists) {
 /**
  * What is typed and the chip, kept across the goal card's redraws (module level: a question in flight, never stored).
  * R2: more — the whole popular list is asked for; page — the finder is the wizard's race page (raceFinderHtml sets it).
+ * R3: b — the window when the finder is Manage plan's Add a race sheet, else null (raceFinderHtml sets it on every draw).
  */
-const RACE_FINDER = { q: "", dist: "", more: false, page: false };
+const RACE_FINDER = { q: "", dist: "", more: false, page: false, b: null };
 /** The distances this runner's goal card offers — the finder never shows a race the card would refuse. */
 function raceFinderDists() {
   const st = (state.screen === "wizard" ? draft.status : (draft.status || profile.status)) || "regular";
@@ -32235,6 +32411,8 @@ function wireRaceFinder() {
     if (!tg) return;
     const pick = tg.closest("[data-rfpick]");
     // R2: in plan setup a tapped race is CONFIRMED first (its sheet); in the goal editor it lands at once, as before.
+    // R3: in Manage plan's Add a race sheet (the finder drawn with data-rfb) it is the smaller race, and lands in that sheet.
+    if (pick && tg.closest("[data-rfb]")) { bRacePick(pick.getAttribute("data-rfpick")); return; }
     if (pick) {
       const inSetup = state.screen === "wizard";
       if (inSetup) openRaceConfirm(pick.getAttribute("data-rfpick")); else racePick(pick.getAttribute("data-rfpick"));
@@ -32243,7 +32421,7 @@ function wireRaceFinder() {
     const yes = tg.closest("[data-rfconfirm]");
     if (yes) { raceConfirm(yes.getAttribute("data-rfconfirm")); return; }
     if (tg.closest("[data-rfcancel]")) { closeSheet(); return; }
-    if (tg.closest("[data-rfmanual]")) { raceManualGo(); return; }
+    if (tg.closest("[data-rfmanual]")) { if (tg.closest("[data-rfb]")) bRaceManual(); else raceManualGo(); return; }
     if (tg.closest("[data-rfmore]")) {
       RACE_FINDER.more = true;
       const all = $("rfList");

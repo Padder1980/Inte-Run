@@ -314,3 +314,4 @@ runner refuses an anchor that is not unique and a re-break that does not build).
 `npm run verify`: "verify OK · build 0 · voices clean · 3 blocks · tsc 1 pinned · tests 2433/0 ×3 tz · audits ok · 8m14s".
 Seen at 375×812 in light and dark with the new tool: the aim page, the popular list, typed "hart", no match, the confirm
 sheet, a 13-year-old's list, the goal page with the race on it, and the goal editor.
+**Pushed 2026-12-03 (`9b9586d`, Pages deployed) and confirmed by the owner on his phone the same day: "It looks good".**

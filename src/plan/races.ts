@@ -28,6 +28,12 @@ export interface RaceEntry {
   region: string;
   /** ISO 3166-1 alpha-2. */
   country: string;
+  /**
+   * HAND-PICKED (tools/race-directory.json): one of the UK's biggest races, or one of the North East's main ones. The
+   * race page lists these before anything is typed. ⚠️ A FLAG ONLY — there is no popularity figure behind it and none
+   * is ever shown (PLAN.md Track R, decision 2). Absent means not flagged.
+   */
+  popular?: boolean;
 }
 
 /** What each distance is called on a race card. */
@@ -95,8 +101,9 @@ export interface RaceSearchOptions {
 /**
  * The races matching what was typed, soonest first. Every typed word must START a word of the race's name, place,
  * region, country or distance ("hart" finds Hartlepool; "half lon" finds the London halves). A race whose name starts
- * with the query is listed before one that only matches it elsewhere. An empty query lists everything ahead, soonest
- * first, within the filters.
+ * with the query is listed before one that only matches it elsewhere. An empty query lists everything ahead within the
+ * filters — THE POPULAR RACES FIRST (the hand-picked flag), each group soonest first — so a race page has something
+ * useful on it before a letter is typed. A typed search is never reordered by the flag: the runner asked for a name.
  */
 export function searchRaces(dir: readonly RaceEntry[], query: string, opts: RaceSearchOptions): RaceEntry[] {
   const q = words(query);
@@ -113,7 +120,7 @@ export function searchRaces(dir: readonly RaceEntry[], query: string, opts: Race
       if (!q.every((t) => hay.some((w) => w.startsWith(t)))) continue;
     }
     const name = raceNorm(r.name);
-    hits.push({ r, rank: !q.length ? 1 : name.startsWith(qs) ? 0 : 1 });
+    hits.push({ r, rank: !q.length ? (r.popular === true ? 0 : 1) : name.startsWith(qs) ? 0 : 1 });
   }
   hits.sort((a, b) => a.rank - b.rank || (a.r.date < b.r.date ? -1 : a.r.date > b.r.date ? 1 : 0) ||
     a.r.name.localeCompare(b.r.name));

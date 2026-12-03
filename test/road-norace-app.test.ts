@@ -263,10 +263,16 @@ test("BLOCKER: plan setup — no race asks no date and no time, saves no target 
   assert.equal(pf.bRace, null);
   assert.equal(pf.road, null, "the wizard inherited the old road");
   assert.equal(w.api.wizStepError("goal"), null, "the goal step asked a plan with no race for a date or a time");
-  // The card asks first, and with no race has one question.
-  const card = w.api.goalCardInner("building", { dist: "10k", noRace: true, askKind: true });
-  assert.match(card, /Are you training for a race\?/);
-  assert.match(card, /data-v="norace" class="on"/);
+  // With no race the card has one question.
+  // ⚠️ RESTATED FOR R2 (2026-12-03): "Are you training for a race?" left this card. It is the wizard's own page now
+  // ("What is this plan for?", its aim step — drawn and driven in test/race-page.test.ts), so the card is held to the
+  // other half of the rule: it NEVER asks, whatever it is handed, and in plan setup it does not send the runner to plan
+  // setup for a race.
+  const card = w.api.goalCardInner("building", { dist: "10k", noRace: true, setup: true, askKind: true });
+  assert.ok(!/goalkind|Are you training for a race/.test(card), "the goal card still asks whether the plan is for a race");
+  assert.ok(!/start a new plan in plan setup/.test(card), "in plan setup the card sends the runner to plan setup");
+  assert.match(w.api.goalCardInner("building", { dist: "10k", noRace: true }), /To train for a race instead, start a new plan in plan setup\./,
+    "the profile form's card no longer says how to train for a race instead");
   assert.match(card, /The distance you want to be fit for/);
   assert.ok(!/id="s_date"|id="s_target"/.test(card), "a plan with no race was asked for a date or a time");
   // A race card drawn the way it always was: no question, the date and the time.

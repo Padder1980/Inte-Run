@@ -9,6 +9,11 @@
 //
 // ⚠️ A ROW WITHOUT A SOURCE PAGE, A DATE THAT IS NOT A REAL DAY, OR A DATE ALREADY PAST IS REFUSED HERE, not dropped
 // quietly: a wrong date is a wrong plan, so the build stops and says which row.
+//
+// POPULAR RACES (PLAN.md Track R, R2 — 2026-12-03). A row may carry `"popular": true`: a HAND-PICKED flag for the UK's
+// biggest races and the North East's main ones, which the race page lists before anything is typed. To change the
+// list, add or remove that one line on a race in tools/race-directory.json and run this script. ⚠️ A FLAG ONLY: there
+// is no popularity figure anywhere, and none may be added without a source for it. Anything but `true` is refused.
 import { readFileSync, writeFileSync } from "node:fs";
 
 const root = new URL("..", import.meta.url);
@@ -31,10 +36,13 @@ for (const r of rows) {
   if (!/^[A-Z]{2}$/.test(r.country || "")) problems.push(where + ": country " + r.country);
   if (!r.city) problems.push(where + ": no town or city");
   if (!/^https?:\/\//.test(r.src || "")) problems.push(where + ": no source page for its date");
+  if ("popular" in r && r.popular !== true) problems.push(where + ": popular must be true, or left off");
   const id = raceId(r.name.trim(), r.dist, r.date);
   if (seen.has(id)) continue; // the same race listed twice (two sources): keep the first
-  seen.set(id, { id, name: r.name.trim(), dist: r.dist, date: r.date, city: String(r.city).trim(),
-    region: String(r.region || "").trim(), country: r.country });
+  const row = { id, name: r.name.trim(), dist: r.dist, date: r.date, city: String(r.city).trim(),
+    region: String(r.region || "").trim(), country: r.country };
+  if (r.popular === true) row.popular = true; // only where it is set: 200 rows of "popular":false are dead weight on a phone
+  seen.set(id, row);
 }
 if (problems.length) {
   console.error("race-directory.json has " + problems.length + " problem(s):\n  " + problems.join("\n  "));
@@ -54,7 +62,7 @@ if (process.argv.includes("--check")) {
   console.log("race directory up to date: " + list.length + " races");
 } else {
   writeFileSync(OUT, body);
-  const by = {};
-  for (const r of list) by[r.dist] = (by[r.dist] || 0) + 1;
-  console.log("wrote " + list.length + " races to src/plan/race-directory.ts " + JSON.stringify(by));
+  const by = {}, pop = {};
+  for (const r of list) { by[r.dist] = (by[r.dist] || 0) + 1; if (r.popular) pop[r.dist] = (pop[r.dist] || 0) + 1; }
+  console.log("wrote " + list.length + " races to src/plan/race-directory.ts " + JSON.stringify(by) + ", popular " + JSON.stringify(pop));
 }

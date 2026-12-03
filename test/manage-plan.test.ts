@@ -930,19 +930,23 @@ test("BLOCKER: Start a new plan opens the wizard, and only a runner who has a na
   // ⚠️ LIFT THE REAL FUNCTION WITH THE TWO GLOBALS IT READS, rather than re-implementing it. It reads
   // `profile.personalized` and `draft.status` and calls isBeginnerStatus, so those are what the harness
   // supplies -- a hand-written copy would agree with itself and prove nothing about the shipped one.
-  const mkIds = (personalized: boolean, status: string): string[] => {
+  // ⚠️ RESTATED FOR R2 (2026-12-03): the step list also asks the goal card's two questions — is "What is this plan for?"
+  // asked (an adult), and is the plan for a race — so the harness answers them, for the three plans there are.
+  const KINDS = [{ asked: true, noRace: false }, { asked: true, noRace: true }, { asked: false, noRace: false }];
+  const mkIds = (personalized: boolean, status: string, k = KINDS[0]!): string[] => {
     const src = "let profile = { personalized: P }; let draft = { status: S };"
       + "function isBeginnerStatus(x) { return x === 'new' || x === 'building'; }"
+      + "function goalKindAsked() { return K.asked; } function goalNoRaceNow() { return K.noRace; }"
       + fn("wizStepIds") + "; return wizStepIds();";
-    return new Function("P", "S", src)(personalized, status) as string[];
+    return new Function("P", "S", "K", src)(personalized, status, k) as string[];
   };
   // ⚠️ RESTATED, NOT RELAXED (the plan setup redesign, 2026-11-29, owner-approved). "you" now holds the AGE as well as the
   // name and photo, and the age must be asked on every plan (a year on, the youth limits may no longer — or may now —
   // apply), so the step stays in both lists and only the NAME AND PHOTO go. The two claims are kept, stated on what the
   // runner actually sees: a second plan changes nothing about the steps (no step dropped, none invented), and the you
   // step asks for a name only on a genuine first run.
-  for (const st of ["", "new", "building", "regular", "competitive"]) {
-    assert.deepEqual(mkIds(true, st), mkIds(false, st), "a second plan's steps differ from a first run's (" + (st || "no level") + ")");
+  for (const st of ["", "new", "building", "regular", "competitive"]) for (const k of KINDS) {
+    assert.deepEqual(mkIds(true, st, k), mkIds(false, st, k), "a second plan's steps differ from a first run's (" + (st || "no level") + ")");
   }
   assert.ok(mkIds(true, "regular").includes("you") && mkIds(false, "regular").includes("you"), "the age is no longer asked on every plan");
   const youStep = (personalized: boolean): string => new Function("P",

@@ -173,3 +173,144 @@ picture). In the wizard's goal step AND the plan form's goal card ("Manage plan"
 - Tests: `test/race-search.test.ts` (the search, names, every directory row well-formed, the shipped list = the sourced list),
   `test/race-finder-app.test.ts` (results from the real directory with real pick ids, distance limits, the chosen card, the
   wiring, save-only-while-matching, the name). Five draftFromForm lifts now carry `raceEventFor`/`raceEventOf`.
+
+## ✅ R2 — FIND YOUR RACE, ITS OWN PAGE (Track R, built 2026-12-03)
+
+**The owner's ask** (PLAN.md Track R, from his recording of Runna's journey): the wizard's race question "should be its own
+page: popular races first, then a search bar", with a confirm before the race is used and "Don't see your race? Add it
+yourself". R1's rulings stand under it: race day never moves while a race from the list is chosen; a typed date is the
+runner's to move ("No, list races only").
+
+**The steps now** (`wizStepIds`): … dream → **aim** → **race** → goal → plan …, all in chapter 4 (`WIZ_STEP_CHAPTER`).
+- **aim — "What is this plan for?"** The old "Are you training for a race?" (`draft.goalkind`), as two `wzOpts` cards. Only
+  for an adult (`goalKindAsked()`, unchanged). ⚠️ Nothing is lit until the runner taps, or their big goal suggested it on
+  the page before (`wizApplyDreamSuggestion`); with neither, `wizStepError("aim")` waits ("Not sure yet" is the one path).
+- **race — "Find your race".** Only when the plan is for a race (`!goalNoRaceNow()`). So: an adult's race = dream, aim,
+  race, goal; an adult with no race = dream, aim, goal; **a 12–17 runner = dream, race, goal** (never asked, never a plan
+  with no race). Both steps come AFTER aim in the list, so an answer changed on aim never moves the page you are on.
+- **goal** — the target; the distance and date only when no race was picked. ⚠️ `goalCardInner` NO LONGER ASKS THE KIND
+  (`cur.askKind` is gone; `cur.setup` only stops the no-race card saying "start a new plan in plan setup" inside plan setup).
+- ⚠️ **Five guards lift `wizStepIds` alone** (plan-wizard-redesign, youth-limits, manage-plan, wizard-safety,
+  wizard-strength-and-rhythm). It now calls `goalKindAsked()` and `goalNoRaceNow()`, so each harness answers them for the
+  three plans there are (`KINDS`: adult race, adult no race, 12–17) and sweeps all three — which is what puts `aim` and
+  `race` under the chapter, "Why we ask" and one-spacing-rhythm guards. `test/race-page.test.ts` runs the step list with
+  the REAL two functions and real ages.
+
+**The popular flag.** `"popular": true` on a row of `tools/race-directory.json` → `node tools/build-race-directory.mjs` (it
+refuses anything but `true`, and writes the key only where it is set) → `RaceEntry.popular` → `searchRaces(dir, "", …)` lists
+the flagged races first, each group soonest first. ⚠️ A typed search is NEVER reordered by the flag (the runner asked for a
+name). ⚠️ A FLAG ONLY: no popularity figure exists, and the guard fails by name on any new key in a row (decision 2 of the
+track). **58 flagged on 2026-12-03, hand-picked by Claude, the owner's to edit** — the UK's biggest and the North East's
+main ones: 25 halves (Great North Run, Hartlepool, Sunderland City, Middlesbrough, Darlington, Newcastle, Newcastle-Gateshead,
+London Landmarks, The Big Half, Royal Parks, Hackney, Cardiff, Great Scottish Run, Manchester, Great Manchester Run, Great
+Birmingham Run, Great Bristol Run, Bath, Reading, Brighton, Edinburgh, Leeds, Sheffield, Cambridge, Oxford), 16 10Ks (Great
+North 10K, Sunderland City, Middlesbrough, Durham City, Newcastle-Gateshead, Great Manchester Run, Vitality London 10,000,
+London 10K, London Winter Run, Leeds Abbey Dash, Leeds, York, Great Scottish Run, Great Bristol Run, Great Birmingham Run,
+Cardiff), 11 marathons (London ×2 days, Manchester, Brighton, Edinburgh, Yorkshire, Rob Burrow Leeds, Belfast City, Loch
+Ness, Chester, Newcastle-Gateshead) and 6 5Ks (Great North 5K, Sunderland City, Durham City, Ali Brownlee, Great South,
+Edinburgh Marathon Festival). To change it: add or remove the one line `"popular": true,` on a race, run the builder.
+
+**The list on screen** (`raceResultsHtml`, `raceRowsHtml`):
+- Nothing typed → `Popular races` + rows (`RACE_POPULAR_FIRST = { page: 6, card: 3 }`) + "Show more popular races"
+  (`data-rfmore`, `RACE_FINDER.more`, repaints `#rfList` only) when there are more.
+- ⚠️ NEVER A BLANK BOX: no popular race ahead at these distances → the soonest races under `Coming up`; none at all → one
+  sentence naming the way out. A 12–14 year old is offered 5K only (6 popular 5Ks; the last is 16 Oct 2027, the last 5K of
+  any kind 14 Nov 2027 — the directory needs its 2027–28 refresh before then, as its own chapter above already says).
+- The way out is named where it IS: "Tap ‘Add it yourself’ below." on the race page, "Choose your distance and date below
+  instead." in the goal card. `RACE_FINDER.page` remembers which, set by `raceFinderHtml` every time the finder is drawn.
+- **From tomorrow** (`raceFromIso`): a race being run today used to be offered, and the goal's own checks refuse today's
+  date — with the date box hidden behind the chosen race, a dead end.
+- The distance chips are drawn only when there is more than one distance (a 13-year-old saw "All · 5K").
+
+**The race page** = `raceFinderHtml({ raceEvent: wizRaceChosen(), page: true }, raceFinderDists())` inside `wzSec`: no label
+(the hero is the title), the search (`.sup-search`), the chips, the list, then `.rf-manual` — "Don't see your race?" + **Add
+it yourself** (`data-rfmanual` → `raceManualGo`: clears any race picked earlier, sets `draft.raceManual = "1"`, moves on).
+A race already chosen (the runner came Back) stands in the list's place with "Change race", as on the goal card.
+`wizStepError("race")`: a chosen race, or Add it yourself — because the next page is different for each.
+
+**The confirm sheet** (`openRaceConfirm` → `raceConfirmHtml`; `data-rfconfirm` → `raceConfirm`; `data-rfcancel`): the race's
+name, date, place, distance, time to go (`raceAwayLabel`: days under a fortnight, then "24 weeks and 3 days"), "Your plan
+will be called … Plan", **Train for this race** (the one primary button), "Not this one". Opening it writes nothing;
+`raceConfirm` = `closeSheet()` → `racePick(id)` (still the ONE function that writes a race into the draft) → `wizAdvance()`.
+- ⚠️ **ONLY IN THE WIZARD** (the delegated listener in `wireRaceFinder` decides by `state.screen`). In the goal editor a
+  pick still lands at once: the editor IS a sheet, a second sheet would replace it and `dropSheetForm` would drop its form;
+  the card that replaces the search is the read-back there, and the save has its preview (R1).
+- ⚠️ Nothing about the PLAN is promised on the sheet (no weeks of training, no verdict): the goal page says what the
+  engine makes of the date and the target. Guarded.
+- `wizRaceChosen()` is the one answer to "is a race chosen in setup": the draft's race, while the goal is still its
+  distance and date AND it is a distance this runner may choose (a level or age changed on an earlier page takes it away,
+  and the race page then asks again). The race page, its check, the goal's date help and the suggestion all ask it.
+
+**The goal page in setup** (`cur.setup`, `cur.racePage` on the wizard's `goalCardWithFinder` call and in `refreshGoalBlock`):
+with a race chosen it shows the chosen card (the hidden `s_raceevent` inside it, the distance and date kept in the page
+under `rf-hide` for the save) and the target; with none, the distance, target and date and NO search (`<!--rf-->` → "").
+- **"Change race" there goes BACK to the race page** (`raceClear` → `raceFinderRedraw(true)` sets `state.wizStep` to the
+  race step). Redrawn in place, the page would have quietly become "add it yourself".
+- ⚠️ **Found and fixed — race day was on offer:** `wizEarliestHtml` drew "Use ‹another date›" under a chosen race, whose
+  date box is hidden. One tap moved the plan off race day and dropped the race's name without a word (against "A race day
+  should never change"). With a list race it now says only what the engine's road makes of the race's own day ("far
+  enough ahead for the full road" / "the full road would run to …, so you'll be offered a shorter race block") and offers
+  nothing. A date the runner typed keeps its button (his answer: list races only).
+- ⚠️ **Found and fixed — the help ignored the wheel:** the goal's help is built WITH the page, before its fields exist, so
+  on arrival it said "Set a target time and pick a date…" beside a wheel already standing on one. A pick on the page used
+  to repaint it; the pick is on the page before now, so `wireWizard` calls `wizGoalInfoPaint()` on every arrival (one box
+  written, never a render — it cannot loop).
+- **A pick beats the suggestion** (`wizApplyDreamSuggestion`): the suggested distance is not written over a chosen race's
+  (Back to the big goal, change it, Next used to drop the race). The suggestion still sets `goalkind`, and the race stays
+  in the draft for a runner who taps back to "a race".
+
+**The goal editor** (Profile › Goal; `viewSetup`, `refreshGoalBlock`): the same finder in the card, opening on THREE popular
+races so the distance and date below stay within reach; no confirm sheet; "Don't see your race? Choose the distance and
+date below." unchanged.
+
+**`tools/screen-shots.mjs`** (R2 item 1; every later stage uses it): any screen at 375×812, light AND dark, headless Chrome
+through `openBrowser()`. `--list`, scene names, `--all`, `--scenes file.mjs` (a stage's own scenes), or `--seed`/`--js`/
+`--name` for a one-off; `--date YYYY-MM-DD` freezes the page's clock; `--full` for the whole scrolled page. It serves
+`docs/index.html` itself on a port the system picks (no stale server, no stored practice profile), seeds localStorage on a
+blank page of the same origin BEFORE the app first loads (theme, every tour seen, the guide seen, then the scene's runner:
+`new`, `sam`, or `profileSeed({…})`), and says beside each picture if the page is wider than the screen. `wizardAt(step,
+who, extra)` drives plan setup to a step by NAME with a first run's answers (`adult`, `youth13`); the browser guard imports
+it. Output goes to `screen-shots/` (ignored by git). ⚠️ Never while `npm run verify` runs.
+
+**Traps found on the way.**
+- ⚠️ `restoreSetupFields` refills a BLANK field from `draft.__f` after every render, so a hidden `s_raceevent` drawn empty
+  does not clear a stale race: clear it in `draft.__f` where the runner sets it aside (`raceManualGo`, `raceClear`).
+- ⚠️ A search input's `clientWidth` in Chrome came back WITHOUT its padding (247 for a 331px box with 82px of padding):
+  measure room for text from the box's own width less borders and padding. The old hint ("Search races by name, town or
+  country", ~300px at 17px) was cut off mid-word in a 247px space; it is "Race name, town or country" now, and measured.
+- ⚠️ In a `new Function` sandbox a lifted function DECLARATION shadows a stand-in of the same name passed in as an argument:
+  do not both lift and stub a name (`timeWheelHtml` was drawn for real, and wanted `WIZ_REC_EG`).
+- The chips (`.seg.rf-seg`) wrapped to two lines inside the goal editor's card (303px): they have their own no-wrap rule now.
+- `.rc-facts` sits on the sheet's own `--surface`, so it is `--surface-2`; the sheet is one flex column on `--s4` with no
+  margins of its own (`.rc-sheet > * { margin: 0 }`), `.primary`'s 16px top margin included.
+
+**Found, NOT fixed (Road Map `pc-close-race-weeks`, older than this work):** for a race under about four weeks away the
+engine lays its shortest block back from race day, so its first weeks are already past — and the wizard's "runs a week"
+cards and summary count the block (`structuredWeeks`): Darlington Half, 3 days off, reads "4 weeks · biggest week 30 km".
+The goal page calls the target "unrealistic" and the sheet says "3 days", so it is not silent; the count is wrong. The
+same happens with a typed date. **And seen in the tool's first picture (Road Map `pc-today-greeting-gap`):** on Today the
+"Hi, ‹name›" line sits about 6px under the "Getting back on track" card.
+
+**Tests.** `test/race-page.test.ts` (new, 16): the engine's order (popular first for an EMPTY search only); the flag is the
+checked list's, a row's keys held by name (no figure can be added), the builder's refusal; **the popular list never empty**
+for every allowed-distance set (derived: `GOAL_BY_STATUS` × ages 12–40) × every chip × page and card, on the directory's own
+day; the stand-ins once the popular races have gone (dates derived from the directory); tomorrow onwards; the step list with
+the REAL two questions and real ages; each page's check; the aim page; the race page (an adult, a 13-year-old, a chosen
+race, a race the level took away); the sheet (its time to go worked out from the two dates, not the app's arithmetic);
+every `data-rf…` button any state draws has a listener (derived from the drawn markup), and the real delegated listener
+driven on a recording document; Train for this race / Not this one / Add it yourself on the real functions; a pick beats
+the suggestion; the goal page and the goal editor; no date move under a list race; Change race goes back.
+`test/race-page-browser.test.ts` (new, 4; headless Chrome at 375×812, the clock frozen two days after the directory's day,
+the race DERIVED from the directory so a refreshed list does not strand it): every step of setup fits 375 wide for an
+adult's race, a plan with no race and a 13-year-old; a new runner from the welcome's own button through aim → popular list
+→ search → sheet → goal → Start my plan, ending on `profile.raceEvent` and the Plan page's heading; the goal editor (three
+rows, one-line chips, a pick with no sheet, closed without saving keeps the race — R1's rule); a 13-year-old's page.
+Restated, not relaxed: `plan-wizard-redesign` (the step pairs end at the NEXT branch; `KINDS`), `youth-limits` (the age
+comes before aim and race too), `manage-plan`, `wizard-safety`, `wizard-strength-and-rhythm` (`KINDS`, which puts aim and
+race under the rhythm guard), `race-finder-app` (nothing typed = popular; the card's placeholder; the race page as a
+drawer of the finder), `race-kept` (harness lists), `road-norace-app` (the card never asks the kind).
+**56 of 56 re-breaks caught** against the final code (files copied aside and copied back, never `git checkout`; the
+runner refuses an anchor that is not unique and a re-break that does not build).
+`npm run verify`: "verify OK · build 0 · voices clean · 3 blocks · tsc 1 pinned · tests 2433/0 ×3 tz · audits ok · 8m14s".
+Seen at 375×812 in light and dark with the new tool: the aim page, the popular list, typed "hart", no match, the confirm
+sheet, a 13-year-old's list, the goal page with the race on it, and the goal editor.

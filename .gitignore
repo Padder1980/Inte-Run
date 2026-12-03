@@ -43,3 +43,5 @@ alfie-proxy/.dev.vars
 # App Store screenshots: made by tools/store-shots.mjs (and the watch simulator) whenever they are
 # needed, uploaded by hand, never committed — megabytes of pixels that a script rebuilds in a minute.
 store-shots/
+# Screens at phone size in light and dark, made by tools/screen-shots.mjs to be looked at, not kept.
+screen-shots/

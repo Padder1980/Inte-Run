@@ -43,10 +43,16 @@ function box(fns: string[], consts: string[], extra: Record<string, unknown> = {
 
 test("every step belongs to a named chapter, and the bar draws one segment per chapter", () => {
   const ids = new Set<string>();
-  const mk = (st: string, cr: string): string[] => new Function("S", "C",
+  // ⚠️ RESTATED FOR R2 (2026-12-03). The step list now asks the goal's two questions — is "What is this plan for?" asked
+  // (an adult), and is the plan for a race — so the harness answers them for the three plans there are: an adult's race,
+  // an adult's plan with no race, and a 12–17 runner's (never asked, always a race). Every id any of them shows is held.
+  const KINDS = [{ asked: true, noRace: false }, { asked: true, noRace: true }, { asked: false, noRace: false }];
+  const mk = (st: string, cr: string, k = KINDS[0]!): string[] => new Function("S", "C", "K",
     "let profile = { personalized: false }; let draft = { status: S, canrun: C };" +
-    "function isBeginnerStatus(x) { return x === 'new' || x === 'building'; }" + fnBody("wizStepIds") + "; return wizStepIds();")(st, cr);
-  for (const st of ["", "new", "building", "regular", "competitive"]) for (const cr of ["", "no", "20", "30"]) mk(st, cr).forEach((i) => ids.add(i));
+    "function isBeginnerStatus(x) { return x === 'new' || x === 'building'; }" +
+    "function goalKindAsked() { return K.asked; } function goalNoRaceNow() { return K.noRace; }" + fnBody("wizStepIds") + "; return wizStepIds();")(st, cr, k);
+  for (const st of ["", "new", "building", "regular", "competitive"]) for (const cr of ["", "no", "20", "30"]) for (const k of KINDS) mk(st, cr, k).forEach((i) => ids.add(i));
+  for (const id of ["aim", "race"]) assert.ok(ids.has(id), "the sweep never reached the " + id + " step");
   const chapterOf = new Function(constDecl("WIZ_STEP_CHAPTER") + "; return WIZ_STEP_CHAPTER;")() as Record<string, number>;
   const chapters = new Function(constDecl("WIZ_CHAPTERS") + "; return WIZ_CHAPTERS;")() as string[];
   for (const id of ids) assert.ok(chapterOf[id] != null && chapters[chapterOf[id]!], "step " + id + " has no chapter");
@@ -61,8 +67,16 @@ test("every step belongs to a named chapter, and the bar draws one segment per c
 test("every question step says WHY it asks, and every answer card says who it is for", () => {
   const body = decomment(fnBody("wizBody"));
   const branch = (id: string, next: string) => body.slice(body.indexOf('if (id === "' + id + '")'), body.indexOf('if (id === "' + next + '")'));
-  const steps: Array<[string, string]> = [["safety", "you"], ["today", "lately"], ["lately", "level"], ["fitness", "dream"], ["dream", "goal"], ["goal", "plan"], ["plan", "strength"], ["strength", "schedule"]];
-  for (const [id, next] of steps) assert.match(branch(id, next), /wzWhy\(|class="wz-why"><b>Why we ask:/, "the " + id + " step does not say why it asks");
+  // ⚠️ RESTATED FOR R2 (2026-12-03): the goal page became three — "aim" (What is this plan for?), "race" (Find your race)
+  // and "goal" — so each pair ends at the NEXT branch. Left as dream→goal, the dream step's slice would have swallowed the
+  // two new pages, and their "Why we ask" would have answered for a dream step that had lost its own.
+  const steps: Array<[string, string]> = [["safety", "you"], ["today", "lately"], ["lately", "level"], ["fitness", "dream"], ["dream", "aim"], ["aim", "race"], ["race", "goal"], ["goal", "plan"], ["plan", "strength"], ["strength", "schedule"]];
+  for (const [id, next] of steps) {
+    assert.ok(body.indexOf('if (id === "' + id + '")') >= 0 && body.indexOf('if (id === "' + next + '")') > body.indexOf('if (id === "' + id + '")'), "the " + id + " branch is not followed by " + next);
+    assert.match(branch(id, next), /wzWhy\(|class="wz-why"><b>Why we ask:/, "the " + id + " step does not say why it asks");
+  }
+  // "What is this plan for?" is two cards, each saying who it is for.
+  assert.equal((branch("aim", "race").match(/"Pick this if /g) || []).length, 2, "the aim page's two cards do not each say who they are for");
   // The running question's three cards and the level cards each carry a "Pick this if…" line.
   assert.equal((branch("today", "lately").match(/"Pick this if /g) || []).length, 3);
   const picks = new Function(constDecl("WIZ_LEVEL_PICK") + "; return WIZ_LEVEL_PICK;")() as Record<string, string>;
@@ -173,7 +187,10 @@ test("every new control is wired: the date and target buttons, the answer cards,
 });
 
 test("the suggested next goal opens the goal step, and only when the big goal changed", () => {
-  const w = box(["wizApplyDreamSuggestion", "wizSuggestedGoal", "goalsForAge", "currentAgeAnswer", "goalKindAsked"], ["GOAL_BY_STATUS"]);
+  // R2: the suggestion asks whether a race is already chosen (a pick beats it — test/race-page.test.ts drives that), so
+  // the real wizRaceChosen and what it reads are lifted with it.
+  const w = box(["wizApplyDreamSuggestion", "wizSuggestedGoal", "goalsForAge", "currentAgeAnswer", "goalKindAsked",
+    "wizRaceChosen", "raceEventOf", "raceFinderDists", "wizFieldVal"], ["GOAL_BY_STATUS"]);
   w.draft = { status: "new", amb: "half", __f: { s_age: "41" } };
   w.wizApplyDreamSuggestion();
   assert.equal(w.draft.__f.s_dist, "5k", "a walk-run runner dreaming of a half is not started at 5K");

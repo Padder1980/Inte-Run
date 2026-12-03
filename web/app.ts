@@ -6138,6 +6138,32 @@ html.kbup .club-txc { bottom: var(--kbh, 0px); }
   border: 1px solid color-mix(in srgb, var(--peak) 45%, var(--line)); }
 .rf-acts { display: flex; flex-wrap: wrap; gap: var(--s2); }
 .rf-acts .mini-btn { flex: 1 1 auto; margin-top: 0; justify-content: center; }
+/* R2 (2026-12-03): the finder as a page of its own in plan setup, and the sheet that confirms a race. The list's heading
+   is the app's small-caps label; "Add it yourself" is a full-width control under a hairline, so the way out reads as
+   a choice and not a footnote; the sheet is one column on the --s4 rhythm and nothing in it keeps a margin of its own. */
+.rf-seg { display: flex; flex-wrap: nowrap; }
+.rf-seg button { flex: 0 1 auto; min-width: 0; padding-left: 12px; padding-right: 12px; white-space: nowrap; }
+.rf-h { font-size: var(--t-label); font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-soft); }
+.rf-more { align-self: center; margin-top: 0; min-height: var(--tap); padding: 0 var(--s4); justify-content: center; }
+.rf-manual { display: flex; flex-direction: column; gap: var(--s2); padding-top: var(--s4); border-top: 1px solid var(--line); }
+.rf-manual-t { font-size: var(--t-body); font-weight: 700; color: var(--ink); }
+.rf-manual-btn { width: 100%; min-height: var(--tap); color: var(--accent); font-weight: 700; }
+.rc-sheet { display: flex; flex-direction: column; gap: var(--s4); }
+.rc-sheet > * { margin: 0; }
+.rc-head { display: flex; align-items: center; gap: var(--s3); padding-right: 36px; }
+.rc-title { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.rc-title .sheet-h { margin: 0; }
+.rc-facts { display: flex; flex-direction: column; border: 1px solid var(--line); border-radius: var(--r-card); background: var(--surface-2); }
+.rc-fact { display: flex; align-items: baseline; justify-content: space-between; gap: var(--s4); padding: var(--s3); }
+.rc-fact + .rc-fact { border-top: 1px solid var(--line); }
+.rc-fact dt { flex: none; font-size: var(--t-meta); color: var(--ink-soft); }
+.rc-fact dd { margin: 0; min-width: 0; text-align: right; font-size: var(--t-body); font-weight: 650; color: var(--ink); }
+.rc-name { font-size: var(--t-body); line-height: 1.5; color: var(--ink-soft); }
+.rc-name b { color: var(--ink); }
+.rc-acts { display: flex; flex-direction: column; gap: var(--s2); }
+.rc-acts .primary { margin-top: 0; }
+.rc-acts .ctrl { width: 100%; min-height: var(--tap); }
+.rc-note { font-size: var(--t-label); line-height: 1.5; color: var(--ink-soft); }
 /* R1: the Plan card's line for a plan that has moved off its race's day: the same tint, and the whole line is the tap. */
 .plan-raceoff { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); width: 100%;
   min-height: var(--tap); margin: var(--s3) 0 0; padding: var(--s2) var(--s3); text-align: left; cursor: pointer;
@@ -31917,7 +31943,7 @@ function goalNoRaceNow() {
   if (state.screen === "wizard") return draft.goalkind ? draft.goalkind === "norace" : isNoRace(profile);
   return isNoRace(profile);
 }
-/** §10 piece 4: is "Are you training for a race?" asked here — in the wizard, of an adult. */
+/** §10 piece 4: is "What is this plan for?" asked (R2: the wizard's aim page) — in the wizard, of an adult. */
 function goalKindAsked() { return state.screen === "wizard" && !RC.youthLimitsFor(currentAgeAnswer()); }
 /**
  * FIND YOUR RACE (owner, 2026-12-01): "when it asks if they're training for a race, I want the app to pull up a list of
@@ -31957,16 +31983,54 @@ function raceRowInner(e) {
     '<span class="rf-meta">' + esc(raceDateLabel(e.date)) + ' · ' + esc(RC.RACE_DIST_LABEL[e.dist] || "") + '</span>' +
     '<span class="rf-place">' + esc(racePlaceLabel(e)) + '</span></span>';
 }
-/** The results for what is typed (q) and the distance chip (dist), within the distances this runner may choose. */
-function raceResultsHtml(q, dist, dists) {
-  if (!String(q || "").trim()) return '<p class="rf-note">Type your race’s name, its town or its country.</p>';
-  const hits = RC.searchRaces(RC.RACE_DIRECTORY, q, { fromIso: todayIso(), dists: dists, dist: dist || "", limit: 8 });
-  if (!hits.length) return '<p class="rf-note">No race in our list matches <b>' + esc(String(q).trim()) + '</b>. Choose your distance and date below instead.</p>';
-  return hits.map((e) => '<button type="button" class="rf-row" data-rfpick="' + esc(e.id) + '">' + raceRowInner(e) +
+/**
+ * The first day a race can be planned for: tomorrow. A race today cannot be trained for, and the goal's own checks
+ * refuse today's date (wizStepError, draftFromForm) — offered in the list, with its date hidden behind the chosen
+ * race, it was a dead end.
+ */
+function raceFromIso() {
+  return new Date(new Date(todayIso() + "T00:00:00Z").getTime() + 864e5).toISOString().slice(0, 10);
+}
+// R2: how many popular races the list opens with — six on the race page, three in the goal card, where the distance and
+// date sit BELOW the list and must stay within reach; "Show more popular races" brings the rest.
+const RACE_POPULAR_FIRST = { page: 6, card: 3 };
+function raceRowsHtml(list) {
+  return list.map((e) => '<button type="button" class="rf-row" data-rfpick="' + esc(e.id) + '">' + raceRowInner(e) +
     '<span class="rf-chev" aria-hidden="true">' + ICON.chevDown + '</span></button>').join("");
+}
+/**
+ * The results for what is typed (q) and the distance chip (dist), within the distances this runner may choose.
+ * ⚠️ R2 (2026-12-03, the owner: "popular races first, then a search bar") — NOTHING TYPED IS NOT AN EMPTY LIST. It
+ * shows the POPULAR races (the engine's hand-picked flag, soonest first; RC.searchRaces puts them first for an empty
+ * search). ⚠️ A FLAG, NEVER A FIGURE: no popularity number exists and none is shown. Where no popular race is ahead at
+ * these distances the soonest races stand in ("Coming up"), and where there is none at all the list says so and names
+ * the way out — a 12–14 year old sees 5K races only, and their list must never be a blank box.
+ * ⚠️ THE WAY OUT IS NAMED WHERE IT IS: on the wizard's race page it is the button under the list; in the goal card it
+ * is the distance and date below (RACE_FINDER.page, set by raceFinderHtml each time the finder is drawn).
+ */
+function raceResultsHtml(q, dist, dists) {
+  const opts = { fromIso: raceFromIso(), dists: dists, dist: dist || "" };
+  const out = RACE_FINDER.page ? "Tap ‘Add it yourself’ below." : "Choose your distance and date below instead.";
+  if (!String(q || "").trim()) {
+    const all = RC.searchRaces(RC.RACE_DIRECTORY, "", Object.assign({ limit: 400 }, opts));
+    const pop = all.filter((e) => e.popular === true);
+    if (pop.length) {
+      const shown = RACE_FINDER.more ? pop : pop.slice(0, RACE_FINDER.page ? RACE_POPULAR_FIRST.page : RACE_POPULAR_FIRST.card);
+      return '<div class="rf-h">Popular races</div>' + raceRowsHtml(shown) +
+        (pop.length > shown.length ? '<button type="button" class="mini-btn rf-more" data-rfmore>Show more popular races</button>' : "");
+    }
+    if (all.length) return '<div class="rf-h">Coming up</div>' + raceRowsHtml(all.slice(0, 8));
+    return '<p class="rf-note">Our list has no race ' + (dist ? "at this distance" : "at your distances") + ' yet. ' + out + '</p>';
+  }
+  const hits = RC.searchRaces(RC.RACE_DIRECTORY, q, Object.assign({ limit: 8 }, opts));
+  if (!hits.length) return '<p class="rf-note">No race in our list matches <b>' + esc(String(q).trim()) + '</b>. ' + out + '</p>';
+  return raceRowsHtml(hits);
 }
 function raceFinderHtml(cur, dists) {
   const ev = raceEventOf(cur.raceEvent);
+  // R2: cur.page — the finder as the wizard's own race page (no label: the page's title says it; the way out is a
+  // button, because the distance and date are on the NEXT page, not below). Remembered for the list's repaints.
+  RACE_FINDER.page = !!cur.page;
   // ⚠️ R1 (2026-12-03): THE HIDDEN FIELD SITS INSIDE THE QUESTION, so the profile page's "Goal" row owns it
   // (SETUP_TOPICS.goal, applySetupFocus). Outside it, the whole finder was hidden on that row: with a race chosen the
   // sheet showed a target time and nothing else, no race, no distance and no date.
@@ -31995,17 +32059,26 @@ function raceFinderHtml(cur, dists) {
   }
   const fd = dists.indexOf(RACE_FINDER.dist) >= 0 ? RACE_FINDER.dist : "";
   const chips = [["", "All"]].concat(dists.map((d) => [d, RACE_CHIP[d] || d]));
-  return '<div class="q rf-q"><label for="rfQ">Find your race</label><div class="rf">' +
+  const foot = cur.page
+    ? '<div class="rf-manual"><div class="rf-manual-t">Don’t see your race?</div>' +
+      '<button type="button" class="ctrl rf-manual-btn" data-rfmanual>Add it yourself</button>' +
+      '<p class="rf-note">You’ll choose its distance and date on the next page.</p></div>'
+    : '<p class="rf-note">Don’t see your race? Choose the distance and date below.</p>';
+  return '<div class="q rf-q' + (cur.page ? " rf-page" : "") + '">' + (cur.page ? "" : '<label for="rfQ">Find your race</label>') + '<div class="rf">' +
     '<div class="sup-search"><span class="sup-si" aria-hidden="true">' + (ICON.search || "") + '</span>' +
-      '<input id="rfQ" type="search" value="' + esc(RACE_FINDER.q) + '" placeholder="Search races by name, town or country" ' +
+      '<input id="rfQ" type="search" value="' + esc(RACE_FINDER.q) + '" placeholder="Race name, town or country" ' +
       'autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" aria-label="Search for your race"></div>' +
-    '<div class="seg rf-seg" role="group" aria-label="Distance">' + chips.map((c) =>
-      '<button type="button" data-rfdist="' + c[0] + '"' + (c[0] === fd ? ' class="on" aria-pressed="true"' : ' aria-pressed="false"') + '>' + c[1] + '</button>').join("") + '</div>' +
+    // The chips narrow the list to one distance, so with one distance on offer (a 12–14 year old: 5K) there are none.
+    (dists.length > 1 ? '<div class="seg rf-seg" role="group" aria-label="Distance">' + chips.map((c) =>
+      '<button type="button" data-rfdist="' + c[0] + '"' + (c[0] === fd ? ' class="on" aria-pressed="true"' : ' aria-pressed="false"') + '>' + c[1] + '</button>').join("") + '</div>' : "") +
     '<div class="rf-list" id="rfList" aria-live="polite">' + raceResultsHtml(RACE_FINDER.q, fd, dists) + '</div>' +
-    '<p class="rf-note">Don’t see your race? Choose the distance and date below.</p></div>' + hidden + '</div>';
+    foot + '</div>' + hidden + '</div>';
 }
-/** What is typed and the chip, kept across the goal card's redraws (module level: a question in flight, never stored). */
-const RACE_FINDER = { q: "", dist: "" };
+/**
+ * What is typed and the chip, kept across the goal card's redraws (module level: a question in flight, never stored).
+ * R2: more — the whole popular list is asked for; page — the finder is the wizard's race page (raceFinderHtml sets it).
+ */
+const RACE_FINDER = { q: "", dist: "", more: false, page: false };
 /** The distances this runner's goal card offers — the finder never shows a race the card would refuse. */
 function raceFinderDists() {
   const st = (state.screen === "wizard" ? draft.status : (draft.status || profile.status)) || "regular";
@@ -32013,12 +32086,18 @@ function raceFinderDists() {
   return goalsForAge(cfg.dists);
 }
 /** Redraw the goal card after a race is chosen or cleared, the way each screen redraws it. */
-function raceFinderRedraw() {
+function raceFinderRedraw(toRacePage) {
   const inWizard = state.screen === "wizard";
   // ⚠️ AND THEN REPAINT THE GOAL'S HELP. It is built in the same pass as the card, reading the fields BEFORE the new card
   // exists — so after a race at another distance it judged the old, cleared target ("Set a target time…") under a wheel
   // that already held the new one. wizGoalInfoPaint reads the card that is now on screen.
-  if (inWizard) { captureSetupFields(); render(); if ($("wizGoalInfo")) wizGoalInfoPaint(); return; }
+  if (inWizard) {
+    captureSetupFields();
+    // R2: in plan setup the search is the race page. "Change race" on the goal page goes BACK to it — redrawn in place,
+    // that page would have quietly become "add it yourself" (a distance and a date box, and no list).
+    if (toRacePage) { const at = wizStepIds().indexOf("race"); if (at >= 0) { state.wizStep = at; state.wizErr = null; } }
+    render(); if ($("wizGoalInfo")) wizGoalInfoPaint(); return;
+  }
   refreshGoalBlock(draft.status || profile.status || "regular");
 }
 function racePick(id) {
@@ -32035,7 +32114,7 @@ function racePick(id) {
   if (hid) hid.value = JSON.stringify(ev);
   raceDraftHold();
   draft.__f.s_dist = e.dist; draft.__f.s_date = e.date; draft.__f.s_raceevent = JSON.stringify(ev);
-  RACE_FINDER.q = ""; RACE_FINDER.dist = "";
+  RACE_FINDER.q = ""; RACE_FINDER.dist = ""; RACE_FINDER.more = false;
   raceFinderRedraw();
 }
 /**
@@ -32058,8 +32137,77 @@ function raceClear() {
   if (hid) hid.value = "";
   raceDraftHold();
   draft.__f.s_raceevent = "";
-  raceFinderRedraw();
+  raceFinderRedraw(true);
   setTimeout(() => { const q = $("rfQ"); if (q) q.focus(); }, 0);
+}
+/**
+ * ⚠️⚠️ R2 (PLAN.md Track R, 2026-12-03) — IN PLAN SETUP A RACE IS CONFIRMED BEFORE IT IS USED. The owner, from Runna's
+ * journey: the race question is "its own page: popular races first, then a search bar", with a confirm and "Don't see
+ * your race? Add it yourself". Tapping a race on the wizard's race page opens this sheet — its name, date, place, how
+ * far off it is and what the plan will be called — and only "Train for this race" takes it (raceConfirm → racePick,
+ * the one function that writes a race into the draft). Closing the sheet any other way changes nothing.
+ * ⚠️ ONLY IN THE WIZARD. In the goal editor (Profile, Goal) a pick still lands at once: the card that replaces the
+ * search IS the read-back there, the editor is itself a sheet (a second sheet would replace it and drop its form —
+ * dropSheetForm), and the save has its own preview that names a change of race (R1).
+ * ⚠️ EVERY FIGURE HERE IS THE RACE'S OWN: the date from the directory, and the days between today and it. Nothing
+ * about the plan is promised on this sheet — the next page says what the engine makes of the date and the target.
+ */
+function raceAwayLabel(iso) {
+  const days = Math.round((new Date(String(iso) + "T00:00:00Z") - new Date(todayIso() + "T00:00:00Z")) / 864e5);
+  if (!(days > 0)) return "";
+  if (days < 14) return days + (days === 1 ? " day" : " days");
+  const w = Math.floor(days / 7), d = days % 7;
+  return w + " weeks" + (d ? " and " + d + (d === 1 ? " day" : " days") : "");
+}
+function raceConfirmHtml(e) {
+  const facts = [["Date", raceDateLabel(e.date)], ["Where", racePlaceLabel(e)], ["Distance", RC.RACE_DIST_LABEL[e.dist] || ""], ["Time to go", raceAwayLabel(e.date)]];
+  return '<div class="rc-sheet"><div class="rc-head"><span class="rf-badge" aria-hidden="true">' + (RACE_BADGE[e.dist] || "") + '</span>' +
+    '<div class="rc-title"><div class="eyebrow">Your race</div><h3 class="sheet-h">' + esc(e.name) + '</h3></div></div>' +
+    '<dl class="rc-facts">' + facts.filter((f) => f[1]).map((f) => '<div class="rc-fact"><dt>' + f[0] + '</dt><dd>' + esc(f[1]) + '</dd></div>').join("") + '</dl>' +
+    '<p class="rc-name">Your plan will be called <b>' + esc(RC.racePlanName(e.name)) + '</b>.</p>' +
+    '<div class="rc-acts"><button type="button" class="primary" data-rfconfirm="' + esc(e.id) + '">Train for this race</button>' +
+    '<button type="button" class="ctrl" data-rfcancel>Not this one</button></div>' +
+    '<p class="rc-note">You can change your race later, from your Profile, under Goal.</p></div>';
+}
+function openRaceConfirm(id) {
+  const e = (RC.RACE_DIRECTORY || []).find((r) => r.id === id);
+  if (!e || raceFinderDists().indexOf(e.dist) < 0) return;
+  ensureSheet(); SHEET_CTX = null;
+  $("sheetBody").innerHTML = raceConfirmHtml(e);
+  $("sheetOv").classList.add("on");
+}
+/** "Train for this race": the race goes into the draft (racePick), and plan setup moves on to its target. */
+function raceConfirm(id) {
+  closeSheet();
+  racePick(id);
+  if (!wizRaceChosen()) return;
+  draft.raceManual = "";
+  wizAdvance();
+}
+/**
+ * "Add it yourself": no race from the list. Any race picked earlier goes (or a distance and date typed on the next page
+ * that happened to equal it would name the plan after a race the runner had just set aside), and the next page asks
+ * for the distance and the date.
+ */
+function raceManualGo() {
+  const hid = $("s_raceevent");
+  if (hid) hid.value = "";
+  raceDraftHold();
+  draft.__f.s_raceevent = "";
+  draft.raceManual = "1";
+  RACE_FINDER.q = ""; RACE_FINDER.dist = ""; RACE_FINDER.more = false;
+  captureSetupFields();
+  wizAdvance();
+}
+/**
+ * The race chosen in plan setup, or null: the draft's race while the goal is still its distance and date and it is a
+ * distance this runner may choose (a level or an age changed on an earlier page can take it away, and then the race
+ * page asks again). The race page, the step's check and the big-goal suggestion all ask this one function.
+ */
+function wizRaceChosen() {
+  const ev = raceEventOf(wizFieldVal("s_raceevent"));
+  if (!ev || raceFinderDists().indexOf(ev.dist) < 0) return null;
+  return wizFieldVal("s_dist") === ev.dist && wizFieldVal("s_date") === ev.date ? ev : null;
 }
 /**
  * ⚠️ WIRED ONCE, ON THE DOCUMENT. The finder lives inside the goal card, which the plan form rebuilds after wire() has run
@@ -32086,7 +32234,22 @@ function wireRaceFinder() {
     const tg = ev.target && ev.target.closest ? ev.target : null;
     if (!tg) return;
     const pick = tg.closest("[data-rfpick]");
-    if (pick) { racePick(pick.getAttribute("data-rfpick")); return; }
+    // R2: in plan setup a tapped race is CONFIRMED first (its sheet); in the goal editor it lands at once, as before.
+    if (pick) {
+      const inSetup = state.screen === "wizard";
+      if (inSetup) openRaceConfirm(pick.getAttribute("data-rfpick")); else racePick(pick.getAttribute("data-rfpick"));
+      return;
+    }
+    const yes = tg.closest("[data-rfconfirm]");
+    if (yes) { raceConfirm(yes.getAttribute("data-rfconfirm")); return; }
+    if (tg.closest("[data-rfcancel]")) { closeSheet(); return; }
+    if (tg.closest("[data-rfmanual]")) { raceManualGo(); return; }
+    if (tg.closest("[data-rfmore]")) {
+      RACE_FINDER.more = true;
+      const all = $("rfList");
+      if (all) all.innerHTML = raceResultsHtml(RACE_FINDER.q, RACE_FINDER.dist, raceFinderDists());
+      return;
+    }
     if (tg.closest("[data-rfchange]")) { raceClear(); return; }
     // R1: a plan moved off its race's day goes back on it; and "Change my race", wherever race day is said to stay put.
     if (tg.closest("[data-rfback]")) { raceBackToDay(); return; }
@@ -32121,6 +32284,9 @@ function goalCardWithFinder(status, cur) {
   // finder, which the next save read as "no race".
   const kept = !own && !!ev && !!raceEventFor(!!cur.noRace, dist, cur.date, ev);
   const raceOn = own || kept;
+  // R2: IN PLAN SETUP THE SEARCH HAS A PAGE OF ITS OWN (the wizard's race step), so the goal page carries the race
+  // chosen there and never a second search: with none chosen it is "add it yourself", the distance and the date.
+  if (cur.racePage && !raceOn) return html.replace("<!--rf-->", "");
   const out = html.replace("<!--rf-->", raceFinderHtml(Object.assign({}, cur,
     { raceEvent: raceOn ? ev : null, raceOff: kept ? { dist: dist, date: cur.date } : null }), dists));
   return raceOn ? out.split('class="q rf-field').join('class="q rf-hide rf-field') : out;
@@ -32205,26 +32371,22 @@ function goalCardInner(status, cur) {
   const cfg = GOAL_BY_STATUS[status] || GOAL_BY_STATUS.regular;
   const dists = goalsForAge(cfg.dists);
   let dist = cur.dist; if (dists.indexOf(dist) < 0) dist = dists[0];
-  // ⚠️⚠️ §10 PIECE 4 — RACE, OR NO RACE (the owner, 2026-11-19: "yes, all your picks"). Asked FIRST, IN THE WIZARD ONLY, OF
-  // AN ADULT ONLY (cur.askKind — goalKindAsked): a plan with no race is a road with no end, and RC.roadNoRaceFor never
-  // places a 12–17 runner. With no race (cur.noRace — goalNoRaceNow) there is one question, the distance to be fit for,
-  // and no date and no time (decision 2: no target). ⚠️ THE CALLERS DECIDE BOTH, so a card drawn without them is
-  // exactly the race card it always was.
+  // ⚠️⚠️ §10 PIECE 4 — RACE, OR NO RACE (the owner, 2026-11-19: "yes, all your picks"). With no race (cur.noRace —
+  // goalNoRaceNow) there is one question, the distance to be fit for, and no date and no time (decision 2: no target).
+  // ⚠️ R2 (2026-12-03): THE QUESTION ITSELF LEFT THIS CARD. "What is this plan for?" is the wizard's own page now (its
+  // aim step, of an adult only — goalKindAsked), so this card never asks it; cur.setup only says the card is drawn in
+  // plan setup, where "start a new plan in plan setup" would point the runner at the page they are on.
   const noRace = !!cur.noRace;
-  const ask = cur.askKind
-    ? '<div class="q" style="margin-top:0"><label>Are you training for a race?</label>' +
-      seg("goalkind", [["race", "Training for a race"], ["norace", "No race — keep getting fitter"]], noRace ? "norace" : "race") + '</div>'
-    : "";
-  const top = ask ? "" : ' style="margin-top:0"';
+  const top = ' style="margin-top:0"';
   if (noRace) {
     const fit = dists.map((k) => '<option value="' + k + '"' + (k === dist ? " selected" : "") + '>' + RACE_LABEL[k] + (k === cur.suggest ? " — suggested" : "") + '</option>').join("");
     // ⚠️ THE NOTE SITS INSIDE THE DISTANCE'S OWN QUESTION: the profile page's "Your goal" row shows only the questions that
     // hold one of its fields (applySetupFocus), and a note in a question of its own was hidden there — the one place a
     // runner editing a plan with no race reads what it is.
-    return ask + '<div class="q"' + top + '><label>The distance you want to be fit for</label><select class="sel" id="s_dist">' + fit + '</select>' +
+    return '<div class="q"' + top + '><label>The distance you want to be fit for</label><select class="sel" id="s_dist">' + fit + '</select>' +
       '<div class="mas-hint" style="margin-top:8px">No race date and no target time. Your plan is laid out a block at a time: each block ' +
       'ends with a checkpoint and a test run, and you choose what comes next.' +
-      (cur.askKind ? "" : " To train for a race instead, start a new plan in plan setup.") + '</div></div>';
+      (cur.setup ? "" : " To train for a race instead, start a new plan in plan setup.") + '</div></div>';
   }
   // ⚠️ === true, NOT TRUTHY. "building" now carries "optional", and a habit-builder's dropdown must
   // still read as finishing the distance — his card says "focused on being consistent", and the time
@@ -32233,7 +32395,7 @@ function goalCardInner(status, cur) {
   const opts = dists.map((k) => '<option value="' + k + '"' + (k === dist ? " selected" : "") + '>' + (cfg.time === true ? RACE_LABEL[k] : FINISH_LABEL[k]) + (k === cur.suggest ? " — suggested" : "") + '</option>').join("");
   // FIND YOUR RACE (2026-12-01): the finder is slotted in at the placeholder by goalCardWithFinder, which is what the
   // screens draw; this card stays the plain builder the guards lift. rf-field marks the two questions a chosen race sets.
-  let h = ask + '<!--rf-->' +
+  let h = '<!--rf-->' +
     '<div class="q rf-field"' + top + '><label>' + cfg.q + '</label><select class="sel" id="s_dist">' + opts + '</select></div>';
   if (cfg.time === "optional") {
     // ⚠️ THE PILL SAYS OPTIONAL AND THE HINT SAYS WHAT BLANK MEANS, because a time box with no such
@@ -32346,7 +32508,7 @@ function refreshGoalBlock(st) {
       dist: $("s_dist") ? $("s_dist").value : profile.goalDist,
       date: $("s_date") ? $("s_date").value : profile.raceDate,
       target: $("s_target") ? $("s_target").value : (targetChosen(profile) ? fmtTimeFull(profile.targetS) : ""),
-      noRace: goalNoRaceNow(), askKind: goalKindAsked(),
+      noRace: goalNoRaceNow(), setup: state.screen === "wizard", racePage: state.screen === "wizard",
       raceEvent: $("s_raceevent") ? $("s_raceevent").value : (profile.raceEvent || null),
     };
     gb.innerHTML = goalCardWithFinder(st, cur);
@@ -32411,6 +32573,8 @@ function startWizard() {
   state.wizStep = 0;
   state.screen = "wizard";
   WIZ_MEMO = {};
+  // R2: a new plan's race page opens on the popular list, not on what was typed for the last plan.
+  RACE_FINDER.q = ""; RACE_FINDER.dist = ""; RACE_FINDER.more = false;
   render();
 }
 // ⚠️⚠️ THE PLAN SETUP WIZARD, REDESIGNED (owner-approved 2026-11-29, after TestFlight testers said a new runner could not
@@ -32426,7 +32590,7 @@ var WIZ_FIELD_OVERRIDE = null;
 var WIZ_TYPE_T = null;
 // Six named chapters, one bar segment each — a new runner sees where they are and how much is left, not ten dots.
 const WIZ_CHAPTERS = ["Health check", "About you", "Your running", "Your goals", "Your week", "Your plan"];
-const WIZ_STEP_CHAPTER = { safety: 0, you: 1, today: 2, lately: 2, level: 2, fitness: 2, dream: 3, goal: 3, plan: 4, strength: 4, schedule: 4, summary: 5 };
+const WIZ_STEP_CHAPTER = { safety: 0, you: 1, today: 2, lately: 2, level: 2, fitness: 2, dream: 3, aim: 3, race: 3, goal: 3, plan: 4, strength: 4, schedule: 4, summary: 5 };
 const WIZ_DIST_BTN = { "5k": "5K", "10k": "10K", half: "Half", marathon: "Marathon" };
 const WIZ_DIST_NAME = { "5k": "5K", "10k": "10K", half: "half marathon", marathon: "marathon" };
 const WIZ_DIST_A = { "5k": "a 5K", "10k": "a 10K", half: "a half marathon", marathon: "a marathon" };
@@ -32499,7 +32663,18 @@ function wizStepIds() {
   if (cr === "20" || cr === "30") ids.push("lately");
   ids.push("level");
   if (st === "building" || (st && !beginner)) ids.push("fitness");
-  ids.push("dream", "goal", "plan", "strength", "schedule", "summary");
+  // ⚠️⚠️ R2 (PLAN.md Track R, 2026-12-03) — THE RACE QUESTION IS ITS OWN PAGE. The owner, from Runna's journey: "popular
+  // races first, then a search bar", a confirm before the race is used, and "Don't see your race? Add it yourself". So
+  // the old goal page is three: "aim" (What is this plan for? — a race, or getting fitter with no race: the
+  // draft.goalkind answer, asked of an ADULT only, as it always was — goalKindAsked), "race" (Find your race — only
+  // when the plan is for a race), then "goal" (the target; the distance and date only when no race was picked).
+  // ⚠️ BOTH ARE DECIDED BY THE FUNCTIONS THE GOAL CARD ALREADY ASKS, so a 12–17 runner (never a plan with no race) goes
+  // dream → race → goal, and an adult with no race goes dream → aim → goal. The two steps come AFTER aim in the list,
+  // so an answer changed on aim never moves the page the runner is on.
+  ids.push("dream");
+  if (goalKindAsked()) ids.push("aim");
+  if (!goalNoRaceNow()) ids.push("race");
+  ids.push("goal", "plan", "strength", "schedule", "summary");
   return ids;
 }
 function wizMeta(id, st) {
@@ -32512,6 +32687,8 @@ function wizMeta(id, st) {
     level: "Where we suggest you start",
     fitness: st === "building" ? "Your easy pace" : "Your best recent time",
     dream: "What’s your big goal?",
+    aim: "What is this plan for?",
+    race: "Find your race",
     goal: "Your next goal",
     plan: "How many days a week can you run?",
     strength: "Strength training in your plan?",
@@ -32993,10 +33170,30 @@ function wizBody(id, p, st) {
           seg("ambwhen", [["6m", "6 months"], ["1y", "A year"], ["later", "Longer"], ["norush", "No rush"]], draft.ambwhen || "") + '</div>')
         : "");
   }
+  if (id === "aim") {
+    // R2: "What is this plan for?" — today's race-or-no-race answer (draft.goalkind), on a page of its own, as two cards.
+    // ⚠️ NOTHING IS PICKED FOR THE RUNNER: a card is lit only when they tapped it, or when their big goal suggested it
+    // on the page before (wizApplyDreamSuggestion); with neither, the page waits for a tap (wizStepError).
+    const k = draft.goalkind === "race" || draft.goalkind === "norace" ? draft.goalkind : "";
+    const means = k === "norace"
+      ? "No race date and no target time. Your plan is laid out a block at a time: each block ends with a checkpoint and a test run, and you choose what comes next."
+      : k === "race" ? "Next you’ll find your race, or add your own. Your plan is built back from race day." : "";
+    return wzSec(wzWhy("a plan for a race is built back from race day. With no race, your plan builds your fitness a block at a time.") +
+      wzOpts("goalkind", [["race", "A race or an event", "Pick this if you have a race in mind, or a date you want to be ready by"],
+        ["norace", "Getting fitter, with no race", "Pick this if there’s no date to aim at and you want to keep building"]], k) +
+      wzMeans(means));
+  }
+  if (id === "race") {
+    // R2: Find your race, on its own page — the finder the goal card uses (raceFinderHtml), drawn as a page: nothing
+    // typed shows the popular races, a tap opens the confirm sheet (openRaceConfirm), and "Add it yourself" is the way
+    // out. A race already chosen (the runner came Back) stands in its place with "Change race", as on the goal card.
+    return wzSec(wzWhy("your plan is built back from race day, and it takes your race’s name.") +
+      '<div id="raceBody" class="wz-fields">' + raceFinderHtml({ raceEvent: wizRaceChosen(), page: true }, raceFinderDists()) + '</div>');
+  }
   if (id === "goal") {
     const sug = wizSuggestedGoal();
     const cur = { dist: wizFieldVal("s_dist") || p.goalDist, date: wizFieldVal("s_date") || p.raceDate || "", target: wizGoalTarget(),
-      noRace: goalNoRaceNow(), askKind: goalKindAsked(), suggest: sug ? sug.dist : "", raceEvent: wizFieldVal("s_raceevent") };
+      noRace: goalNoRaceNow(), setup: true, racePage: true, suggest: sug ? sug.dist : "", raceEvent: wizFieldVal("s_raceevent") };
     const amb = wizAmbitionOf();
     // The goal's help (the earliest date, the realism line) is a section of its own, repainted in place as they type.
     return wzSec(wzWhy("this is what this plan builds to." + (amb ? " Your big goal stays on your road for later." : "")) +
@@ -33209,7 +33406,11 @@ function wizApplyDreamSuggestion() {
   if (!sug || draft.__sugKey === key) return;
   draft.__sugKey = key;
   if (!draft.__f) draft.__f = {};
-  draft.__f.s_dist = sug.dist;
+  // ⚠️ R2: A RACE THE RUNNER PICKED BEATS THE SUGGESTION. The race page comes after this one, so a runner who picked
+  // the Hartlepool Half and then went Back to change their big goal would have had the suggested distance written over
+  // their race's — and a race whose distance is no longer the goal's is dropped (raceEventFor). The distance is theirs
+  // while their race stands; the suggestion still shows on the goal's list for anyone who adds their own.
+  if (!wizRaceChosen()) draft.__f.s_dist = sug.dist;
   if (goalKindAsked()) draft.goalkind = sug.noRace ? "norace" : "race";
 }
 /** The next goal's name as this level says it: a race ("a half marathon") or finishing it ("‘Run a 5K non-stop’"). */
@@ -33250,6 +33451,16 @@ function wizEarliestHtml() {
   const e = wizEarliestRaceIso(wizFieldVal("s_dist") || profile.goalDist);
   if (!e) return "";
   const chosen = wizFieldVal("s_date");
+  // ⚠️ R2: WITH A RACE FROM THE LIST, RACE DAY IS THE RACE'S (the owner, 2026-12-03: "A race day should never change").
+  // The old line offered "Use <another date>" under a chosen race, whose date box is hidden: one tap moved the plan off
+  // race day and dropped the race's name without a word. Now it says what the engine's road makes of the race's own
+  // day, and offers nothing. A date the runner typed themselves is still theirs to move (his answer: list races only).
+  const ev = wizRaceChosen();
+  if (ev) {
+    return '<p class="wz-why">Race day is <b>' + esc(raceDateLabel(ev.date)) + '</b>. ' + (ev.date >= e
+      ? 'That is far enough ahead for the full road to this goal.'
+      : 'The full road to this goal would run to ' + esc(wizDateLabel(e)) + ', so you’ll be offered a shorter race block.') + '</p>';
+  }
   return '<p class="wz-why">For this goal we’d suggest a date on or after <b>' + esc(wizDateLabel(e)) + '</b> — that gives the full road. ' +
     'An earlier date works too: you’ll be offered a shorter race block.</p>' +
     (chosen && chosen >= e ? "" : '<button type="button" class="mini-btn" id="wizUseDate" data-d="' + e + '">Use ' + esc(wizDateLabel(e)) + '</button>');
@@ -33401,6 +33612,10 @@ function wizStepError(id) {
     if (draft.amb === "faster" && t && !mmss(t)) return "Enter your dream time as m:ss or h:mm:ss, or leave it blank.";
     return null;
   }
+  // R2: the two pages the goal page became. Each waits for the runner's own tap — a race (confirmed on its sheet) or
+  // "Add it yourself" — because the next page is different for each.
+  if (id === "aim") return draft.goalkind === "race" || draft.goalkind === "norace" ? null : "Tap what this plan is for.";
+  if (id === "race") return wizRaceChosen() || draft.raceManual === "1" ? null : "Tap your race to choose it — or ‘Add it yourself’ if it isn’t in the list.";
   if (id === "goal") {
     // §10 piece 4: with no race there is no date or time to check — the distance is a list, always answered.
     if (goalNoRaceNow()) return null;
@@ -33653,6 +33868,11 @@ function wireWizard() {
     const tg = $("s_target"); if (tg) tg.addEventListener("input", () => { clearTimeout(WIZ_TYPE_T); WIZ_TYPE_T = setTimeout(wizGoalInfoPaint, 450); });
     const dt = $("s_date"); if (dt) dt.addEventListener("change", wizGoalInfoPaint);
     wireWizUseTarget();
+    // ⚠️ R2: AND PAINT THE HELP ONCE THE PAGE IS HERE. It is built with the page, before the page's fields exist, so it
+    // read the draft and said "Set a target time…" beside a wheel already standing on one. A race picked ON this page
+    // used to repaint it (raceFinderRedraw); the race is confirmed on the page before now, so every arrival paints it.
+    // It writes one box and never renders, so wire() running after every render cannot loop on it.
+    wizGoalInfoPaint();
   }
   // The fitness step: the time typed repaints the paces it means, in place.
   const rt = $("s_rectime");

@@ -26,9 +26,14 @@ function fnBody(name: string): string {
   }
   throw new Error("unbalanced braces in " + name);
 }
-const mkIds = (st: string, cr: string, personalized: boolean): string[] => new Function("S", "C", "P",
+// ⚠️ RESTATED FOR R2 (2026-12-03): the step list also asks the goal card's two questions — is "What is this plan for?"
+// asked (an adult), and is the plan for a race — so the harness answers them, for the three plans there are. The rhythm
+// test below sweeps all three, so the two new pages (aim, race) are held to sections like every other step.
+const KINDS = [{ asked: true, noRace: false }, { asked: true, noRace: true }, { asked: false, noRace: false }];
+const mkIds = (st: string, cr: string, personalized: boolean, k = KINDS[0]!): string[] => new Function("S", "C", "P", "K",
   "let profile = { personalized: P }; let draft = { status: S, canrun: C };" +
-  "function isBeginnerStatus(x) { return x === 'new' || x === 'building'; }" + fnBody("wizStepIds") + "; return wizStepIds();")(st, cr, personalized);
+  "function isBeginnerStatus(x) { return x === 'new' || x === 'building'; }" +
+  "function goalKindAsked() { return K.asked; } function goalNoRaceNow() { return K.noRace; }" + fnBody("wizStepIds") + "; return wizStepIds();")(st, cr, personalized, k);
 
 test("one spacing rhythm: every step is built from sections, and the sections own the spacing", () => {
   // The stylesheet: sections stack var(--s4) apart with a hairline; everything inside one is var(--s3) apart; nothing
@@ -42,7 +47,8 @@ test("one spacing rhythm: every step is built from sections, and the sections ow
   // Every step the wizard can show (derived from the real step list) is drawn as sections — the summary as its own stack.
   const body = decomment(fnBody("wizBody"));
   const ids = new Set<string>();
-  for (const st of ["", "new", "building", "regular", "competitive"]) for (const cr of ["", "no", "20", "30"]) mkIds(st, cr, false).forEach((i) => ids.add(i));
+  for (const st of ["", "new", "building", "regular", "competitive"]) for (const cr of ["", "no", "20", "30"]) for (const k of KINDS) mkIds(st, cr, false, k).forEach((i) => ids.add(i));
+  for (const id of ["aim", "race"]) assert.ok(ids.has(id), "the sweep never reached the " + id + " page");
   for (const id of ids) {
     const at = body.indexOf('if (id === "' + id + '")');
     assert.ok(at >= 0, "no branch for step " + id);
@@ -58,8 +64,8 @@ test("one spacing rhythm: every step is built from sections, and the sections ow
 });
 
 test("BLOCKER: the wizard asks about strength, on every plan, and the answer is the plan's own strength answer", () => {
-  for (const p of [true, false]) for (const st of ["new", "building", "regular", "competitive"]) {
-    const ids = mkIds(st, "30", p);
+  for (const p of [true, false]) for (const st of ["new", "building", "regular", "competitive"]) for (const k of KINDS) {
+    const ids = mkIds(st, "30", p, k);
     assert.ok(ids.includes("strength") && ids.indexOf("strength") > ids.indexOf("plan") && ids.indexOf("strength") < ids.indexOf("summary"),
       "strength is not asked in 'Your week' for " + st);
   }

@@ -51,13 +51,18 @@ test("BLOCKER: the safety step is FIRST, in both branches, and ahead of the goal
   // Driven, not grepped: the real wizStepIds, run for every status and both personalized states.
   const src = fnOf("wizStepIds");
   assert.ok(src.length > 100, "wizStepIds is missing");
-  const make = (personalized: boolean, status: string) =>
-    new Function("profile", "draft", "isBeginnerStatus", src + "; return wizStepIds();")(
-      { personalized }, { status }, (s: string) => s === "new" || s === "building");
+  // ⚠️ RESTATED FOR R2 (2026-12-03): the step list also asks the goal card's two questions (is "What is this plan for?"
+  // asked, and is the plan for a race), so they are answered here for the three plans there are — and the safety step is
+  // first in every one of them, ahead of the two pages the goal page became as well as the goal.
+  const KINDS = [{ asked: true, noRace: false }, { asked: true, noRace: true }, { asked: false, noRace: false }];
+  const make = (personalized: boolean, status: string, k: { asked: boolean; noRace: boolean }) =>
+    new Function("profile", "draft", "isBeginnerStatus", "goalKindAsked", "goalNoRaceNow", src + "; return wizStepIds();")(
+      { personalized }, { status }, (s: string) => s === "new" || s === "building", () => k.asked, () => k.noRace);
   let checked = 0;
   for (const personalized of [false, true]) {
-    for (const status of ["", "new", "building", "regular", "competitive"]) {
-      const ids = make(personalized, status);
+    for (const status of ["", "new", "building", "regular", "competitive"]) for (const k of KINDS) {
+      const ids = make(personalized, status, k);
+      for (const later of ["aim", "race"]) if (ids.indexOf(later) >= 0) assert.ok(ids.indexOf(later) > ids.indexOf("safety"), later + " is asked before the safety question");
       assert.equal(ids[0], "safety",
         "the wizard does not open on the safety step (personalized=" + personalized + ", status=" + status + ")");
       assert.ok(ids.indexOf("goal") > ids.indexOf("safety"),

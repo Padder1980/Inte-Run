@@ -201,16 +201,32 @@ test("BLOCKER: age is asked before the goal, and asked exactly once", () => {
   // now in BOTH paths (a second plan drops only the name and photo) and comes before the level, the big goal and the goal.
   // Driven on the REAL wizStepIds for every level and every answer to "can you run 30 minutes", rather than read off
   // array literals the function no longer has.
-  const mk = (st: string, cr: string, personalized: boolean): string[] => new Function("S", "C", "P",
+  // ⚠️ RESTATED FOR R2 (2026-12-03): the goal page became "aim" (What is this plan for?), "race" (Find your race) and
+  // "goal". The race list is cut to the distances an age allows and "aim" is never asked of a 12–17 runner, so BOTH new
+  // pages depend on the age and must come after it, like the level, the big goal and the goal. The step list asks the
+  // goal card's own two questions, answered here for the three plans there are (an adult's race, an adult's plan with no
+  // race, a 12–17 runner's).
+  const KINDS = [{ asked: true, noRace: false }, { asked: true, noRace: true }, { asked: false, noRace: false }];
+  const mk = (st: string, cr: string, personalized: boolean, k: { asked: boolean; noRace: boolean }): string[] => new Function("S", "C", "P", "K",
     "let profile = { personalized: P }; let draft = { status: S, canrun: C };" +
-    "function isBeginnerStatus(x) { return x === 'new' || x === 'building'; }" + fn("wizStepIds") + "; return wizStepIds();")(st, cr, personalized);
-  for (const st of ["", "new", "building", "regular", "competitive"]) for (const cr of ["", "no", "20", "30"]) for (const p of [true, false]) {
-    const ids = mk(st, cr, p);
+    "function isBeginnerStatus(x) { return x === 'new' || x === 'building'; }" +
+    "function goalKindAsked() { return K.asked; } function goalNoRaceNow() { return K.noRace; }" + fn("wizStepIds") + "; return wizStepIds();")(st, cr, personalized, k);
+  const seen = new Set<string>();
+  for (const st of ["", "new", "building", "regular", "competitive"]) for (const cr of ["", "no", "20", "30"]) for (const p of [true, false]) for (const k of KINDS) {
+    const ids = mk(st, cr, p, k);
     const you = ids.indexOf("you");
     for (const later of ["level", "dream", "goal"]) {
       assert.ok(you >= 0 && ids.indexOf(later) > you, "a wizard path puts " + later + " before the age (" + ids.join(", ") + ")");
     }
+    for (const later of ["aim", "race"]) {
+      if (ids.indexOf(later) < 0) continue;
+      seen.add(later);
+      assert.ok(ids.indexOf(later) > you, "a wizard path puts " + later + " before the age (" + ids.join(", ") + ")");
+    }
+    // A 12–17 runner (never asked what the plan is for, never a plan with no race) goes straight to the race page.
+    if (!k.asked) assert.ok(ids.indexOf("aim") < 0 && ids.indexOf("race") > ids.indexOf("dream"), "a 12–17 path asks what the plan is for, or skips the race page");
   }
+  assert.ok(seen.has("aim") && seen.has("race"), "the sweep never reached the two pages the goal page became");
   // Exactly one wizard step renders the age select, and it is the you step.
   const body = nocomment(fn("wizBody"));
   const occurrences = (body.match(/id="s_age"/g) || []).length;

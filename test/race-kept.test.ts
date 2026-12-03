@@ -69,12 +69,14 @@ const FNS = ["needsPacePrompt", "openPacePrompt", "openProfileEdit", "closeProfi
   "isBeginnerStatus", "goalsForAge", "currentAgeAnswer", "derivedGoalS", "formStartIso",
   "strMinVal", "strLevelVal", "strGoalVal", "kitFromField", "kitToField", "strengthKitOf", "strengthDaysOf", "returnKind",
   "goalCardWithFinder", "goalCardInner", "raceFinderHtml", "raceRowInner", "raceDateLabel", "racePlaceLabel", "raceResultsHtml",
+  // R2: the list no longer waits for a letter — nothing typed shows the popular races, from tomorrow on
+  "raceFromIso", "raceRowsHtml",
   "racePick", "raceClear", "raceDraftHold", "raceFinderRedraw", "raceFinderDists", "refreshGoalBlock", "goalNoRaceNow", "goalKindAsked", "isNoRace",
   "targetChosen", "fmtTimeFull", "esc", "profileImpact", "profileImpactHtml",
   // the owner's ruling (race day stays put) and the honest state of a plan that had already moved
   "raceDayFixed", "raceOffDay", "raceBackToDay", "raceFixOpen", "raceFixedRowHtml", "planHeadHtml"];
 const CONSTS = ["MONTHS", "DIST_M", "RACE_LABEL", "FINISH_LABEL", "GOAL_BY_STATUS", "STR_DEFAULT_MIN", "STR_DEFAULT_LEVEL", "STR_DEFAULT_GOAL",
-  "SETUP_TOPICS", "RACE_BADGE", "RACE_CHIP", "RACE_FINDER", "RACE_DRAFT_KEYS", "PRIMARY_TYPES"];
+  "SETUP_TOPICS", "RACE_BADGE", "RACE_CHIP", "RACE_FINDER", "RACE_POPULAR_FIRST", "RACE_DRAFT_KEYS", "PRIMARY_TYPES"];
 /** In the page's own declaration order: a const that reads a later const throws, as it would in the app. */
 const CONST_SRC = CONSTS.map((n) => ({ n, at: SRC.indexOf("\nconst " + n + " = ") })).sort((a, b) => a.at - b.at).map((c) => constDecl(c.n)).join("\n");
 

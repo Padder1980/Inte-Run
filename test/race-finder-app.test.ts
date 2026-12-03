@@ -37,8 +37,8 @@ const ICON = { search: "<svg></svg>", chevDown: "<svg></svg>" };
 
 function finder(today = "2026-12-01") {
   return new Function("RC", "ICON", "todayIso",
-    konst("MONTHS") + "\n" + konst("RACE_BADGE") + "\n" + konst("RACE_CHIP") + "\n" + konst("RACE_FINDER") + "\n" +
-    ["esc", "raceEventOf", "raceDateLabel", "racePlaceLabel", "raceRowInner", "raceResultsHtml", "raceFinderHtml"].map(fn).join("\n") +
+    konst("MONTHS") + "\n" + konst("RACE_BADGE") + "\n" + konst("RACE_CHIP") + "\n" + konst("RACE_POPULAR_FIRST") + "\n" + konst("RACE_FINDER") + "\n" +
+    ["esc", "raceEventOf", "raceDateLabel", "racePlaceLabel", "raceRowInner", "raceFromIso", "raceRowsHtml", "raceResultsHtml", "raceFinderHtml"].map(fn).join("\n") +
     "\nreturn { RACE_FINDER, raceEventOf, raceResultsHtml, raceFinderHtml, raceDateLabel };")(RC, ICON, () => today);
 }
 
@@ -55,7 +55,12 @@ test("searching: real races from the directory, soonest first, only the distance
   // A runner whose level or age stops at 10K is never shown a half or a marathon.
   const short = F.raceResultsHtml("london", "", ["5k", "10k"]);
   assert.ok(!/Half Marathon<\/span>|· Marathon</.test(short), "a half or a marathon was offered to a runner who cannot choose one");
-  assert.match(F.raceResultsHtml("", "", ["half"]), /Type your race’s name/, "an empty search lists races instead of asking");
+  // ⚠️ RESTATED FOR R2 (2026-12-03, the owner: "popular races first, then a search bar"). Nothing typed used to ASK
+  // ("Type your race’s name…") and show nothing; it now shows the popular races, each one a row that can be picked. What
+  // the list holds, for every runner and on every date, is held in test/race-page.test.ts.
+  const empty = F.raceResultsHtml("", "", ["half"]);
+  assert.match(empty, /<div class="rf-h">Popular races<\/div>/, "nothing typed does not show the popular races");
+  assert.ok((empty.match(/data-rfpick="/g) || []).length >= 1 && !/Type your race/.test(empty), "nothing typed still shows an empty list");
   assert.match(F.raceResultsHtml("zzzz", "", ["half"]), /No race in our list matches/, "no match does not say so");
 });
 
@@ -77,7 +82,11 @@ test("a chosen race stands in for the distance and date, and names the plan", ()
 test("wired: the screens draw the finder, the profile keeps the race only while it is still the goal, and the plan is named after it", () => {
   const code = nocomment(SRC);
   // The goal card itself stays the plain builder: the finder is slotted in at its placeholder by the screens.
-  assert.match(nocomment(fn("goalCardInner")), /ask \+ '<!--rf-->'/, "the goal card has no place for the finder");
+  // (R2: the race-or-no-race question left the card for a page of its own, so the placeholder now opens the card.)
+  assert.match(nocomment(fn("goalCardInner")), /let h = '<!--rf-->' \+/, "the goal card has no place for the finder");
+  // R2: and plan setup's own race page draws the same finder, as a page.
+  assert.match(code, /'<div id="raceBody" class="wz-fields">' \+ raceFinderHtml\(\{ raceEvent: wizRaceChosen\(\), page: true \}, raceFinderDists\(\)\)/,
+    "plan setup's race page does not draw the finder");
   for (const caller of [/const secGoal = goalCardWithFinder\(/, /gb\.innerHTML = goalCardWithFinder\(st, cur\)/,
     /'<div id="goalBody" class="wz-fields">' \+ goalCardWithFinder\(/])
     assert.match(code, caller, "a screen draws the goal card without the finder: " + caller);

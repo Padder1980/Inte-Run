@@ -1320,3 +1320,4 @@ plans). Harness lists restated in `pause-pickup`, `realign`, `plan-queue`, `road
 both guards were tightened: the hidden field's place is now read from the parsed card, not a pattern, and the race-day
 card's sentence is read off the real card with a queued plan whose race has passed, not off its source. `npm run verify`: "verify OK · build 0 · voices clean · 3 blocks · tsc 1 pinned · tests 2413/0 ×3 tz · audits ok · 9m06s".
 Driven in a browser at 375×812, light and dark (headless Chrome, a throwaway profile on port 8641).
+**Pushed 2026-12-03 (`7d9ef92`, Pages deployed) and confirmed by the owner on his phone the same day: "My race stayed."**

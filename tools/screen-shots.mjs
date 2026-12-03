@@ -143,6 +143,16 @@ export const SCENES = [
   { name: "parkrun-5k-checkpoint", seed: profileSeed({ goalDist: "5k", targetS: 1440 }), steps: [
     "(() => { profile.road = roadFromProposal(roadProposalFor(profile), profile); recompute(); computeToday(); saveProfileStore(); render(); return roadLegsNow(profile) ? 'road' : 'no road'; })()",
     ...ADD_RACE], wait: 600 },
+  // 2026-12-03 — his report: a parkrun added on a Base Saturday showed as a rest day. A half on the road plan setup lays
+  // (Base, then the race block), a parkrun on the second Saturday Add a race offers, saved, then that week of the plan with
+  // the Saturday in view. Take it with --date 2026-12-03 for his own Saturday, 12 December.
+  { name: "parkrun-road-week", seed: profileSeed(), steps: [
+    "(() => { profile.road = roadFromProposal(roadProposalFor(profile), profile); recompute(); computeToday(); saveProfileStore(); render(); const l = roadLegsNow(profile); return l ? l.map((x) => x.kind + x.weeks).join('>') : 'no road'; })()",
+    ...ADD_RACE, PARKRUN_OPEN, PARKRUN_FILL("hartlepool", 1),
+    "(() => { const b = document.querySelector('#sheetBody [data-pruse]'); if (!b) return 'no use'; b.click(); return 'chosen'; })()",
+    SAVE_RACE,
+    "(() => { const w = PLAN.weeks.find((x) => x.secondaryRace && x.secondaryRace.role === 'race'); if (!w) return 'no race week'; selectPlanWeek(w.index); return 'week ' + w.index + ' (' + RAW.weeks[w.index - 1].stage + ') ' + profile.bRace.dateIso; })()"],
+    wait: 900, scroll: "(() => { const n = [...document.querySelectorAll('#view *')].find((x) => !x.children.length && x.textContent.trim() === 'Hartlepool parkrun'); if (n) n.scrollIntoView({ block: 'center' }); return n ? 1 : 'no parkrun row'; })()" },
 ];
 
 // ---- the clock: the page's Date moved to a chosen day, 07:10, and running on from there ------------------------

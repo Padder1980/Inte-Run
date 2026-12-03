@@ -397,6 +397,28 @@ test("BLOCKER: a parkrun inside a half plan — it lands in Add a race, says wha
   assert.equal(b.api.bRaceLabel(b.profile.bRace), "Albert parkrun");
 });
 
+test("BLOCKER: a race the plan did not take is never said to be in your plan — the save is undone and the runner told (2026-12-03)", () => {
+  // The owner's parkrun on a Base Saturday was saved and toasted "is in your plan" while the engine had dropped it (a road
+  // asked only its race block: test/b-race-road.test.ts). Here an engine that drops every B-race stands in for any future
+  // disagreement between the window the sheet offers and the weeks the engine builds.
+  const drop = (o: any) => ({ ...o, secondaryRace: undefined });
+  const R: any = {};
+  for (const k of Object.keys(RC)) R[k] = (RC as any)[k];
+  R.generatePlan = (a: any, g: any, o: any) => RC.generatePlan(a, g, drop(o));
+  R.buildPlanSummary = (a: any, g: any, o: any) => RC.buildPlanSummary(a, g, drop(o));
+  const b = bSandbox("half", { RC: R });
+  const w = b.api.bRaceWindow();
+  const sat = nextSats(w.fromIso, 3, w.toIso)[2]!;
+  const weeks = JSON.stringify(b.api.raw().weeks);
+  b.api.setDraft({ distance: "5k", dateIso: sat, event: { kind: "parkrun", name: "Albert parkrun", dist: "5k", date: sat } });
+  b.api.saveRaceDraft();
+  assert.equal(b.profile.bRace, null, "a race the plan did not take was kept in the profile");
+  assert.ok(!b.toasts.some((t: string) => /is in your plan/.test(t)), "the runner was told a dropped race is in the plan");
+  assert.equal(b.toasts.pop(), "That race could not go into your plan on that day — your plan is unchanged.");
+  assert.equal(JSON.stringify(b.api.raw().weeks), weeks, "the plan is not what it was");
+  assert.ok(!b.calls.includes("save") && !b.calls.includes("close"), "the save went ahead");
+});
+
 test("BLOCKER: a 5K plan has no room for a parkrun as a second race — said plainly, pointing to the checkpoint a parkrun already counts for", () => {
   const b = bSandbox("5k");
   assert.equal(b.api.bRaceWindow(), null, "a 5K plan offers a race inside it");

@@ -20321,6 +20321,15 @@ function saveRaceDraft() {
     profile.bRace = before.bRace;
     toast("That did not work \u2014 your plan is unchanged."); return;
   }
+  // \u26a0\ufe0f 2026-12-03 \u2014 NEVER "IS IN YOUR PLAN" UNLESS IT IS. The engine places a B-race only inside its own window, and a
+  // road once asked only its race block: the owner's parkrun on a Base Saturday was saved, toasted, and drawn as a rest
+  // day. The engine now asks the whole road (generateRoadPlan), and should the two ever disagree again the save is
+  // undone and the runner told, rather than shown a race that is not there.
+  if (!bRacePlaced()) {
+    profile.bRace = before.bRace;
+    try { recompute(); } catch (e) {}
+    toast("That race could not go into your plan on that day \u2014 your plan is unchanged."); return;
+  }
   computeToday(); state.planWeek = planDefaultWeek(); state.selWeek = CURRENT_WEEK; state.selDay = TODAY_DOW;
   seedDone(); restoreTicks(ticks); saveProfileStore();
   RACE_DRAFT = null;

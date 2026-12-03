@@ -1538,6 +1538,14 @@ function generateRoadPlan(athlete: Athlete, goal: Goal, options: GenerateOptions
   weeksOut.push(...blockWeeks);
   // Every week numbered in road order (as before when the road starts at Rebuild: the foundation 1…F, the race block on).
   weeksOut.forEach((w, i) => { w.index = i + 1; });
+  // ⚠️⚠️ 2026-12-03 — A B-RACE ANYWHERE ON THE ROAD, NOT ONLY IN ITS RACE BLOCK. The race block above is asked to place it,
+  // but its window is its own (from ITS week 2), so a race in Base — or in the race block's first week — was dropped
+  // without a word while the app, reading the whole road's window, offered that day and said "is in your plan": the
+  // owner's parkrun on a Base Saturday showed as a rest day. Asked again here of the whole road, by the same builder
+  // and the same window the app reads (secondaryRaceWindow over these weeks). A race the block already placed is left
+  // exactly as it was.
+  const sr = rest.secondaryRace;
+  if (sr && !weeksOut.some((w) => w.secondaryRace?.role === "race")) applySecondaryRace(weeksOut, goal, raceBlock.paces, sr);
 
   // The road, as delivered: consecutive weeks of one stage are one leg of it.
   const legs: Array<{ kind: StageKind; weeks: number }> = [];
@@ -2980,6 +2988,10 @@ const RACE_IN_A_SENTENCE: Record<string, string> = {
  * Read off the plan's own weeks, so the app's pickers and the generator ask one question.
  *  - SHORTER THAN THE GOAL RACE: a B-race is a step on the way, never the destination.
  *  - FROM WEEK 2: week 1 is the run-in, and often a part week.
+ *  - ⚠️ 2026-12-03 — NEVER IN A ROAD'S WALK-RUN OR REBUILD WEEKS (NO_B_RACE_STAGE): those weeks are getting started and
+ *    coming back, easy running only, and a runner there is offered no parkrun test either (blockTestsFor). On a road the
+ *    window opens on the first week after them — and it covers the WHOLE road, Base included (generateRoadPlan places it
+ *    there: the owner's parkrun on a Base Saturday came out as a rest day, because only the race block was ever asked).
  *  - TO THE LAST WEEK BEFORE THE TAPER, which belongs to the goal race — and never within three days of race
  *    week, so the two days of recovery after it stay out of race week too (a one-week taper's last non-taper
  *    week ends the day before race week begins). With a two-week taper that is at least 14 days before a Sunday
@@ -2987,6 +2999,8 @@ const RACE_IN_A_SENTENCE: Record<string, string> = {
  *    a number typed again.
  * Null when no day, or no distance, fits.
  */
+/** A road's stages that hold no B-race: getting started and coming back (secondaryRaceWindow). */
+const NO_B_RACE_STAGE: ReadonlySet<StageKind> = new Set<StageKind>(["walkrun1", "walkrun2", "rebuild"]);
 export function secondaryRaceWindow(
   weeks: PlannedWeek[],
   goal: Goal,
@@ -2997,8 +3011,10 @@ export function secondaryRaceWindow(
   const monday = (iso: string) => addDays(iso, -dayOfWeekMondayZero(iso));
   let lastBuild = -1;
   for (let i = weeks.length - 2; i >= 1; i--) if (weeks[i]!.phase !== "taper") { lastBuild = i; break; }
-  if (lastBuild < 1) return null;
-  const fromIso = monday(weeks[1]!.startDateIso);
+  let first = 1;
+  while (first < weeks.length && NO_B_RACE_STAGE.has(weeks[first]!.stage as StageKind)) first++;
+  if (lastBuild < first) return null;
+  const fromIso = monday(weeks[first]!.startDateIso);
   let toIso = addDays(monday(weeks[lastBuild]!.startDateIso), 6);
   const cap = addDays(monday(goal.raceDateIso), -3);
   if (cap < toIso) toIso = cap;

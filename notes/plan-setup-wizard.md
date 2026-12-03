@@ -426,3 +426,7 @@ only ever refused by the date box in front of it — both tests were strengthene
 Saturday handed straight to Use) and the whole set run again. `npm run verify` also caught a Road Map batch comment that
 quoted "parkrun" (its guard reads every quoted word there as a step id): reworded.
 `npm run verify`: "verify OK · build 0 · voices clean · 3 blocks · tsc 1 pinned · tests 2463/0 ×3 tz · audits ok · 8m12s".
+
+**R4 follow-up (2026-12-03, his report from his phone):** a parkrun added in Add a race on a Base Saturday showed as a
+rest day — a road asked only its race block to place a B-race. Fixed in the engine for every B-race on a road; the full
+record is the last chapter of `notes/plan-engine-models.md`.

@@ -615,3 +615,41 @@ to the goal, linearly, reaching it `GOAL_PACE_FULL_WEEKS` (4) before the race. `
 the prediction is byte-identical to before (the same `paces` object). The ramp starts at `GenerateOptions.fitnessAsOfIso`
 (the app's fitness stamp, `fitnessAsOfFor`), so a retest restarts the build from its own week. `PACE_MODEL_VERSION` → 3.
 The full chapter, with the other six speed-work changes and every measurement: the last chapter of `notes/plan-audits.md`.
+
+## A B-RACE ON A ROAD GOES WHERE THE APP SAID (his report, 2026-12-03)
+
+**What he saw:** "the park run doesn't show up in the plan after I've added it. I added a park run to the 12th December
+and when I went that week, the Saturday just said rest." Add a race had saved it and toasted "… is in your plan."
+
+**Why:** a road (B14: Rebuild / Base stages, then the race block) handed `secondaryRace` to the RACE BLOCK only
+(`generateRoadPlan` → `generatePlan(raceTrack, goal, { ...rest, startDateIso: raceStartIso })`), and `applySecondaryRace`
+asks `secondaryRaceWindow` of the weeks it is given — the race block's, from ITS week 2. The app's `bRaceWindow` reads
+the window off the whole road (`RAW.weeks`), so it offered every Base Saturday; the engine dropped them without a word.
+Measured: 520 of 1,176 Saturdays offered across roads (every one in the foundation, or the race block's own first week).
+Nothing to do with parkrun itself: any B-race in Base was lost the same way since B7 and B14 met. Plans without a road
+were never affected (the app and the engine read one window off the same weeks).
+
+**The fix (`src/plan/generate-plan.ts`):**
+- `generateRoadPlan`, after the road's weeks are assembled and numbered: if no week holds the B-race yet,
+  `applySecondaryRace(weeksOut, goal, raceBlock.paces, sr)` — the same builder and the same window the app reads, now over
+  the whole road. A race the block already placed is left exactly as it was (the call is skipped).
+- `secondaryRaceWindow` opens on the first week from week 2 whose `stage` is not walk-run or Rebuild
+  (`NO_B_RACE_STAGE`): getting started and coming back are easy running only, and those runners get no parkrun test either
+  (`blockTestsFor`). Before, those days were offered and dropped; now they are not offered. Plans without a road have no
+  `stage`, so their window is unchanged. ⚠️ A runner whose stored B-race sits in a Rebuild week sees Planned breaks say
+  "no longer fits your plan" (the existing `bRacePlaced()` line), as after any change that moves the window.
+- `saveRaceDraft` (web/app.ts): after `recompute()`, if `!bRacePlaced()` the save is undone (profile and plan back) and the
+  runner told "That race could not go into your plan on that day — your plan is unchanged." Never "is in your plan"
+  unless it is.
+
+**Guards:** `test/b-race-road.test.ts` — every Saturday (and the window's first and last day) offered on 84 roads
+(regular with no / some / plenty of mileage, a break, an injury, the habit-builder, walk-run × 10K / half / marathon ×
+3 and 5 days × two runways) gets one 5K race on that day, marked, with rest the day after, a recovery jog the day after
+that, nothing hard the day before, no hard days side by side, and every other week byte for byte the road without it
+(1,580 placements, 571 in Base weeks); the window never reaches a walk-run or Rebuild week and opens on the first week
+after them; his own case by name (a half on a Base road, a 5K on Saturday 12 December 2026 is the race). And a
+`test/parkrun-app.test.ts` case: an engine that drops every B-race → the save is undone and the runner told. **6 of 6
+re-breaks caught** (the post-pass removed; the window opening in Rebuild, a week late, or in walk-run; the save's check
+removed or its undo removed). Screenshot scene `parkrun-road-week` (take it with `--date 2026-12-03`): Saturday 12
+December reads "Hartlepool parkrun" in a Base week, light and dark.
+`npm run verify`: "verify OK · build 0 · voices clean · 3 blocks · tsc 1 pinned · tests 2467/0 ×3 tz · audits ok · 8m10s".

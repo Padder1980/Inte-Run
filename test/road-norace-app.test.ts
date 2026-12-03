@@ -195,7 +195,7 @@ test("BLOCKER: through the real engine, the weeks already laid out never change 
 const APP_FNS = ["applyProfile", "fitnessAsOfFor", "fitSigOf", "planStartIso", "blockStartIso", "holdBeforeStart", "firstShownWeek", "returnKind",
   "experienceFor", "resolvedStatus", "trainingYearsFor", "typeCeilingFor", "isNoRace", "noRaceGoalRoad", ...ROAD_FNS,
   "wizFieldVal", "draftFromForm", "raceEventFor", "raceEventOf", "roadDaysEdited", "formStartIso", "isBeginnerStatus", "goalsForAge", "currentAgeAnswer", "derivedGoalS",
-  "goalNoRaceNow", "goalKindAsked", "wizStepError", "goalCardInner", "seg", "planHeadHtml", "targetChosen", "esc",
+  "goalNoRaceNow", "goalKindAsked", "wizStepError", "goalCardInner", "seg", "planHeadHtml", "raceOffDay", "raceDayFixed", "raceDateLabel", "targetChosen", "esc",
   // the goal card's target time is a time wheel (2026-12-01)
   "timeWheelHtml", "twParse", "twFormat", "twSayHtml", "goalWheelStart",
   "roadProposalFor", "roadFromProposal", "noRaceShifted", "noRaceRoadFrom", "alfieRaceFacts", "planName", "wizAmbitionOf", "wizIntakeOf", "strengthToggleHtml", "strengthDaysOf"];

@@ -6131,6 +6131,24 @@ html.kbup .club-txc { bottom: var(--kbh, 0px); }
 .rf-after { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); }
 .rf-after .mini-btn { flex: none; }
 .rf-hide { display: none !important; }
+/* R1: a chosen race whose plan no longer builds to its day. The peak colour's tint, the app's "look at this" without
+   being the stop colour; the words are in ink, measured on the tint in both themes. */
+.rf-off { margin: 0; padding: var(--s3); border-radius: var(--r-card); font-size: var(--t-meta); line-height: 1.5;
+  color: var(--ink); background: color-mix(in srgb, var(--peak) 12%, var(--surface));
+  border: 1px solid color-mix(in srgb, var(--peak) 45%, var(--line)); }
+.rf-acts { display: flex; flex-wrap: wrap; gap: var(--s2); }
+.rf-acts .mini-btn { flex: 1 1 auto; margin-top: 0; justify-content: center; }
+/* R1: the Plan card's line for a plan that has moved off its race's day: the same tint, and the whole line is the tap. */
+.plan-raceoff { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); width: 100%;
+  min-height: var(--tap); margin: var(--s3) 0 0; padding: var(--s2) var(--s3); text-align: left; cursor: pointer;
+  font: inherit; font-size: var(--t-meta); line-height: 1.45; color: var(--ink); border-radius: var(--r-card);
+  background: color-mix(in srgb, var(--peak) 12%, var(--surface)); border: 1px solid color-mix(in srgb, var(--peak) 45%, var(--line)); }
+.plan-raceoff-go { flex: none; font-weight: 700; color: var(--ink); }
+/* R1: a choice that is NOT offered (race day stays put): .po-opt's shape with the dashed edge this app uses for
+   "unavailable, and here is why" (.ew-off) — never dimmed, because the reason is the most important thing in it. */
+.po-opt.po-off { border-style: dashed; cursor: default; }
+.po-off .po-b b { color: var(--ink); }
+.po-off .po-off-btn { margin-top: var(--s3); }
 /* ── PLAN STICKERS (owner, 2026-12-01) ──────────────────────────────────────────────────────────────────────────────
    A swipeable row of stickers over a story-like backdrop (a photograph's colours, so the light card, the dark card and
    the card-less style all read as they will on a story), dots, one line of help, then Save and Done. */
@@ -7819,6 +7837,12 @@ function profileImpact(pf) {
   const lost = Object.keys(state.dayOverride || {}).filter((k) => !liveIds[k]).length;
   // A dial the engine had to step back from says so here, before saving, in the words the Plan screen will use.
   const steppedBack = (out.plan.notes || []).filter((n) => /^You asked for/.test(n));
+  // ⚠️⚠️ R1 (2026-12-03): AND THE RACE ITSELF. It names the plan but is not an engine input, so no figure above can see
+  // it go: a save that took a chosen race off the plan read "Your plan comes out the same either way. Saving is safe."
+  // Whatever path a changed race arrives by, the preview names it before anything is saved, and is never "none".
+  const raceName = (p) => (p && p.raceEvent && p.raceEvent.name ? String(p.raceEvent.name) : "");
+  const raceWas = typeof profile !== "undefined" ? raceName(profile) : raceName(pf);
+  if (raceWas !== raceName(pf)) rows.push({ label: "Your race", was: raceWas || "None chosen", now: raceName(pf) || "None chosen", up: false });
   return { out: out, rows: rows, lost: lost, steppedBack: steppedBack, none: !rows.length && !lost && !steppedBack.length };
 }
 function profileImpactHtml(imp) {
@@ -9104,6 +9128,9 @@ function realignPickup(ev) {
   if (stopI < 0) stopI = 0;
   const w = nowI - stopI;
   if (nowI < 0 || w < 1) return null;
+  // ⚠️⚠️ R1 — WITH A NAMED RACE CHOSEN, PICKING UP IS NOT AN ANSWER: it moves race day (raceDayFixed, the owner's ruling of
+  // 2026-12-03). Said, not hidden: the card shows it as not offered (realignOptions), and no change is ever built.
+  if (!nr && raceDayFixed()) return { fixed: true, weeks: w };
   // ⚠️ AFTER A PAUSE THE BLOCK IS LAID OUT FROM AN EARLIER DAY THAN IT STARTED AGAIN ON (blockStartIso). That day is
   // the one that moves; the day it started again stays, and so do the weeks held before it. Moving the start
   // instead would hide more weeks and leave the runner exactly where they were.
@@ -9159,7 +9186,9 @@ function realignOptions(ev) {
   if (long) out.push({ id: "newplan", t: "Start a new plan", s: "Answer the setup questions again, so the plan is built on where you are now.", rec: true });
   if (!long) {
     const p = realignPickup(ev);
-    if (p) out.push({ id: "pickup", t: "Pick up where you left off", pick: p, rec: tierId === "nudge" || tierId === "resume",
+    // R1: not offered while a named race is chosen — a row that says so (off), which answerRealign never takes.
+    if (p && p.fixed) out.push({ id: "pickup", t: "Pick up where you left off", off: true });
+    else if (p) out.push({ id: "pickup", t: "Pick up where you left off", pick: p, rec: tierId === "nudge" || tierId === "resume",
       s: "Back to week " + p.pre.index + " (" + reentryKm(p.pre.km) + " km)" + (race ? ", and your target date moves from " + race + " to " + runDateLabelIso(p.race) : "") + "." });
   }
   const changes0 = long ? { startDateIso: todayIso(), blockFromIso: "", pauseWeeks: 0, returning: "break" }
@@ -9171,8 +9200,9 @@ function realignOptions(ev) {
     s: "Week 1 from this week (" + reentryKm(r.km) + " km)" + (race ? ", still building to " + race + " over " + r.weeks + " weeks" : "") +
       (long ? ", with the gentler start for time off" : "") + "." });
   out.push(carry);
-  if (!out.some((o) => o.rec)) { const first = out.find((o) => o.id !== "carry"); if (first) first.rec = true; }
-  return out.length > 1 ? out : [];
+  if (!out.some((o) => o.rec)) { const first = out.find((o) => o.id !== "carry" && !o.off); if (first) first.rec = true; }
+  // A question needs two real answers: a row that says what is not offered (off) is not one.
+  return out.filter((o) => !o.off).length > 1 ? out : [];
 }
 /**
  * B6 — the question to ask now, or null. Asked when the runner has slipped (REALIGN_RANK), once per lapse — a
@@ -9203,12 +9233,14 @@ function realignCard() {
   const why = ev.tier === "misses"
     ? "Rather than carrying that work forward, the week ahead can be made easier, so you pick the plan back up gently."
     : pauseTierFor(ev.gap).why;
-  const opt = (o) => '<button class="po-opt' + (o.rec ? " rec" : "") + '" data-realign="' + o.id + '">' +
+  const opt = (o) => o.off ? raceFixedRowHtml(o.t + " is not offered", "It would move race day.") :
+    '<button class="po-opt' + (o.rec ? " rec" : "") + '" data-realign="' + o.id + '">' +
     (o.rec ? '<span class="po-rec">Recommended</span>' : "") +
     '<span class="po-t">' + esc(o.t) + '</span><span class="po-b">' + esc(o.s) + '</span></button>';
   return '<div class="card wk-review re-card"><div class="db-head"><span class="db-ic">' + ICON.alfie + '</span><span>Getting back on track</span></div>' +
     '<div class="db-body"><p>' + esc(head) + '</p><p>' + esc(why) + '</p><p><b>How do you want to pick it back up?</b></p></div>' +
-    '<div class="re-opts">' + q.options.map(opt).join("") + '</div>' +
+    // R1: the answers first, then what is not offered and why (the pause sheet's order).
+    '<div class="re-opts">' + q.options.filter((o) => !o.off).map(opt).join("") + q.options.filter((o) => o.off).map(opt).join("") + '</div>' +
     '<p class="mp-note">Nothing changes until you choose, and you can undo straight after.</p></div>';
 }
 /**
@@ -9220,7 +9252,7 @@ function realignCard() {
 function answerRealign(choice) {
   const q = currentRealign();
   if (!q) return;
-  const o = q.options.find((x) => x.id === choice);
+  const o = q.options.find((x) => x.id === choice && !x.off);
   if (!o) return;
   const beforeRec = loadRealign();
   saveRealign({ key: q.ev.key, tier: q.ev.tier, answer: choice, answeredIso: todayIso() });
@@ -17149,7 +17181,15 @@ function closeSheet() { slogFlush(); PROFILE_EDIT_OPEN = false; state.setupFocus
  */
 function dropSheetForm() {
   const b = $("sheetBody");
-  if (b && b.querySelector('[id^="s_"]')) b.innerHTML = "";
+  if (!b || !b.querySelector('[id^="s_"]')) return;
+  b.innerHTML = "";
+  // ⚠️ R1 (2026-12-03): AND WHAT THE RACE FINDER WROTE INTO THE DRAFT GOES WITH THE FORM (raceDraftHold). Every other
+  // answer typed in a sheet closed without saving is dropped with it; a race taken off or picked there stayed in the
+  // draft, and the next save of any section saved it. Inline, not a call: the guards lift this function by itself.
+  if (draft.__rf0 && draft.__f) {
+    Object.keys(draft.__rf0).forEach((k) => { if (draft.__rf0[k]) draft.__f[k] = draft.__rf0[k].v; else delete draft.__f[k]; });
+  }
+  delete draft.__rf0;
 }
 // Wire every element carrying data-open to open its session detail (keyed by stable session id).
 function wireSessionTaps() {
@@ -18894,6 +18934,9 @@ function pauseChanges(kind, days) {
   // for them then (noRaceRestart — after a long break, with the "after time off" start). "Keep my target date" is not
   // offered.
   const noRace = profile.noRace === true;
+  // ⚠️⚠️ R1 — WITH A NAMED RACE CHOSEN NOTHING HERE MOVES RACE DAY (raceDayFixed, the owner's ruling of 2026-12-03): picking
+  // up and starting again later both move it, so neither is an answer. Keeping the date is: the plan fits the time left.
+  if ((kind === "pickup" || kind === "shift") && raceDayFixed()) return null;
   if (kind === "pickup") {
     const w = days / 7;
     if (!live || (tier !== "resume" && tier !== "rebuild") || w !== Math.round(w)) return null;
@@ -18986,7 +19029,9 @@ function pausePlanHtml() {
         // §10 piece 4: a plan with no race has no target date to move.
         (pick.raceDate ? ", and your target date becomes <b>" + esc(runDateLabelIso(pick.raceDate)) + "</b>." : "."))
     : "";
-  const shift = t.id === "nudge" || (t.id === "resume" && pickup)
+  // R1: with a named race chosen neither date-moving answer is offered (pauseChanges), and one row says so (below).
+  const fixed = raceDayFixed();
+  const shift = t.id === "nudge" || fixed || (t.id === "resume" && pickup)
     ? ""
     : opt("shift", true, "Start again from week 1",
         "Your plan stops now and starts again from week 1 on <b>" + esc(runDateLabelIso(resumeIso)) + "</b>. Nothing is " +
@@ -18994,8 +19039,10 @@ function pausePlanHtml() {
         (t.id === "reentry" ? " With a break this long it also starts you further back." : ""));
   // Keeping the date is a real answer -- a booked race does not move -- so it is always offered and
   // never recommended once the break is long enough to have cost something.
+  // ⚠️ R1: AND WITH A NAMED RACE IT IS THE RECOMMENDED PAUSE once the break is long enough to matter — the race is booked,
+  // so it is the only pause there is ("Pausing still works, but the plan has to fit the time left").
   const skipWeek = keepCh && keepCh.blockFromIso ? weekAt(resumeIso) : null;
-  const keep = opt("keep", false, "Keep my target date", keepCh && keepCh.blockFromIso
+  const keep = opt("keep", !!fixed && t.id !== "nudge", "Keep my target date", keepCh && keepCh.blockFromIso
     ? "Nothing is scheduled until <b>" + esc(runDateLabelIso(resumeIso)) + "</b>, and you then carry on with " +
       (skipWeek ? "<b>week " + skipWeek + "</b>, " : "") + "the week your plan will have reached. What you miss is " +
       "skipped, not squeezed in, and your target date stays <b>" + esc(runDateLabelIso(raceIso)) + "</b>."
@@ -19019,6 +19066,9 @@ function pausePlanHtml() {
     '</div>' +
     '<div class="po-verdict"><b>' + t.head + '</b><span>' + t.why + '</span></div>' +
     pickup + shift + keepOpt + nothing +
+    // R1 — said, not hidden: where a pause this long would have offered to move the target date, the row says it is
+    // not offered, why, and how to change the race. (Up to a week no answer moves the date, so there is nothing to say.)
+    (fixed && t.id !== "nudge" ? raceFixedRowHtml("Moving race day is not offered", "") : "") +
     '<p class="mp-note">Whichever you pick, nothing is saved until you choose it, and you can undo it ' +
     'from the toast straight afterwards.</p>';
 }
@@ -19480,6 +19530,14 @@ function adoptProf(prof, o) {
   // started over a road with no race gets the road the wizard would give it, where its runway is long enough.
   if (prof.noRace === true) profile.noRace = true; else delete profile.noRace;
   profile.raceDate = profile.noRace ? "" : o.raceDate;
+  // ⚠️⚠️ R1 (2026-12-03) — THE RACE IS THE STORED PLAN'S OWN, AND ONLY ON ITS OWN DAY. The loop above skips a field the
+  // stored plan lacks, so a plan stored before races had names started under the name of the race being replaced
+  // ("Hartlepool Half Marathon Plan" on somebody's old 10K). And a stored race whose day has passed is given a new date
+  // (storedDates), which is not that race's date. A named race is never left on a date that is not its own: the plan
+  // keeps the name only when it will race on the race's day, at its distance — the start sheet says so before the tap
+  // (storedRaceDropped), and the Undo puts back whatever was there.
+  const storedEv = profile.noRace ? null : raceEventOf(prof.raceEvent);
+  profile.raceEvent = storedEv && !storedRaceDropped(prof, profile.raceDate) && storedEv.dist === profile.goalDist ? storedEv : null;
   profile.startDateIso = o.startIso;
   profile.blockFromIso = ""; profile.pauseWeeks = 0;
   profile.bRace = null;
@@ -19526,7 +19584,10 @@ function planStartSheet(src) {
       ? '<p class="mp-note">No race: it is laid out a block at a time from the day it starts, with a checkpoint at the end of each block.</p>'
       : '<p class="mp-note">' + (src.weeks ? esc(src.weeks + " weeks") + ". " : "") +
       (d.stale ? "Its race day has passed, so starting it today sets a new one: <b>" + esc(runDateLabelIso(d.raceDate)) + "</b>."
-        : "Race day: <b>" + esc(runDateLabelIso(d.raceDate)) + "</b>.") + '</p>') +
+        : "Race day: <b>" + esc(runDateLabelIso(d.raceDate)) + "</b>.") +
+      // R1: a named race is kept only on its own day (adoptProf), and the sheet says so before anything starts.
+      (storedRaceDropped(src.prof, d.raceDate) ? " That is not <b>" + esc(storedRaceDropped(src.prof, d.raceDate).name) + "</b>’s day, so the plan " +
+        "starts without the race’s name. You can find your next race in your goal afterwards." : "") + '</p>') +
     (storedFitnessLine(src) ? '<p class="mp-note">' + esc(storedFitnessLine(src)) + '</p>' : "") +
     '<button class="primary" id="psNow">Start it today</button>' +
     (after ? '<button class="ctrl ps-alt" id="psAfter">Start it after your race on ' + esc(runDateLabelIso(liveRace)) + '</button>' : "") +
@@ -19567,7 +19628,9 @@ function startStored(src, startIso, handoverAnswer) {
   }
   state.screen = null; state.tab = handoverAnswer ? "today" : "plan";
   render();
-  toastUndo(src.title + (startIso > todayIso() ? " starts on " + runDateLabelIso(startIso) + "." : " is your plan now."),
+  // R1: a plan that started without its old race's name is not announced under it.
+  const startedAs = storedRaceDropped(src.prof, d.raceDate) && !src.name ? "Your " + (RACE_LABEL[profile.goalDist] || "new").toLowerCase() + " plan" : src.title;
+  toastUndo(startedAs + (startIso > todayIso() ? " starts on " + runDateLabelIso(startIso) + "." : " is your plan now."),
     () => { undo(); render(); });
 }
 /** Put a stored plan in the queue, or move it between Up next and Saved for later, with one Undo. */
@@ -19701,7 +19764,9 @@ function handoverCard() {
     const d = storedDates({ prof: q.next.prof, weeks: q.next.weeks }, todayIso());
     opts.push({ id: "next", t: "Start " + nameOf(q.next), s: q.next.prof && q.next.prof.noRace === true
       // §10 piece 4: a plan with no race next has no race day to quote.
-      ? "It starts today, with no race: laid out a block at a time." : "It starts today, with race day on " + runDateLabelIso(d.raceDate) + "." });
+      ? "It starts today, with no race: laid out a block at a time." : "It starts today, with race day on " + runDateLabelIso(d.raceDate) + "." +
+        // R1: and a named race it can no longer be for (its day has passed while it waited) is said here, before the tap.
+        (storedRaceDropped(q.next.prof, d.raceDate) ? " That is not " + storedRaceDropped(q.next.prof, d.raceDate).name + "’s day, so it starts without the race’s name." : "") });
   } else if (q.saved) {
     opts.push({ id: "saved", t: "Start one of your saved plans", s: q.saved === 1 ? "You have one in Your plans." : "You have " + q.saved + " in Your plans." });
   } else {
@@ -19854,7 +19919,14 @@ function resumeFromPause() {
     const early = Math.max(0, Math.min(w, Math.round((mon(profile.startDateIso) - mon(todayIso())) / 6048e5)));
     if (early) {
       profile.blockFromIso = isoAdd(profile.blockFromIso, -7 * early).toISOString().slice(0, 10);
-      if (profile.raceDate) profile.raceDate = isoAdd(profile.raceDate, -7 * early).toISOString().slice(0, 10);
+      if (profile.raceDate) {
+        // ⚠️ R1 — A NAMED RACE'S DAY IS NEVER PASSED ON THE WAY BACK (raceDayFixed). A pause that picked up before race
+        // day was held left the date weeks after the race; back early, it comes back towards race day and stops ON it.
+        // And a plan already on its race's day (the race picked again since) stays there: only the block comes back.
+        const back = isoAdd(profile.raceDate, -7 * early).toISOString().slice(0, 10);
+        const fx = raceDayFixed();
+        profile.raceDate = fx && back < fx.date ? (profile.raceDate < fx.date ? profile.raceDate : fx.date) : back;
+      }
       // §10 piece 4: a road with no race comes back with the block (it moved on with it — noRaceShifted).
       if (profile.noRace === true) profile.road = noRaceShifted(profile.road, -early);
     }
@@ -20183,8 +20255,17 @@ function planHeadHtml(g, s) {
   // FIND YOUR RACE (2026-12-01): a race from the list names the plan, and the distance and time move to the line below.
   const ev = profile.raceEvent && profile.raceEvent.name ? profile.raceEvent : null;
   const goalLine = chosen ? g.race + ' · ' + g.target : esc(FINISH_LABEL[profile.goalDist] || g.race);
+  // ⚠️ R1 (2026-12-03): A PLAN THAT HAS MOVED OFF ITS RACE'S DAY SAYS SO, HERE. Before race day was held (raceDayFixed) a
+  // pause could move the plan's date and leave the race's name beside it, and nothing on this card looked wrong. The line
+  // names both dates and opens the goal, where the runner puts the plan back on race day or changes the race. Their tap,
+  // never the app's.
+  const offEv = raceOffDay();
+  const offLine = !offEv ? "" : '<button type="button" class="plan-raceoff" data-racefix="goal">' +
+    '<span>' + (offEv.dist !== profile.goalDist ? 'This plan is not for ' + esc(offEv.name) + '’s distance.'
+      : esc(g.raceDate) + ' is not ' + esc(offEv.name) + '’s day (<b>' + esc(raceDateLabel(offEv.date)) + '</b>).') + '</span>' +
+    '<span class="plan-raceoff-go">Sort it out \u203a</span></button>';
   return '<div class="card plan-head"><div class="eyebrow">Your plan</div><div class="goal">' +
-    (ev ? esc(RC.racePlanName(ev.name)) : goalLine) + '</div><div class="when">' + (ev ? goalLine + ' · ' : '') + g.raceDate + ' · ' + s.structuredWeeks + '-week plan</div>' +
+    (ev ? esc(RC.racePlanName(ev.name)) : goalLine) + '</div><div class="when">' + (ev ? goalLine + ' · ' : '') + g.raceDate + ' · ' + s.structuredWeeks + '-week plan</div>' + offLine +
     (chosen ? '<span class="pill" style="--pc:' + (PLAN.feasibility.verdict==="achievable"?"var(--accent)":"var(--peak)") + '">' + PLAN.feasibility.verdict + '</span>' +
       feasibilityWhy() + planActionsHtml() + strengthToggleHtml() : planActionsHtml() + strengthToggleHtml()) +
     '<div class="statrow"><div class="stat"><div class="k">Weeks</div><div class="v num">' + s.structuredWeeks + '</div></div><div class="stat"><div class="k">Peak/wk</div><div class="v num">' + s.peakKm + ' km</div></div>' +
@@ -27024,7 +27105,10 @@ function profPlanStatus() {
   const wk = TODAY_IN_PLAN ? curWeekNo() : null;
   // §10 piece 4: a plan with no race has no length — "of 8" was only the weeks laid out so far.
   if ((profile.noRace === true)) return (RACE_LABEL[profile.goalDist] || "") + " fitness" + (wk ? " \u00b7 Week " + wk : "");
-  return (RACE_LABEL[profile.goalDist] || "") + " plan" +
+  // R1 (2026-12-03): a plan for a race from the list is called after it HERE TOO (planHeadHtml, planName). This line
+  // said "Half marathon plan" whatever the race, so the profile page read as the race having been lost when it had not.
+  const ev = profile.raceEvent && profile.raceEvent.name ? profile.raceEvent : null;
+  return (ev ? RC.racePlanName(ev.name) : (RACE_LABEL[profile.goalDist] || "") + " plan") +
     (wk ? " \u00b7 Week " + wk + " of " + total : " \u00b7 " + total + " weeks");
 }
 function profFitness() {
@@ -30947,7 +31031,8 @@ const SETUP_TOPICS = {
   fitness: ["s_rectime", "s_2km", "s_2km_rec", "s_easypace", "fitsrc", "status", "trialWant", "s_trialday"],
   you: ["s_name", "s_avatar_file"],
   why: ["su_why_inspire", "su_why_reason", "su_why_goal", "su_why_anchor"],
-  goal: ["s_dist", "s_target", "s_date"],
+  // R1: and the race itself (its hidden field, inside the finder's question): the row showed a chosen race nowhere.
+  goal: ["s_raceevent", "s_dist", "s_target", "s_date"],
   rhythm: ["days", "hard", "s_longday", "s_longmax", "s_volume", "growth", "s_startdate", "strength", "strmin", "strlevel", "strgoal", "s_strkit"],
   context: ["returning", "s_age", "s_sex"],
   voice: ["coachSel"],
@@ -31418,6 +31503,8 @@ function draftFromForm() {
  */
 function captureSetupFields() {
   if (!draft.__f) draft.__f = {};
+  // R1: a capture is the runner's answers as they stand, the race finder's included (raceDraftHold): nothing is held back.
+  delete draft.__rf0;
   // ⚠️ NOT SCOPED TO #view. The form is rendered into a sheet when one answer is edited from
   // the profile page, and a capture that only looks inside #view finds nothing there -- so the typed
   // values were lost the moment the confirm sheet replaced the form.
@@ -31843,7 +31930,8 @@ function goalKindAsked() { return state.screen === "wizard" && !RC.youthLimitsFo
  * before. ⚠️ ONLY DISTANCES THIS RUNNER MAY TRAIN FOR ARE OFFERED (the card's own list: level and age), so a race can
  * never set a goal the card would refuse.
  * ⚠️ THE CHOICE TRAVELS AS A HIDDEN FIELD, s_raceevent (JSON), so captureSetupFields / restoreSetupFields carry it like
- * every other answer; draftFromForm keeps it only while the distance and date are still the race's own (raceEventFor).
+ * every other answer; draftFromForm keeps it while the distance and date are still the race's own, or still the stored
+ * goal's with the stored race (raceEventFor — R1, 2026-12-03).
  */
 function raceEventOf(raw) {
   try {
@@ -31879,23 +31967,42 @@ function raceResultsHtml(q, dist, dists) {
 }
 function raceFinderHtml(cur, dists) {
   const ev = raceEventOf(cur.raceEvent);
+  // ⚠️ R1 (2026-12-03): THE HIDDEN FIELD SITS INSIDE THE QUESTION, so the profile page's "Goal" row owns it
+  // (SETUP_TOPICS.goal, applySetupFocus). Outside it, the whole finder was hidden on that row: with a race chosen the
+  // sheet showed a target time and nothing else, no race, no distance and no date.
   const hidden = '<input type="hidden" id="s_raceevent" value="' + esc(ev ? JSON.stringify(ev) : "") + '">';
   if (ev) {
-    return hidden + '<div class="q rf-q"><label>Your race</label><div class="rf">' +
+    // R1: a race kept on a plan that no longer builds to its day (cur.raceOff, goalCardWithFinder) says so, in dates.
+    // ⚠️ AND IT ENDS IN A CHOICE, never a change: put the plan back on race day (only while that day is still to come), or
+    // change the race. The app does neither by itself (the standing rule: it may observe and propose).
+    const off = cur.raceOff || null;
+    if (off) {
+      const past = ev.date <= todayIso();
+      return '<div class="q rf-q"><label>Your race</label><div class="rf">' +
+        '<div class="rf-row rf-chosen">' + raceRowInner(ev) + '</div>' +
+        '<p class="rf-off" id="rfOff">' + (off.dist !== ev.dist
+          ? 'Your plan is for <b>' + esc(RC.RACE_DIST_LABEL[off.dist] || "another distance") + ' on ' + esc(raceDateLabel(off.date)) + '</b>, which is not this race.'
+          : 'Your plan now builds to <b>' + esc(raceDateLabel(off.date)) + '</b>, which is not this race’s day (' + esc(raceDateLabel(ev.date)) + ').') +
+        (past ? ' That day has passed.' : '') + ' Nothing changes until you choose.</p>' +
+        '<div class="rf-acts">' + (past ? '' : '<button type="button" class="mini-btn" data-rfback>Move my plan to race day</button>') +
+        '<button type="button" class="mini-btn" data-rfchange>Change race</button></div>' +
+        '<p class="rf-note">Your plan is called <b>' + esc(RC.racePlanName(ev.name)) + '</b>.</p></div>' + hidden + '</div>';
+    }
+    return '<div class="q rf-q"><label>Your race</label><div class="rf">' +
       '<div class="rf-row rf-chosen">' + raceRowInner(ev) + '</div>' +
       '<div class="rf-after"><p class="rf-note">Your plan will be called <b>' + esc(RC.racePlanName(ev.name)) + '</b>.</p>' +
-      '<button type="button" class="mini-btn" data-rfchange>Change race</button></div></div></div>';
+      '<button type="button" class="mini-btn" data-rfchange>Change race</button></div></div>' + hidden + '</div>';
   }
   const fd = dists.indexOf(RACE_FINDER.dist) >= 0 ? RACE_FINDER.dist : "";
   const chips = [["", "All"]].concat(dists.map((d) => [d, RACE_CHIP[d] || d]));
-  return hidden + '<div class="q rf-q"><label for="rfQ">Find your race</label><div class="rf">' +
+  return '<div class="q rf-q"><label for="rfQ">Find your race</label><div class="rf">' +
     '<div class="sup-search"><span class="sup-si" aria-hidden="true">' + (ICON.search || "") + '</span>' +
       '<input id="rfQ" type="search" value="' + esc(RACE_FINDER.q) + '" placeholder="Search races by name, town or country" ' +
       'autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" aria-label="Search for your race"></div>' +
     '<div class="seg rf-seg" role="group" aria-label="Distance">' + chips.map((c) =>
       '<button type="button" data-rfdist="' + c[0] + '"' + (c[0] === fd ? ' class="on" aria-pressed="true"' : ' aria-pressed="false"') + '>' + c[1] + '</button>').join("") + '</div>' +
     '<div class="rf-list" id="rfList" aria-live="polite">' + raceResultsHtml(RACE_FINDER.q, fd, dists) + '</div>' +
-    '<p class="rf-note">Don’t see your race? Choose the distance and date below.</p></div></div>';
+    '<p class="rf-note">Don’t see your race? Choose the distance and date below.</p></div>' + hidden + '</div>';
 }
 /** What is typed and the chip, kept across the goal card's redraws (module level: a question in flight, never stored). */
 const RACE_FINDER = { q: "", dist: "" };
@@ -31921,19 +32028,36 @@ function racePick(id) {
   const sd = $("s_dist"), dt = $("s_date"), hid = $("s_raceevent");
   // A target set for another distance means nothing for this one: it goes, and the wheel starts again for this race.
   const before = sd ? sd.value : wizFieldVal("s_dist");
+  raceDraftHold();
   if (before !== e.dist) { const tg = $("s_target"); if (tg) tg.value = ""; if (draft.__f) draft.__f.s_target = ""; }
   if (sd) sd.value = e.dist;
   if (dt) dt.value = e.date;
   if (hid) hid.value = JSON.stringify(ev);
-  if (!draft.__f) draft.__f = {};
+  raceDraftHold();
   draft.__f.s_dist = e.dist; draft.__f.s_date = e.date; draft.__f.s_raceevent = JSON.stringify(ev);
   RACE_FINDER.q = ""; RACE_FINDER.dist = "";
   raceFinderRedraw();
 }
+/**
+ * ⚠️⚠️ R1 (2026-12-03) — WHAT THE FINDER WRITES STRAIGHT INTO THE DRAFT IS HELD UNTIL THE FORM IS CAPTURED. A pick or
+ * "Change race" writes draft.__f itself (it must: restoreSetupFields would put an older captured answer back over it),
+ * which made it the one answer that outlived a sheet closed WITHOUT saving. Measured: Goal, Change race, close the
+ * sheet, open Training rhythm, save, and the race was gone, under "Saving is safe". So the first such write keeps
+ * what the draft held before it (draft.__rf0); captureSetupFields, the runner's answers as they stand, lets it go;
+ * and a form dropped with its sheet (dropSheetForm) puts it back, as every other answer typed there is dropped.
+ */
+const RACE_DRAFT_KEYS = ["s_dist", "s_date", "s_raceevent", "s_target"];
+function raceDraftHold() {
+  if (!draft.__f) draft.__f = {};
+  if (draft.__rf0) return;
+  draft.__rf0 = {};
+  RACE_DRAFT_KEYS.forEach((k) => { draft.__rf0[k] = Object.prototype.hasOwnProperty.call(draft.__f, k) ? { v: draft.__f[k] } : null; });
+}
 function raceClear() {
   const hid = $("s_raceevent");
   if (hid) hid.value = "";
-  if (draft.__f) draft.__f.s_raceevent = "";
+  raceDraftHold();
+  draft.__f.s_raceevent = "";
   raceFinderRedraw();
   setTimeout(() => { const q = $("rfQ"); if (q) q.focus(); }, 0);
 }
@@ -31964,6 +32088,9 @@ function wireRaceFinder() {
     const pick = tg.closest("[data-rfpick]");
     if (pick) { racePick(pick.getAttribute("data-rfpick")); return; }
     if (tg.closest("[data-rfchange]")) { raceClear(); return; }
+    // R1: a plan moved off its race's day goes back on it; and "Change my race", wherever race day is said to stay put.
+    if (tg.closest("[data-rfback]")) { raceBackToDay(); return; }
+    if (tg.closest("[data-racefix]")) { raceFixOpen(); return; }
     const chip = tg.closest("[data-rfdist]");
     if (chip) {
       RACE_FINDER.dist = chip.getAttribute("data-rfdist") || "";
@@ -31988,15 +32115,91 @@ function goalCardWithFinder(status, cur) {
   const dists = goalsForAge((GOAL_BY_STATUS[status] || GOAL_BY_STATUS.regular).dists);
   const dist = dists.indexOf(cur.dist) >= 0 ? cur.dist : dists[0];
   const ev = raceEventOf(cur.raceEvent);
-  const raceOn = !!(ev && dists.indexOf(ev.dist) >= 0 && ev.dist === dist && ev.date === cur.date);
-  const out = html.replace("<!--rf-->", raceFinderHtml(Object.assign({}, cur, { raceEvent: raceOn ? ev : null }), dists));
+  const own = !!(ev && dists.indexOf(ev.dist) >= 0 && ev.dist === dist && ev.date === cur.date);
+  // R1: the stored race on the stored goal stays chosen even where the plan has moved off its day, by the SAME rule the
+  // save uses (raceEventFor, handed this card's race), and the card says so (raceOff) rather than showing an empty
+  // finder, which the next save read as "no race".
+  const kept = !own && !!ev && !!raceEventFor(!!cur.noRace, dist, cur.date, ev);
+  const raceOn = own || kept;
+  const out = html.replace("<!--rf-->", raceFinderHtml(Object.assign({}, cur,
+    { raceEvent: raceOn ? ev : null, raceOff: kept ? { dist: dist, date: cur.date } : null }), dists));
   return raceOn ? out.split('class="q rf-field').join('class="q rf-hide rf-field') : out;
 }
-/** The race the runner chose, kept only while the goal is still that race's distance and date. */
-function raceEventFor(noRace, dist, date) {
+/**
+ * The race the runner chose (the hidden field's, or raw when the goal card asks about its own), kept while the goal is
+ * still that race's distance and date — or while it is THE STORED RACE ON THE STORED GOAL.
+ * ⚠️⚠️ R1 (2026-12-03) — THE DEFECT (the owner: "changing a training preference drops the race and the plan's name falls
+ * back to Half marathon plan"): the race was kept only while the goal's date was the race's own date. A pause, picking
+ * up after a lapse, coming back early and starting a stored plan all moved profile.raceDate and left raceEvent.date
+ * behind, so the goal card drew an EMPTY finder, the hidden field went blank, and the next save of ANY section (a new
+ * long-run day, a new name) wrote raceEvent: null under a preview that said "Your plan comes out the same either way.
+ * Saving is safe."
+ * THE RULE NOW: a save changes the race only when the runner changes the goal. A distance and date left exactly as the
+ * STORED ones keep the stored race, drifted or not; an edited distance or date clears it, as it always did.
+ * ⚠️ ONE FUNCTION FOR THE CARD AND THE SAVE (goalCardWithFinder calls this with its own race), so what the card shows as
+ * chosen is what the save keeps.
+ * ⚠️ NEVER IN THE WIZARD: that is a new plan, and it never inherits the old plan's race.
+ * ⚠️ typeof-guarded, as wizFieldVal is: the guards lift this function into a sandbox with no profile or state in it.
+ */
+function raceEventFor(noRace, dist, date, raw) {
   if (noRace) return null;
-  const e = raceEventOf(wizFieldVal("s_raceevent"));
-  return e && e.dist === dist && e.date === date ? e : null;
+  const e = raceEventOf(raw !== undefined ? raw : wizFieldVal("s_raceevent"));
+  if (!e) return null;
+  if (e.dist === dist && e.date === date) return e;
+  if (typeof profile === "undefined" || !profile || profile.noRace === true) return null;
+  if (typeof state !== "undefined" && state && state.screen === "wizard") return null;
+  const st = raceEventOf(profile.raceEvent);
+  return st && st.name === e.name && st.dist === e.dist && st.date === e.date &&
+    dist === profile.goalDist && date === profile.raceDate ? e : null;
+}
+/**
+ * ⚠️⚠️ R1 — RACE DAY STAYS PUT WHILE A NAMED RACE IS CHOSEN. The owner's ruling, 2026-12-03, asked with the pause sheet
+ * on screen: "Don't let the date move — While a named race is chosen, the app never offers to move race day. Pausing
+ * still works, but the plan has to fit the time left before 23 May." A real race has a real date.
+ * The race this plan is for, or null. While it answers, nothing moves the plan's date: a pause's "pick up where you left
+ * off" and "start again from week 1" (pauseChanges), picking up after a lapse (realignPickup) and coming back early
+ * (resumeFromPause, which never passes race day on the way back). ⚠️ SAID, NOT HIDDEN: the choice that would have moved
+ * it is shown as not offered, with the reason and the way to change the race (raceFixedRowHtml). To move race day the
+ * runner changes or removes the race themselves, in their goal — and that save names the race in its preview.
+ */
+function raceDayFixed() {
+  if (!profile || profile.noRace === true) return null;
+  return raceEventOf(profile.raceEvent);
+}
+/** R1 — the row that stands where a choice that moves race day would be: what is not offered, why, and how to change it. */
+function raceFixedRowHtml(title, lead) {
+  const e = raceDayFixed();
+  if (!e) return "";
+  return '<div class="po-opt po-off" data-racefixed="1"><span class="po-t">' + esc(title) + '</span>' +
+    '<span class="po-b">' + (lead ? esc(lead) + ' ' : '') + 'Your plan is for <b>' + esc(e.name) + '</b> on <b>' + esc(raceDateLabel(e.date)) +
+    '</b>, so race day stays put. To move it, change or remove your race first.</span>' +
+    '<button type="button" class="mini-btn po-off-btn" data-racefix="goal">Change my race</button></div>';
+}
+/** R1 — is this plan named for a race it no longer builds to (a date moved before race day was held, or another distance)? */
+function raceOffDay() {
+  const e = raceDayFixed();
+  return e && (e.date !== profile.raceDate || e.dist !== profile.goalDist) ? e : null;
+}
+/**
+ * R1 — the named race a stored plan would LOSE if it raced on this date: a stored plan keeps its race only when it will
+ * race on the race's own day, at its distance (adoptProf). The start sheet says so before the runner starts it.
+ */
+function storedRaceDropped(prof, raceDate) {
+  const e = raceEventOf(prof && prof.raceEvent);
+  return e && prof.noRace !== true && (e.date !== raceDate || e.dist !== prof.goalDist) ? e : null;
+}
+/** R1 — "Change my race", from a row that says race day stays put or a plan that has moved off it: the goal, in its sheet. */
+function raceFixOpen() { openProfileEdit("goal"); }
+/** R1 — a plan that has moved off its race's day, put back on it: the form's distance and date become the race's own. */
+function raceBackToDay() {
+  const ev = raceEventOf(wizFieldVal("s_raceevent"));
+  if (!ev || ev.date <= todayIso() || raceFinderDists().indexOf(ev.dist) < 0) return;
+  const sd = $("s_dist"), dt = $("s_date");
+  raceDraftHold();
+  if (sd) sd.value = ev.dist;
+  if (dt) dt.value = ev.date;
+  draft.__f.s_dist = ev.dist; draft.__f.s_date = ev.date; draft.__f.s_raceevent = JSON.stringify(ev);
+  raceFinderRedraw();
 }
 function goalCardInner(status, cur) {
   const cfg = GOAL_BY_STATUS[status] || GOAL_BY_STATUS.regular;

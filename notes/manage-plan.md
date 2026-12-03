@@ -1213,3 +1213,112 @@ the target asked first again (the named case fails; the sweep's reach bound fall
 Driven in a browser at 430×932, light and dark: a regular half plan, week 2 made easier through the real menu row,
 the real Plan screen, the 67′ long run's sheet → both buttons greyed, the sentence once, no sentence repeated anywhere
 on the sheet, no console errors. Weeks 1 and 3 name week 2.
+
+## ✅ R1 — A CHOSEN RACE IS NEVER LOST, AND RACE DAY STAYS PUT (Track R, built 2026-12-03)
+
+**The owner's report:** with a race chosen ("Hartlepool Half Marathon Plan"), changing a training preference on the
+Profile dropped the race and the plan's name fell back to "Half marathon plan". **Reproduced first** in a browser on a
+throwaway port (8641) and profile, through the real screens: pick the race (23 May 2027) → Manage plan › Pause › 2 weeks ›
+"Start again from week 1" (the plan's date becomes 6 Jun; the Plan card still reads "Hartlepool Half Marathon Plan ·
+6 Jun 2027") → Profile › Training rhythm, another long-run day, Update → the preview said **"Your plan comes out the
+same either way. Saving is safe."** → `raceEvent: null`.
+
+**The cause.** The race rides in the hidden form field `s_raceevent`. `goalCardWithFinder` filled it only while the form's
+date was the race's OWN date, and `raceEventFor` kept it on the same condition. `pauseChanges`, `realignPickup`,
+`resumeFromPause` and `adoptProf` all moved `profile.raceDate` and left `raceEvent.date` behind, so the card drew an empty
+finder, the field went blank, and the next `draftFromForm` (any section: the whole form is in every sheet) saved no race.
+
+**What changed, in order:**
+
+1. **A save changes the race only when the runner changes the goal.** `raceEventFor(noRace, dist, date, raw)` keeps the
+   race while the goal is still the race's distance and date (as before) **or while it is the stored race and the form's
+   distance and date are exactly the STORED `profile.goalDist` / `profile.raceDate`**. An edited distance or date, or
+   "Change race", clears it as it always did. ⚠️ ONE function for the card and the save: `goalCardWithFinder` asks it about
+   its own race (the 4th argument), so what the card shows as chosen is what the save keeps. Never in the wizard (a new
+   plan never inherits). `typeof`-guarded for the lifts, like `wizFieldVal`.
+2. **The Goal row shows the race.** `applySetupFocus` hides every question holding none of its topic's fields; the hidden
+   field sat OUTSIDE the finder's `.q`, so with a race chosen Profile › Goal showed a target time and nothing else (no
+   race, no distance, no date). The field is now inside `.q.rf-q` and `SETUP_TOPICS.goal` names `s_raceevent`.
+3. **A second way to lose it, found in the browser:** Goal → "Change race" → close the sheet WITHOUT saving → save any
+   other section → race gone. `racePick`/`raceClear` write `draft.__f` themselves (they must: `restoreSetupFields` would
+   put an older captured answer back), which made the finder's the one answer that outlived an abandoned sheet. Now
+   `raceDraftHold` keeps what the draft held before the first such write (`draft.__rf0`); `captureSetupFields` (the
+   runner's answers as they stand) lets it go; and `dropSheetForm` (a form dropped with its sheet) puts it back.
+   "Show every question" captures before it closes, so a pick still travels to the full page.
+4. **The preview names a changed race.** The race is not an engine input, so no row of `profileImpact` could see it go.
+   It now adds "Your race: was → now" whenever `raceEvent`'s name changes, and such a save is never "comes out the same".
+5. **The Profile page said "Half marathon plan" whatever the race** (`profPlanStatus`), which read as the race having
+   been lost when it had not. It now uses the race's plan name, like the Plan card and `planName`.
+
+**THE OWNER'S RULING (2026-12-03, asked with the pause sheet on screen; NOT the recommendation).** Offered: (A, recommended)
+say "this moves your plan off Hartlepool Half Marathon on 23 May" and take the name off if chosen; (B) keep the name and
+show both dates; (C) do not offer to move the date. He chose C, in the option's own words: ***"Don't let the date move —
+While a named race is chosen, the app never offers to move race day. Pausing still works, but the plan has to fit the
+time left before 23 May."*** And typed by him into the build session later the same day, his own words: ***"A race day
+should never change."***
+
+⚠️ **OPEN, HIS TO SETTLE (asked 2026-12-03, not answered when this was written):** the rule holds for a race picked FROM
+THE LIST (`profile.raceEvent`), because the app knows its real date. A race date typed by hand (no `raceEvent`) can still
+be moved by a pause or by picking up after a lapse — the tests of 2026-10-04 ("make a pause pick up where you left off")
+still drive exactly that. Recommended to him: hold a typed "Race date" too (the statuses whose form says Race date,
+`GOAL_BY_STATUS[status].time === true`), and leave a beginner's "Target date" movable; the cost is that picking up then
+exists only for target dates and plans with no race. If he says yes, `raceDayFixed()` is the one place to widen, and
+`test/pause-pickup.test.ts` / `test/realign.test.ts` restate their fixtures.
+
+- `raceDayFixed()` — the named race this plan is for (`raceEventOf(profile.raceEvent)`, never with `noRace`), or null.
+- **`pauseChanges("pickup" | "shift")` return null** while it answers. The sheet (`pausePlanHtml`) shows "Keep my target
+  date" (now the RECOMMENDED pause once the break is over a week) and "Leave my plan alone", then ONE dashed row,
+  `raceFixedRowHtml`: "Moving race day is not offered — Your plan is for X on <date>, so race day stays put. To move it,
+  change or remove your race first." with **Change my race** (`data-racefix`, one delegated listener in `wireRaceFinder`
+  → `raceFixOpen` → the Goal sheet). ⚠️ SAID, NOT HIDDEN — and only where a move would have been offered (never ≤ 7 days).
+- **`realignPickup` returns `{ fixed: true, weeks }`** and builds no change; `realignOptions` lists pickup with `off: true`
+  (the card draws the same dashed row, after the real answers: "Pick up where you left off is not offered — It would
+  move race day…"); the
+  recommendation and the "two real answers" count both skip an `off` row; `answerRealign` never takes one.
+- **`resumeFromPause` never passes race day on the way back.** A pause that picked up before this (date = race + n weeks)
+  comes back TOWARDS race day and stops on it; a plan already on its race's day (the race picked again since) keeps its
+  date and only the block comes back (it used to go weeks BEFORE the race).
+- **`adoptProf`: the race is the stored plan's own, and only on its own day.** `profile.raceEvent` is set outright (the
+  field loop skips what a stored plan lacks, which is how an old plan started under the replaced plan's race name), and
+  kept only when the plan will race on the race's date at its distance (`storedRaceDropped`). The start sheet says so
+  before the tap ("That is not X's day, so the plan starts without the race's name…"), the race-day card says it for the
+  plan up next, the toast does not announce the plan under a name it lost, and Undo puts the replaced plan's race back.
+
+**Two cases he was NOT asked about — built on the standing rules, told to him in the hand-over, his to overrule:**
+- **A plan that had already moved off its race's day** (his own phone may hold one). Nothing changes by itself ("always
+  with the runner"). `raceOffDay()`; the Plan card adds a line under the date ("6 Jun 2027 is not Hartlepool Half
+  Marathon's day (Sun 23 May 2027). Sort it out ›", `.plan-raceoff`) that opens the goal; the goal card keeps the race
+  chosen and says so in dates (`#rfOff`) with two buttons: **Move my plan to race day** (`raceBackToDay`: the form's date
+  becomes the race's own — the SAVE moves the plan, with its preview) and **Change race**. A race whose own day has
+  passed says so and offers only the change.
+- **A saved plan whose named race has passed:** it starts without that name (PLAN.md R1 item 3: a named race is never
+  left on a date that is not its date), said in the start sheet first.
+
+**Traps worth knowing:**
+- `.po-opt` is declared AFTER the finder's styles, so `.po-off` alone lost its dashed edge to it — the rule is
+  `.po-opt.po-off`.
+- Three guards pin wording in the source: `manage-plan` wants `const shift = t.id === "nudge"…` and no
+  `opt("keep", true`; `race-finder-app` wants `ev.dist === dist && ev.date === cur.date` in the card and
+  `raceEvent: raceEventFor(noRace, goalDist, raceDate)` in the save. All still match.
+- The Browser pane's screenshots lag or freeze when the window is not in front (a sheet's slide-up never finishes):
+  read the page with JS, and take pictures with headless Chrome.
+- A save from the Goal sheet opened from the pause sheet or the Plan card lands on the Profile page (`doSaveProfile`'s
+  own rule for a save from the sheet). Left as it is.
+- **Found, NOT fixed (Road Map `pc-goback-carries`, older than this work):** the preview's "Go back" is `closeSheet()`,
+  not a way back to the form, and `openProfilePreview` has already captured the form — so the edit the runner backed
+  out of stays in `draft.__f` (`draft.__live`) and is restored into the next section they open, and saved with it.
+  Measured: Goal, target 1:45:00 → 1:50:00, Update, Go back, open Current context → `s_target` is 1:50:00. The preview
+  shows the plan's figures change (and now names a change of race), so it is not silent; it is not what "Go back" says.
+  R6 (training preferences into Manage plan) is where the form's lifecycle is rebuilt.
+
+**Tests.** `test/race-kept.test.ts` (new, 5): a derived round trip — every `SETUP_TOPICS` topic × three ways the form is
+opened × a race on its own day and on a moved plan (7 × 3 × 2 = 42 saves) keeps the race, through the real `openProfileEdit`,
+save handler, `doSaveProfile`, preview and `draftFromForm`, over viewSetup's own `const secGoal = …` statement and a small
+parsed page; the race goes only when the runner changes the goal; the card, the hidden field's place, the wizard;
+abandoned changes; the already-moved plan. `test/pause-pickup.test.ts` (+2): every `PAUSE_CHOICES` length against the
+same runner without the race; back early. `test/realign.test.ts` (+1), `test/plan-queue.test.ts` (+1: five stored
+plans). Harness lists restated in `pause-pickup`, `realign`, `plan-queue`, `road-norace-app`.
+**38 of 38 re-breaks caught** against the final code (copy aside, never `git checkout`); a first pass let two through, and
+both guards were tightened: the hidden field's place is now read from the parsed card, not a pattern, and the race-day
+card's sentence is read off the real card with a queued plan whose race has passed, not off its source. `npm run verify`: "verify OK · build 0 · voices clean · 3 blocks · tsc 1 pinned · tests 2413/0 ×3 tz · audits ok · 9m06s".
+Driven in a browser at 375×812, light and dark (headless Chrome, a throwaway profile on port 8641).

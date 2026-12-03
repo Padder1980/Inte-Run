@@ -91,7 +91,9 @@ const FNS = ["currentHandover", "racePassed", "isoAdd", "dmon", "runDateLabelIso
   "loadRealign", "saveRealign", "realignEvidence", "realignWeekAt", "realignPreview", "realignPickup", "realignOptions",
   "currentRealign", "realignCard", "answerRealign", "weeklyReviewCard",
   // B14: the weekly review is also silent while a stage checkpoint is open (no road here, so it never is).
-  "currentRoadCheckpoint", "roadCheckpoint", "roadOf", "roadLegsNow"];
+  "currentRoadCheckpoint", "roadCheckpoint", "roadOf", "roadLegsNow",
+  // R1 (2026-12-03): race day stays put while a named race is chosen — picking up asks, and its row says so.
+  "raceDayFixed", "raceEventOf", "raceFixedRowHtml", "raceDateLabel"];
 const CONSTS = ["MONTHS", "MON_SHORT", "ADJUST_KEY", "SKIP_KEEP_DAYS", "LINK_KEY", "REENTRY_KEY", "REENTRY_MODES", "REENTRY_ASK_DAYS",
   "REALIGN_KEY", "REALIGN_RANK", "REALIGN_MIN_MISSES", "PAUSE_TIERS", "ADJ_MODES", "ADJ_QUALITY", "ADJ_RUN", "PRIMARY_TYPES", "XWEEK"];
 
@@ -271,4 +273,49 @@ test("BLOCKER: one question at a time — it replaces the weekly review, and wai
     "the answers render and do nothing");
   const html = box.api.realignCard() || sandbox({ lastRun: 10 }).api.realignCard();
   for (const id of ["pickup", "restart", "carry"]) assert.match(html, new RegExp('data-realign="' + id + '"'));
+});
+
+test("BLOCKER (R1): with a named race chosen, picking up is shown as NOT offered — it moves race day — and can never be taken", () => {
+  // The owner's ruling, 2026-12-03: "Don't let the date move — While a named race is chosen, the app never offers to
+  // move race day." The same lapse as the test above (ten days without a run), for a runner training for a named race.
+  const box = sandbox({ lastRun: 10 });
+  const race = { id: "the-test-half", name: "The Test Half", dist: "half", date: box.profile.raceDate, city: "Hartlepool", region: "North East", country: "GB" };
+  box.profile.raceEvent = race;
+  const was = sandbox({ lastRun: 10 }).api.currentRealign();
+  assert.ok(was.options.some((o: any) => o.id === "pickup" && o.pick && o.pick.changes.raceDate > box.profile.raceDate),
+    "without the race this lapse never offered to move the date — this test no longer covers the ruling");
+  const q = box.api.currentRealign();
+  assert.ok(q, "a named race stopped the question being asked at all");
+  assert.deepEqual(q.options.map((o: any) => o.id), ["pickup", "restart", "carry"], "picking up vanished instead of being shown as not offered");
+  const pick = q.options.find((o: any) => o.id === "pickup");
+  assert.equal(pick.off, true, "picking up is offered to a runner with a named race");
+  assert.ok(!pick.pick && !pick.rec, "a choice that is not offered carries a change, or is recommended");
+  assert.equal(q.options.filter((o: any) => o.rec).length, 1); assert.equal(q.options.find((o: any) => o.rec).id, "restart", "the recommendation did not pass to an answer that keeps race day");
+  // realignPickup itself builds no change of date for a named race.
+  const p = box.api.realignPickup(q.ev);
+  assert.ok(p && p.fixed === true && !p.changes && !p.race, "realignPickup still builds a later race day for a named race");
+  // The card: the row says what is not offered, why, and how to change the race — and it is not a button.
+  const card = box.api.realignCard();
+  assert.ok(!/data-realign="pickup"/.test(card), "the card still has a button for picking up");
+  const row = (card.match(/<div class="po-opt po-off" data-racefixed="1">[\s\S]*?<\/div>/) || [""])[0];
+  assert.ok(row, "the card hides picking up instead of saying it is not offered");
+  assert.match(row, /Pick up where you left off is not offered/);
+  assert.match(row, /It would move race day\./);
+  assert.ok(row.includes("The Test Half") && row.includes(box.api.raceDateLabel(race.date)), "the row does not name the race and its day");
+  assert.match(row, /data-racefix="goal">Change my race</, "the row offers no way to change the race");
+  assert.deepEqual([...card.matchAll(/data-realign="([^"]+)"/g)].map((m) => m[1]), ["restart", "carry"]);
+  assert.ok(card.indexOf('data-racefixed="1"') > card.lastIndexOf("data-realign="), "what is not offered is put before the answers");
+  // Taken by its name anyway (a stale button): nothing happens.
+  const before = JSON.stringify(box.profile), calls = box.calls.length;
+  box.api.answerRealign("pickup");
+  assert.equal(JSON.stringify(box.profile), before, "picking up was taken for a named race");
+  assert.equal(box.calls.length, calls, "picking up rebuilt or saved something for a named race");
+  assert.equal(box.toasts.length, 0);
+  // Starting again from this week keeps race day and the race, as it says.
+  box.api.answerRealign("restart");
+  assert.equal(box.profile.raceDate, race.date, "starting again moved a named race's day");
+  assert.deepEqual(box.profile.raceEvent, race);
+  // A single real answer is not a question: with only "carry on" left, a not-offered row does not make it one.
+  const lone = box.api.realignOptions.toString();
+  assert.match(lone, /out\.filter\(\(o\) => !o\.off\)\.length > 1/, "a row that is not offered counts as an answer");
 });

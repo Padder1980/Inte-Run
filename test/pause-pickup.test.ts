@@ -66,7 +66,9 @@ const RACE = addDays(MONDAY, 7 * 10 + 6);
 const FNS = ["recoveryCard", "loadHandover", "isoAdd", "dmon", "runDateLabelIso", "esc", "applyProfile", "fitnessAsOfFor", "fitSigOf", "planStartIso", "blockStartIso", "holdBeforeStart",
   "firstShownWeek", "returnKind", "adoptPlan", "recompute", "normalizeWeekStarts", "computeToday", "planDefaultWeek",
   "pauseTierFor", "pauseDaysLabel", "pauseChanges", "pausePlanHtml", "applyPause", "resumeFromPause", "pausedCard",
-  "pausedWeekRow", "loadAdjust", "adjustFor", "eased", "easeWeekOptions", "legacySid", "sidKeys", "addDayEvidence", "wkLabelInner"];
+  "pausedWeekRow", "loadAdjust", "adjustFor", "eased", "easeWeekOptions", "legacySid", "sidKeys", "addDayEvidence", "wkLabelInner",
+  // R1 (2026-12-03): race day stays put while a named race is chosen — the pause and the way back both ask.
+  "raceDayFixed", "raceEventOf", "raceFixedRowHtml", "raceDateLabel"];
 const CONSTS = ["HANDOVER_KEY", "MONTHS", "MON_SHORT", "ADJ_QUALITY", "PAUSE_TIERS", "PAUSE_CHOICES", "ADJUST_KEY", "SKIP_KEEP_DAYS", "PRIMARY_TYPES"];
 
 const PROFILE = () => ({ status: "regular", goalDist: "half", targetS: 6300, raceDate: RACE, startDateIso: START, longRunDay: 6,
@@ -94,7 +96,7 @@ function sandbox(today = WED) {
     CONSTS.map(constStmt).join("\n") + "\n" + FNS.map(fnBody).join("\n");
   const names = Object.keys(env);
   box.api = new Function(...names, src + "\nreturn {" + FNS.join(",") +
-    ", plan: () => PLAN, raw: () => RAW, cw: () => CURRENT_WEEK, inPlan: () => TODAY_IN_PLAN, days: (n) => { PAUSE_DAYS = n; } };")(
+    ", PAUSE_CHOICES, plan: () => PLAN, raw: () => RAW, cw: () => CURRENT_WEEK, inPlan: () => TODAY_IN_PLAN, days: (n) => { PAUSE_DAYS = n; } };")(
     ...names.map((n) => env[n]));
   box.launch = () => { box.api.recompute(); box.api.computeToday(); };
   box.launch();
@@ -337,4 +339,123 @@ test("BLOCKER: a profile edit keeps a pause's layout, and everything that starts
   const box = sandbox();
   assert.equal(box.api.blockStartIso({ startDateIso: START, blockFromIso: addDays(START, 7) }), START);
   assert.equal(box.api.blockStartIso({ startDateIso: START, blockFromIso: addDays(START, -7) }), addDays(START, -7));
+});
+
+/* ── R1 (2026-12-03): RACE DAY STAYS PUT WHILE A NAMED RACE IS CHOSEN ─────────────────────────────────────────────────
+ * The owner's ruling, asked with the pause sheet on screen: "Don't let the date move — While a named race is chosen, the
+ * app never offers to move race day. Pausing still works, but the plan has to fit the time left before 23 May."
+ * Before it, a pause moved the plan's date and left the race's own date behind, and the next save of any profile
+ * section then dropped the race (test/race-kept.test.ts). */
+const NAMED = () => ({ id: "the-test-half-half-" + RACE, name: "The Test Half", dist: "half", date: RACE, city: "Hartlepool", region: "North East", country: "GB" });
+/** The same runner, training for a race from the list on the plan's own race day. */
+function named(today = WED) {
+  const box = sandbox(today);
+  box.profile.raceEvent = NAMED();
+  box.launch();
+  return box;
+}
+const MOVES = ["pickup", "shift"];
+
+test("BLOCKER (R1): with a named race chosen no pause moves race day — the sheet says it is not offered, why, and how to change the race", () => {
+  let rows = 0, moving = 0;
+  // Every length the sheet offers (derived), against the same runner with no named race.
+  for (const d of sandbox().api.PAUSE_CHOICES as number[]) {
+    const box = named(), plain = sandbox();
+    box.api.days(d); plain.api.days(d);
+    const html = box.api.pausePlanHtml(), was = plain.api.pausePlanHtml();
+    const has = (h: string, id: string) => new RegExp('data-pauseopt="' + id + '"').test(h);
+    const rec = (h: string, id: string) => new RegExp('po-opt rec" data-pauseopt="' + id + '"').test(h);
+    for (const id of MOVES) {
+      assert.ok(!has(html, id), d + " days: a named race is offered \"" + id + "\", which moves race day");
+      assert.equal(box.api.pauseChanges(id, d), null, d + " days: pauseChanges still builds \"" + id + "\" for a named race");
+    }
+    // Said, not hidden: the row stands exactly where this runner, without the race, would have been offered a move.
+    const wouldMove = MOVES.some((id) => has(was, id));
+    const row = (html.match(/<div class="po-opt po-off" data-racefixed="1">[\s\S]*?<\/div>/) || [""])[0];
+    assert.equal(!!row, wouldMove, d + " days: the \"not offered\" row is " + (row ? "shown where no move was ever offered" : "missing where a move would have been offered"));
+    if (row) {
+      rows++;
+      assert.ok(row.includes("The Test Half") && row.includes(box.api.raceDateLabel(RACE)), d + " days: the row does not name the race and its day");
+      assert.match(row, /race day stays put/, d + " days: the row does not say race day stays put");
+      assert.match(row, /<button type="button" class="mini-btn po-off-btn" data-racefix="goal">Change my race<\/button>/, d + " days: the row offers no way to change the race");
+      assert.ok(!/data-pauseopt/.test(row), d + " days: the row that says a choice is not offered can be chosen");
+    }
+    if (wouldMove) moving++;
+    // What is left still pauses: keeping the date (the recommendation once a move would have been) and leaving alone.
+    assert.ok(has(html, "keep") && has(html, "none"), d + " days: a named race cannot pause at all");
+    assert.equal(rec(html, "keep"), wouldMove, d + " days: keeping the date is " + (wouldMove ? "not " : "") + "the recommendation");
+    assert.equal((html.match(/po-opt rec"/g) || []).length, 1, d + " days: not exactly one recommendation");
+    const keep = box.api.pauseChanges("keep", d);
+    assert.ok(keep && !("raceDate" in keep) && !("raceEvent" in keep), d + " days: keeping the date changes the date or the race");
+  }
+  assert.ok(rows >= 4 && moving === rows, "the lengths tried never offered a move — this test no longer covers the ruling");
+
+  // And taken: the pause empties its window, the plan fits the time left, and the race and its day are untouched.
+  const box = named();
+  const weeks = box.api.plan().weeks.length;
+  box.api.days(21);
+  box.api.applyPause("keep");
+  assert.equal(box.profile.raceDate, RACE, "a pause moved a named race's day");
+  assert.deepEqual(box.profile.raceEvent, NAMED(), "a pause changed the race");
+  assert.equal(box.profile.startDateIso, addDays(WED, 21), "the pause did not start the plan again on the day back");
+  assert.deepEqual(sessions(box).filter((s) => s.iso < addDays(WED, 21)), [], "sessions are scheduled inside the pause");
+  assert.equal(sessions(box).find((s) => s.type === "race")!.iso, RACE, "race day is no longer on the race's day");
+  assert.ok(box.api.plan().weeks.filter((w: any) => !w.beforeStart).length < weeks, "the plan did not get shorter to fit the time left");
+  // A choice that is not offered cannot be taken by its name either (a stale button, a script).
+  for (const id of MOVES) {
+    const b = named();
+    b.api.days(14);
+    b.api.applyPause(id);
+    assert.equal(b.profile.raceDate, RACE, "\"" + id + "\" moved a named race's day");
+    assert.deepEqual(b.profile.raceEvent, NAMED());
+    assert.ok(b.toasts.some((t: string) => /your plan is unchanged/.test(t)), "\"" + id + "\" on a named race did not say nothing changed");
+  }
+  // A plan with no race from the list is untouched by all of this (the tests above drive it): a fortnight still picks up.
+  const plain = sandbox();
+  plain.api.days(14);
+  assert.ok(plain.api.pauseChanges("pickup", 14) && plain.api.pauseChanges("pickup", 14).raceDate === addDays(RACE, 14));
+  assert.ok(!/data-racefixed/.test(plain.api.pausePlanHtml()), "a plan with no named race is told race day stays put");
+});
+
+test("BLOCKER (R1): back early never takes a named race's date past race day — and a plan on its race's day stays on it", () => {
+  // A pause that picked up BEFORE race day was held (an older build): the plan's date two weeks after the race, the
+  // race's own date left behind. Reproduced here by pausing first and naming the race after.
+  const legacy = (back: number) => {
+    const box = sandbox();
+    box.api.days(14);
+    box.api.applyPause("pickup");
+    assert.equal(box.profile.raceDate, addDays(RACE, 14));
+    box.profile.raceEvent = NAMED();
+    box.clock.today = addDays(WED, back); box.launch();
+    return box;
+  };
+  // Back the same day: the whole fortnight comes back, and the plan is on race day again, the race with it.
+  const all = legacy(0);
+  all.api.resumeFromPause();
+  assert.equal(all.profile.raceDate, RACE, "back at once, the plan did not come back onto race day");
+  assert.deepEqual(all.profile.raceEvent, NAMED(), "coming back lost the race");
+  // Back a week early: one week comes back — towards race day, never past it, never later than it was.
+  const one = legacy(7);
+  one.api.resumeFromPause();
+  assert.equal(one.profile.raceDate, addDays(RACE, 7), "a week early did not bring the date back by the week not taken");
+  assert.deepEqual(one.profile.raceEvent, NAMED());
+  // The race picked again since the pause (the plan back on its day, the pause's weeks still to come): back early
+  // brings the BLOCK back, and the date stays on race day — it used to go a fortnight BEFORE the race.
+  const on = legacy(0);
+  on.profile.raceDate = RACE;
+  on.launch();
+  const blockBefore = on.profile.blockFromIso;
+  on.api.resumeFromPause();
+  assert.equal(on.profile.raceDate, RACE, "back early moved a plan off its race's day");
+  assert.equal(on.profile.blockFromIso, addDays(blockBefore, -14), "the block did not come back with the runner");
+  assert.deepEqual(on.profile.raceEvent, NAMED());
+  assert.equal(sessions(on).find((s) => s.type === "race")!.iso, RACE, "race day is not on the race's day");
+  // Undo puts the date, the block and the race back as they were.
+  on.undo!();
+  assert.equal(on.profile.raceDate, RACE); assert.equal(on.profile.blockFromIso, blockBefore);
+  // With no named race the date comes back with the block, as it always did (the test above drives the rest).
+  const plain = sandbox();
+  plain.api.days(14); plain.api.applyPause("pickup");
+  plain.api.resumeFromPause();
+  assert.equal(plain.profile.raceDate, RACE);
 });

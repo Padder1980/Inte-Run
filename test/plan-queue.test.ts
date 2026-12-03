@@ -69,7 +69,9 @@ const FNS = ["isoAdd", "dmon", "runDateLabelIso", "esc", "fmtTimeFull", "fmtPace
   "adoptSnapshot", "adoptRestore", "adoptProf", "storedFitnessLine", "planStartSheet", "queueAfterOk", "startStored", "queueStored",
   "deleteQueued", "startQueued", "wizardSaveLater", "loadHandover", "saveHandover", "racePassed", "recoveryStartIso",
   "currentHandover", "raceResult", "raceFitCheck", "handoverCard", "answerHandover", "recoveryCard", "endRecovery",
-  "pausedCard", "loadLinks", "saveFitSuggest", "fitSuggestBanner", "applyFitSuggest", "todayDecision", "todayNextUp"];
+  "pausedCard", "loadLinks", "saveFitSuggest", "fitSuggestBanner", "applyFitSuggest", "todayDecision", "todayNextUp",
+  // R1 (2026-12-03): a stored plan keeps its named race only on the race's own day; a pause never moves a named race's.
+  "raceDayFixed", "raceEventOf", "storedRaceDropped"];
 const CONSTS = ["MONTHS", "MON_SHORT", "ADJ_QUALITY", "PRIMARY_TYPES", "ADJUST_KEY", "SKIP_KEEP_DAYS", "JOURNAL_KEY",
   "PLAN_PROF_FIELDS", "RUNNER_STATE_FIELDS", "QUEUE_KEY", "HANDOVER_KEY", "QUEUE_MAX", "LINK_KEY", "RACE_LABEL", "RACE_KM",
   "RACE_FIT_MIN", "PLAN_HUES", "PAUSE_TIERS"];
@@ -460,4 +462,68 @@ test("BLOCKER: the race becomes a fitness OFFER, once — never a change — and
   d.state.logged = [{ id: "y", dateIso: RACE, distKm: 10, sec: same }];
   d.api.raceFitCheck();
   assert.equal(d.state.fitSuggest, null, "a race matching the paces was offered as a change");
+});
+
+test("BLOCKER (R1): a stored plan keeps its named race only on the race's OWN day — never the name of the plan it replaces, never on a made-up date", () => {
+  // PLAN.md R1 item 3: a named race is never left on a date that is not its date; and a stored plan with no race ends
+  // with none (it used to start under the name of the race it replaced: "Hartlepool Half Marathon Plan" on an old 10K).
+  const LIVE = { id: "the-live-10k", name: "The Live 10K", dist: "10k", date: RACE, city: "Hartlepool", region: "North East", country: "GB" };
+  const far = addDays(RACE, 7 * 20), past = addDays(WED, -30);
+  const ev = (date: string) => ({ id: "the-stored-marathon-" + date, name: "The Stored Marathon", dist: "marathon", date, city: "York", region: "Yorkshire", country: "GB" });
+  const stored = (o: Record<string, unknown>) => { const pf = MARATHON_PF(); delete (pf as any).raceEvent; return Object.assign(pf, o); };
+  const cases: { what: string; prof: any; keeps: boolean; says: RegExp | null }[] = [
+    { what: "a stored plan with no race", prof: stored({}), keeps: false, says: null },
+    { what: "a stored plan for a race still to come, on its own day", prof: stored({ raceDate: far, raceEvent: ev(far) }), keeps: true, says: null },
+    { what: "a stored plan whose race day has passed", prof: stored({ raceDate: past, raceEvent: ev(past) }), keeps: false,
+      says: /Its race day has passed, so starting it today sets a new one: <b>[^<]+<\/b>\. That is not <b>The Stored Marathon<\/b>’s day, so the plan starts without the race’s name\./ },
+    { what: "a stored plan already off its race's day", prof: stored({ raceDate: far, raceEvent: ev(addDays(far, -14)) }), keeps: false,
+      says: /Race day: <b>[^<]+<\/b>\. That is not <b>The Stored Marathon<\/b>’s day, so the plan starts without the race’s name\./ },
+    { what: "a stored plan for a race at another distance than its goal", prof: stored({ raceDate: far, raceEvent: Object.assign(ev(far), { dist: "half" }) }), keeps: false,
+      says: /so the plan starts without the race’s name\./ },
+  ];
+  for (const c of cases) {
+    const box = sandbox({ profile: { raceEvent: LIVE } });
+    assert.deepEqual(box.profile.raceEvent, LIVE);
+    const q = box.api.queueAdd({ status: "draft", prof: c.prof, weeks: 20, name: "", createdAt: Date.parse(WED + "T10:00:00Z") });
+    box.api.startQueued(q.id);
+    const sheet = box.els.sheetBody.innerHTML;
+    // Said BEFORE the tap, exactly when the name will go.
+    if (c.says) assert.match(sheet, c.says, c.what + ": the sheet does not say the race's name will go");
+    else assert.ok(!/without the race/.test(sheet), c.what + ": the sheet says a race's name will go when none will");
+    box.tap("psNow");
+    assert.equal(box.profile.goalDist, "marathon", c.what + ": the stored plan did not start");
+    if (c.keeps) {
+      assert.deepEqual(box.profile.raceEvent, c.prof.raceEvent, c.what + ": the stored plan's own race was lost");
+      assert.equal(box.profile.raceDate, c.prof.raceEvent.date, c.what + ": the plan does not race on its race's day");
+    } else {
+      assert.equal(box.profile.raceEvent, null, c.what + ": the plan started under a race's name — " + JSON.stringify(box.profile.raceEvent && box.profile.raceEvent.name));
+    }
+    // The invariant, whichever case: a named race is never on a date, or a distance, that is not its own.
+    const kept = box.profile.raceEvent;
+    assert.ok(!kept || (kept.date === box.profile.raceDate && kept.dist === box.profile.goalDist), c.what + ": a named race is on a date that is not its own");
+    // A plan that started without its old race's name is not announced under it; one that kept it is.
+    const toast = box.toasts[box.toasts.length - 1];
+    assert.equal(/The Stored Marathon/.test(toast), c.keeps, c.what + ": the toast reads \"" + toast + "\"");
+    // It is recorded as the plan it is, and Undo puts the replaced plan's own race back.
+    assert.equal((box.json("interun_journals_v1")[0].prof.raceEvent || null) === null, !c.keeps, c.what + ": the plan history disagrees with the plan");
+    box.undo();
+    assert.deepEqual(box.profile.raceEvent, LIVE, c.what + ": Undo did not put the replaced plan's race back");
+    assert.equal(box.profile.raceDate, RACE);
+  }
+  // After race day, the plan up next says the same on Today's card, before it is started from there: a queued plan whose
+  // own named race has been and gone while it waited starts on a new date, without that race's name.
+  const after = sandbox();
+  after.clock.today = addDays(RACE, 2); after.launch();
+  after.api.queueAdd({ status: "upcoming", prof: cases[2]!.prof, weeks: 18, name: "", createdAt: 1 });
+  const card = after.api.handoverCard();
+  assert.match(card, /data-handover="next"/, "the race-day card does not offer the plan up next — this check no longer covers it");
+  assert.match(card, /with race day on [^.]+\. That is not The Stored Marathon’s day, so it starts without the race’s name\./,
+    "the race-day card starts a plan without saying its race's name will go");
+  const kept = sandbox();
+  kept.clock.today = addDays(RACE, 2); kept.launch();
+  kept.api.queueAdd({ status: "upcoming", prof: cases[1]!.prof, weeks: 18, name: "", createdAt: 1 });
+  assert.ok(!/without the race/.test(kept.api.handoverCard()), "the race-day card says a race's name will go when it will not");
+  // And the stored plan itself is untouched by any of this: it can still be listed under its race's name.
+  assert.equal(box0Name(), "The Stored Marathon Plan");
+  function box0Name() { const b = sandbox(); return b.api.planName({ goal: "marathon", prof: cases[1]!.prof }); }
 });

@@ -145,6 +145,9 @@ node --test            # the suite (about 1,800 tests)
   history treats it as the same plan (B9: pauses and date edits are the same plan; only a new goal is new by itself).
 - **`PLAN.weeks` is a display summary with no steps, exercises or pace bands; the prescription is
   `RAW.weeks`** (`rawSessionsForIso()`). Reading the wrong one fails silently.
+- **A named race (`profile.raceEvent`) is held to its own day.** Nothing may move `profile.raceDate` while
+  `raceDayFixed()` answers (his ruling, 2026-12-03): show the choice as not offered, with the reason. A save keeps the
+  race unless the runner edits the goal (`raceEventFor`), and its preview names any change (`notes/manage-plan.md`, R1).
 - **To shorten a run, use `shortenSession`** (steps, minutes, km and title together). `scaleSessionDistance` changes the
   figures only: an "easier week" built on it ran in full for months (`notes/plan-adaptation.md`, last chapter).
 - **The block starts at `profile.startDateIso`, as it is** (`planStartIso` — never clamped to today, or the runner
@@ -259,7 +262,8 @@ page `docs/submit/`, the store listing (`APPSTORE.md` §9), screenshots from `to
 `store-shots/`; the submission itself is his. ⚠️ CARTO's free tiles now all read "API KEY REQUIRED": an archive stops
 without `ios/mapbox-token.txt`. **Track R (approved 2026-12-03):** plan setup, Manage plan and the Profile to the
 Runna standard, from his screen recording — 14 build sessions under Track R in `PLAN.md`, one per session, each with
-its model. R0 (the plan written down) is done; **R1, the race lost after its date moves, is next.**
+its model. R0 and **R1** are done (2026-12-03: a save keeps your race; his ruling — race day never moves while a
+named race is chosen, `raceDayFixed`; `notes/manage-plan.md`, last chapter). **R2, Find your race on its own page, is next.**
 `PLAN.md` holds the full list and the Road Map is the live status; update both when a
 stage lands.
 
@@ -280,7 +284,7 @@ stage lands.
 | The plan setup wizard (B15, 2026-11-29): its steps and chapters, the suggested starting level (`recommendLevel`), the big goal (`profile.ambition`), "Why we ask" / "What this means", the previews (`wizPreviewPf`) | `notes/plan-setup-wizard.md` |
 | First-visit screen tours (2026-11-29): `tourDefs` (11 tours), the seen store `interun_tour_seen_v1`, the spotlight overlay (z-index 84), who waits for whom (`tourKick`), Replay the tours, `test/screen-tours.test.ts` | `notes/screen-tours.md` |
 | The weekly review, "Make a week easier", the ease offer, the plan-rebuild moment, coming back after time off (B5), getting back on track after missed runs (B6) | `notes/plan-adaptation.md` |
-| Manage plan: pause, holiday / not 100%, skip one session (B2), a session's time of day (B3), move a session a week (B4) and session ids that name their calendar week, a pause that picks up where you left off (`blockFromIso`), week marking, plan history, Your plans and the plan queue, starting a stored plan (`adoptProf`), after race day (B9), move a workout (calendar drag), the menu's colours | `notes/manage-plan.md` |
+| Manage plan: pause, holiday / not 100%, skip one session (B2), a session's time of day (B3), move a session a week (B4) and session ids that name their calendar week, a pause that picks up where you left off (`blockFromIso`), week marking, plan history, Your plans and the plan queue, starting a stored plan (`adoptProf`), after race day (B9), move a workout (calendar drag), the menu's colours, a chosen race kept by every save and race day held while a race is named (R1) | `notes/manage-plan.md` |
 | The native iPhone app: WebHost, the over-the-air web layer, the keyboard pan, viewport and status bar, installing, TestFlight, the toolchain, Apple Health | `notes/ios-native.md` |
 | The Apple Watch app: payload, companion, mirroring, Live Activities, starting runs from the phone, the watch redesign | `notes/watch.md` |
 | The 2026-08-21 watch batch: the companion screen, pace derivation, cadence, count-in beats, wrist controls | `notes/watch-batch.md` |

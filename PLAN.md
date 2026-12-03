@@ -389,7 +389,7 @@ Standing rules: every plan mutation uses the existing commit pattern (snapshot �
 
 ### Track R — plan setup, Manage plan and Profile to the Runna standard (approved 2026-12-03)
 
-**Progress:** R0 ✅ done 2026-12-03 (this track written into `PLAN.md`, the plan page and the Road Map) · **R1 is next** (Fable 5.2). To start a stage: new session → pick the model in the table → "Do stage R‹n› from PLAN.md". One stage per session; every stage edits `web/app.ts`, so never two at once.
+**Progress:** R0 ✅ done 2026-12-03 (this track written into `PLAN.md`, the plan page and the Road Map) · **R1 ✅ done 2026-12-03** (reproduced first: a pause moved the plan's date off the race's own day, and the next save of any Profile section dropped the race under "Saving is safe". Now a save changes the race only when the runner changes the goal, the preview names any change of race, and an abandoned "Change race" is forgotten with its sheet. **His ruling, not the recommendation:** race day never moves while a named race is chosen — Pause and "pick up where you left off" show the date-moving choices as not offered, with the reason and "Change my race"; "Keep my target date" is the recommended pause; back early never passes race day; a saved plan keeps its race only on the race's own day. **Found under it and fixed:** Profile › Goal hid a chosen race (it showed a target time only); the Profile page said "Half marathon plan" whatever the race; a saved plan with no race started under the replaced plan's race name. **Built on his standing rules, his to overrule:** a plan that had already moved off race day says so on the Plan card and in the goal, with "Move my plan to race day" / "Change race", and changes nothing by itself. 38 of 38 re-breaks caught. Detail: the last chapter of `notes/manage-plan.md`) · **R2 is next** (Opus 5.5). To start a stage: new session → pick the model in the table → "Do stage R‹n› from PLAN.md". One stage per session; every stage edits `web/app.ts`, so never two at once.
 
 #### Context
 
@@ -518,10 +518,22 @@ To start a stage: new session → pick the model → "Do stage R‹n› from PLA
   3. The four date-moving flows (`realignPickup`, `pauseChanges`, `resumeFromPause`, `adoptProf`) must never
      leave a named race on a date that is not its date. `adoptProf` must also clear `raceEvent` when the saved
      plan has none (today it inherits the current plan's race name).
-  4. **Owner's decision, asked at the start of the stage with the reproduction on screen:** recommended —
-     a real race has a real date, so a flow that would move race day says so in its preview ("this moves your
-     plan off Hartlepool Half Marathon on 23 May") and, only if chosen, removes the race name then and there,
-     with "Find another race" beside it.
+  4. **Owner's decision — DECIDED 2026-12-03, asked with the pause sheet on screen, and NOT the recommendation.**
+     He chose, in the words of the option he picked: *"Don't let the date move — While a named race is chosen,
+     the app never offers to move race day. Pausing still works, but the plan has to fit the time left before
+     23 May."* So a pause's "pick up where you left off" and "start again from week 1", and picking up after a
+     lapse, are shown as **not offered** (said, not hidden: the reason, and "Change my race"); "Keep my target
+     date" is the recommended pause. To move race day the runner changes or removes the race themselves.
+     Typed by him into the build session later that day: *"A race day should never change."*
+     **OPEN, his to settle (asked 2026-12-03):** the rule holds for a race picked from the list; a race date typed
+     by hand can still be moved by a pause. Recommended: hold a typed "Race date" too, leave a beginner's
+     "Target date" movable (`raceDayFixed()` is the one place to widen).
+     (What was recommended and turned down: say "this moves your plan off Hartlepool Half Marathon on 23 May"
+     in the preview and take the race's name off if chosen.)
+     **Two cases he was not asked about, built on his standing rules and put to him in the hand-over:**
+     a plan that had ALREADY moved off its race's day changes nothing by itself — the Plan card and the goal
+     say so in dates, with "Move my plan to race day" and "Change race"; and a SAVED plan whose named race has
+     passed starts without that race's name (item 3), which its start sheet says before the tap.
 - **Checks (each watched failing first, by re-breaking):** a derived round trip — every `SETUP_TOPICS` topic
   saved with a race chosen keeps `raceEvent`, including with a drifted date; each date-moving flow ends in the
   state the decision says; `adoptProf` from a saved plan without a race ends with none. `npm run verify`.

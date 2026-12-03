@@ -525,9 +525,9 @@ To start a stage: new session → pick the model → "Do stage R‹n› from PLA
      lapse, are shown as **not offered** (said, not hidden: the reason, and "Change my race"); "Keep my target
      date" is the recommended pause. To move race day the runner changes or removes the race themselves.
      Typed by him into the build session later that day: *"A race day should never change."*
-     **OPEN, his to settle (asked 2026-12-03):** the rule holds for a race picked from the list; a race date typed
-     by hand can still be moved by a pause. Recommended: hold a typed "Race date" too, leave a beginner's
-     "Target date" movable (`raceDayFixed()` is the one place to widen).
+     **And only for a race from the list — settled by him the same day.** Asked whether a race date typed by
+     hand should be held too (recommended: yes where the form says "Race date"), he answered: *"No, list races
+     only."* `raceDayFixed()` stays as built; a typed date can still be moved by a pause or by picking up.
      (What was recommended and turned down: say "this moves your plan off Hartlepool Half Marathon on 23 May"
      in the preview and take the race's name off if chosen.)
      **Two cases he was not asked about, built on his standing rules and put to him in the hand-over:**

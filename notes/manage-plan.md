@@ -1257,13 +1257,11 @@ While a named race is chosen, the app never offers to move race day. Pausing sti
 time left before 23 May."*** And typed by him into the build session later the same day, his own words: ***"A race day
 should never change."***
 
-⚠️ **OPEN, HIS TO SETTLE (asked 2026-12-03, not answered when this was written):** the rule holds for a race picked FROM
-THE LIST (`profile.raceEvent`), because the app knows its real date. A race date typed by hand (no `raceEvent`) can still
-be moved by a pause or by picking up after a lapse — the tests of 2026-10-04 ("make a pause pick up where you left off")
-still drive exactly that. Recommended to him: hold a typed "Race date" too (the statuses whose form says Race date,
-`GOAL_BY_STATUS[status].time === true`), and leave a beginner's "Target date" movable; the cost is that picking up then
-exists only for target dates and plans with no race. If he says yes, `raceDayFixed()` is the one place to widen, and
-`test/pause-pickup.test.ts` / `test/realign.test.ts` restate their fixtures.
+⚠️ **AND ONLY FOR A RACE FROM THE LIST — SETTLED BY HIM, 2026-12-03.** Asked the same day whether a race date typed by
+hand (no `profile.raceEvent`) should be held too — recommended: yes for the statuses whose form says "Race date" — he
+answered, in his words: ***"No, list races only."*** So `raceDayFixed()` stays exactly as it is: the app holds a day it
+KNOWS is a real race's (it came from the directory); a date the runner typed can still be moved by a pause or by picking
+up after a lapse, as his ruling of 2026-10-04 has it ("make a pause pick up where you left off"). Do not widen it.
 
 - `raceDayFixed()` — the named race this plan is for (`raceEventOf(profile.raceEvent)`, never with `noRace`), or null.
 - **`pauseChanges("pickup" | "shift")` return null** while it answers. The sheet (`pausePlanHtml`) shows "Keep my target

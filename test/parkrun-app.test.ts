@@ -62,7 +62,7 @@ const SATS = nextSats(TOMORROW, 8);
 const FINDER_FNS = ["esc", "raceEventOf", "raceDateLabel", "racePlaceLabel", "raceRowInner", "raceFromIso", "raceRowsHtml", "raceResultsHtml",
   "raceFinderHtml", "bRaceResultsHtml", "bRaceMisfit", "raceAwayLabel", "runDateLabelIso", "isoAdd",
   "parkrunSats", "parkrunRowsFor", "parkrunRowHtml", "parkrunMatchesHtml", "parkrunSatsHtml", "parkrunDraftEvent", "parkrunSumHtml",
-  "parkrunPanelHtml", "parkrunPaint", "parkrunDateChange"];
+  "parkrunPanelHtml", "parkrunPaint", "parkrunDateChange", "bRaceEasySats", "bRaceEasyOk"];
 const FINDER_CONSTS = ["MONTHS", "RACE_BADGE", "RACE_CHIP", "RACE_POPULAR_FIRST", "RACE_FINDER", "B_RACE_IN_A_SENTENCE", "DIST_M"];
 
 /** The named functions and consts in a sandbox, with profile, draft and state as the page has them. */
@@ -241,7 +241,7 @@ test("BLOCKER: the date box takes a Saturday allowed here — anything else is r
 /* ── where it goes ────────────────────────────────────────────────────────────────────────────────────────────────── */
 
 const PICK_FNS = ["parkrunUse", "parkrunDraftEvent", "parkrunSats", "raceFromIso", "racePick", "raceDraftHold", "wizRaceChosen", "raceEventOf",
-  "raceFinderDists", "wizFieldVal", "goalsForAge", "currentAgeAnswer", "raceEventFor", "raceDayFixed"];
+  "raceFinderDists", "wizFieldVal", "goalsForAge", "currentAgeAnswer", "raceEventFor", "raceDayFixed", "bRaceEasyOk", "bRaceEasySats"];
 function picker(over: Record<string, unknown> = {}) {
   const calls: string[] = [];
   const w = box(PICK_FNS, ["GOAL_BY_STATUS", "RACE_FINDER", "RACE_DRAFT_KEYS"],
@@ -315,8 +315,8 @@ const B_FNS = ["isoAdd", "dmon", "runDateLabelIso", "esc", "applyProfile", "fitn
   "bRaceResultsHtml", "raceSheetHtml", "wireRaceSheet", "raceFinderHtml", "raceResultsHtml", "raceRowsHtml", "raceRowInner",
   "raceEventOf", "raceDateLabel", "racePlaceLabel", "raceFromIso", "raceAwayLabel",
   "parkrunSats", "parkrunRowsFor", "parkrunRowHtml", "parkrunMatchesHtml", "parkrunSatsHtml", "parkrunDraftEvent", "parkrunSumHtml",
-  "parkrunPanelHtml", "parkrunUse", "parkrunNoRoomHtml", "parkrunTestAhead", "parkrunDateChange", "parkrunPaint"];
-const B_CONSTS = ["MONTHS", "MON_SHORT", "ADJ_QUALITY", "PRIMARY_TYPES", "B_RACE_NAME", "B_RACE_IN_A_SENTENCE", "ADJUST_KEY", "SKIP_KEEP_DAYS",
+  "parkrunPanelHtml", "parkrunUse", "parkrunNoRoomHtml", "parkrunTestAhead", "parkrunDateChange", "parkrunPaint", "bRacePlacedAs", "bRaceEasyOk", "bRaceEasySats"];
+const B_CONSTS = ["DAY_NAMES_FULL", "MONTHS", "MON_SHORT", "ADJ_QUALITY", "PRIMARY_TYPES", "B_RACE_NAME", "B_RACE_IN_A_SENTENCE", "ADJUST_KEY", "SKIP_KEEP_DAYS",
   "DIST_M", "RACE_BADGE", "RACE_CHIP", "RACE_POPULAR_FIRST", "RACE_FINDER"];
 const mondayOf = (iso: string) => addDays(iso, -((weekday(iso) + 6) % 7));
 function bSandbox(goal = "half", over: Record<string, unknown> = {}) {
@@ -441,27 +441,46 @@ test("BLOCKER: on a plan that opens with Rebuild or walk-run, Add a race says WH
   assert.equal(w.fromIso, M, "the window does not open on the first week after Rebuild");
   const why = "Before " + b.api.runDateLabelIso(M) + " your plan is in Rebuild: easy running only, so no races.";
   assert.equal(b.api.bRaceSoonestWhy(w), why);
-  // 1. The sheet's lead: when, then why, then where it ends.
+  // 1. The sheet's lead: when, then why, then (the same day, his ruling) that a parkrun can still go in as an easy run,
+  // then where it ends.
+  const es = b.api.bRaceEasySats(w);
+  assert.ok(es.length > 0 && es.every((d: string) => d >= TOMORROW && d < M && weekday(d) === 6), "no easy Saturdays in Rebuild: " + es);
   b.api.openRaceSheet();
   const lead = (b.els.sheetBody.innerHTML as string).match(/<p class="br-lead">([^<]*)<\/p>/)![1]!;
   assert.equal(lead, "A race that fits your plan is shorter than your half marathon and falls between " + b.api.runDateLabelIso(M) +
-    " and " + b.api.runDateLabelIso(w.toIso) + ". " + why + " After " + b.api.runDateLabelIso(w.toIso) + " your taper starts.");
-  // 2. A race in the list before that day: greyed with the reason.
+    " and " + b.api.runDateLabelIso(w.toIso) + ". " + why + " A parkrun can still go in then, as an easy run. After " +
+    b.api.runDateLabelIso(w.toIso) + " your taper starts.");
+  // 2. A race in the list before that day: greyed with the reason (only a parkrun goes in easy).
   assert.equal(b.api.bRaceMisfit({ dist: "5k", date: addDays(M, -2) }, w), "Too soon for your plan. " + why);
-  // 3. The parkrun's date box, given a Saturday in Rebuild (his 12 December).
+  // 3. The parkrun's Saturdays: the easy ones first, and the date box takes one.
+  assert.deepEqual(b.api.parkrunSats(w, 8).slice(0, es.length), es, "the easy Saturdays are not offered first");
   b.api.RACE_FINDER.pr = { shape: "b", name: "hartlepool", date: "", err: "" };
   b.api.RACE_FINDER.b = w;
-  b.api.parkrunDateChange(addDays(M, -2));
-  assert.equal(b.api.RACE_FINDER.pr.err, why + " Pick a Saturday from " + b.api.raceDateLabel(addDays(M, 5)) + " on.");
+  b.api.parkrunDateChange(es[0]);
+  assert.deepEqual([b.api.RACE_FINDER.pr.date, b.api.RACE_FINDER.pr.err], [es[0], ""], "an easy Saturday in Rebuild was refused");
+  // ...and a Rebuild Saturday the engine would not take (its runs too short) is refused with that reason.
+  b.api.RACE_FINDER.pr = { shape: "b", name: "hartlepool", date: "", err: "" };
+  b.api.RACE_FINDER.b = Object.assign({}, w, { easyDays: w.easyDays.filter((d: string) => d !== es[es.length - 1]) });
+  b.api.parkrunDateChange(es[es.length - 1]);
+  assert.equal(b.api.RACE_FINDER.pr.err, es.length > 1 ? "Your runs aren’t long enough yet for a 5K that week, even an easy one. Pick a later Saturday."
+    : "Pick a Saturday from " + b.api.raceDateLabel(addDays(M, 5)) + " on.");
   assert.equal(b.els.prErr.textContent, b.api.RACE_FINDER.pr.err, "the reason is not what the panel shows");
-  assert.equal(b.api.RACE_FINDER.pr.date, "", "a Saturday in Rebuild was taken");
+  assert.equal(b.api.RACE_FINDER.pr.date, "", "a Saturday the engine would not take was taken");
   // 4. Add it yourself: the note under the date says it too.
   b.api.RACE_FINDER.pr = null;
   b.api.bRaceManual();
   assert.ok((b.els.sheetBody.innerHTML as string).includes("’s. " + why + " Nothing is saved until you tap"), "the date form does not say why");
-  // Walk-run, alone or before Rebuild: named as such.
+  // Walk-run, alone or before Rebuild: named as such — and no parkrun goes in there, so the date box says why.
   lay((mon) => (mon < M ? "walkrun2" : "race"));
-  assert.equal(b.api.bRaceSoonestWhy(b.api.bRaceWindow()), "Before " + b.api.runDateLabelIso(M) + " your plan is in its walk-run weeks: walk-run and easy running only, so no races.");
+  const ww = b.api.bRaceWindow();
+  const whyWalk = "Before " + b.api.runDateLabelIso(M) + " your plan is in its walk-run weeks: walk-run and easy running only, so no races.";
+  assert.equal(b.api.bRaceSoonestWhy(ww), whyWalk);
+  assert.deepEqual(b.api.bRaceEasySats(ww), [], "a walk-run week offers an easy parkrun");
+  b.api.RACE_FINDER.pr = { shape: "b", name: "hartlepool", date: "", err: "" };
+  b.api.RACE_FINDER.b = ww;
+  b.api.parkrunDateChange(addDays(M, -2));
+  assert.equal(b.api.RACE_FINDER.pr.err, whyWalk + " Pick a Saturday from " + b.api.raceDateLabel(addDays(M, 5)) + " on.");
+  assert.equal(b.api.RACE_FINDER.pr.date, "", "a Saturday in walk-run was taken");
   lay((mon) => (mon < addDays(M, -7) ? "walkrun2" : mon < M ? "rebuild" : "race"));
   assert.equal(b.api.bRaceSoonestWhy(b.api.bRaceWindow()), "Before " + b.api.runDateLabelIso(M) + " your plan is in its walk-run and Rebuild weeks: walk-run and easy running only, so no races.");
   // Rebuild that is already over (it ended before today): the first day is tomorrow again, and nothing is said.
@@ -469,6 +488,52 @@ test("BLOCKER: on a plan that opens with Rebuild or walk-run, Add a race says WH
   const after = b.api.bRaceWindow();
   assert.equal(after.fromIso, TOMORROW);
   assert.equal(b.api.bRaceSoonestWhy(after), "", "a Rebuild that is over is still given as the reason");
+});
+
+test("BLOCKER: an easy parkrun in Rebuild — every Saturday offered is saved as an easy run, said so before and after, and shown under its name (his ruling, 2026-12-04)", () => {
+  // His ruling: "allow an easy parkrun in Rebuild weeks". A runner back from a break, whose road (the real engine's roadFor,
+  // for the very athlete and goal applyProfile builds) opens with Rebuild this week: Add a race offers its Saturdays, and
+  // every one the sheet offers is placed by the engine as an easy 5K — the offer and the plan never disagree.
+  const road = (_pf: any, ath: any, goal: any) => {
+    const r = (RC as any).roadFor(ath, goal, goal.startDateIso);
+    return r ? { stages: r.stages, rampWeeks: r.rampWeeks, destWeeks: r.destWeeks } : null;
+  };
+  const b = bSandbox("half", { effectiveRoad: road });
+  Object.assign(b.profile, { returning: "break", road: { v: 1 }, startDateIso: addDays(mondayOf(TODAY), -7), volKm: 20 });
+  b.api.recompute(); b.api.computeToday();
+  assert.equal(b.api.raw().weeks[0].stage, "rebuild", "this runner's road no longer opens with Rebuild — pick another case");
+  const w = b.api.bRaceWindow();
+  const es = b.api.bRaceEasySats(w) as string[];
+  assert.ok(es.length >= 2, "fewer than two easy Saturdays in Rebuild: " + es);
+  const weekOf = (iso: string) => b.api.raw().weeks.find((x: any) => mondayOf(x.startDateIso) === mondayOf(iso));
+  for (const d of es) {
+    assert.ok(weekday(d) === 6 && d >= TOMORROW && d < w.fromIso, d + " is not a Saturday ahead, before the race window");
+    assert.equal(weekOf(d).stage, "rebuild", d + " is not in Rebuild");
+  }
+  const before = JSON.stringify(b.api.raw().weeks);
+  for (const sat of es) {
+    b.api.RACE_FINDER.pr = { shape: "b", name: "hartlepool", date: "", err: "" };
+    b.api.RACE_FINDER.b = w;
+    b.api.parkrunDateChange(sat);
+    assert.equal(b.api.parkrunUse(true), "", sat + ": the parkrun was not taken");
+    const sheet = b.els.sheetBody.innerHTML as string;
+    const lines = [...sheet.matchAll(/<span>([^<]*)<\/span>/g)].map((m) => m[1]!);
+    assert.ok(lines.includes("Week " + weekOf(sat).index + ": Hartlepool parkrun on " + b.api.runDateLabelIso(sat) +
+      ", at an easy, chatting pace, not raced: Rebuild weeks have no races."), sat + ": the sheet does not say it is run easy: " + lines);
+    assert.ok(lines.includes("Everything else in your plan stays exactly as it is."), sat + ": " + lines);
+    assert.ok(lines.some((l) => /^(It is part of your long run that day|Your easy run on (Monday|Tuesday|Wednesday|Thursday|Friday|Sunday) comes off|It takes the place of your easy run that day)/.test(l)),
+      sat + ": the sheet does not say what it does to the week: " + lines);
+    b.api.saveRaceDraft();
+    assert.equal(b.toasts.pop(), "Hartlepool parkrun is in your plan, as an easy run.", sat);
+    assert.equal(b.profile.bRace.dateIso, sat);
+    assert.equal(b.api.bRacePlacedAs(), "easy", sat + ": not placed as an easy run");
+    const mine = b.api.raw().weeks.flatMap((x: any) => x.sessions).filter((s: any) => b.api.isBRaceSession(s));
+    assert.equal(mine.length, 1, sat + ": not one session is the parkrun");
+    assert.ok(mine[0].easyRace && mine[0].type !== "race", sat + ": the parkrun is raced");
+    assert.equal(b.api.sessionTitleShown(mine[0]), mine[0].type === "long" ? "Long run with Hartlepool parkrun" : "Hartlepool parkrun, easy");
+    b.undo();
+    assert.equal(JSON.stringify(b.api.raw().weeks), before, sat + ": Undo did not put the plan back");
+  }
 });
 
 test("BLOCKER: a 5K plan has no room for a parkrun as a second race — said plainly, pointing to the checkpoint a parkrun already counts for", () => {

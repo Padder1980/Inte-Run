@@ -379,7 +379,7 @@ test("BLOCKER: every function this feature calls actually exists", () => {
   const missing = new Map<string, string[]>();
   for (const name of ["easeWeekOptions", "easeWeekSheetHtml", "openEaseWeekSheet", "wireEaseWeekSheet",
     "applyEaseWeek", "easeWeekIn", "eased", "adjPhrase", "manageAction", "plannedBreaksHtml",
-    "weekAdjust", "applyAdjustments"]) {
+    "weekAdjust", "applyAdjustments", "bRacePlacedAs"]) {
     const body = nostring(nocomment(fn(name)));
     // locals declared inside this very function are fine
     const local = new Set([...body.matchAll(/(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*=/g)].map((m) => m[1]!));

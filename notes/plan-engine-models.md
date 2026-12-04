@@ -656,3 +656,35 @@ December reads "Hartlepool parkrun" in a Base week, light and dark.
 **Follow-up, 2026-12-04:** his own road opens with Rebuild, so his 12 December parkrun is now outside the window and the
 sheet started at 28 December without saying why. The app now says why (`bRaceSoonestWhy`): the last chapter of
 `notes/manage-plan.md`.
+
+## ✅ AN EASY PARKRUN IN REBUILD (his ruling, 2026-12-04)
+
+**His words:** "allow an easy parkrun in Rebuild weeks" — the day after Rebuild was closed to races (the chapter above),
+when his own parkrun on 12 December landed in his Rebuild. **The rule** (`applyEasyRace`, called first by
+`applySecondaryRace`; the days are `easyRaceDays(weeks, goal)`, exported to the app): a 5K B-race on a day in a REBUILD
+week is run at an easy, chatting pace, never raced — `Session.easyRace`, `secondaryRace.role === "easy"`. Only a 5K, only
+where a 5K is shorter than the goal, never walk-run (he said Rebuild), never the plan's first week, and:
+- ⚠️ **only once the longest run in the 30 days before it reaches `PARKRUN_MIN_LONGEST_KM` (4.5 km)** — the same rule and
+  evidence (Frandsen 2025) that hold back a parkrun TEST (`blockTestsFor`), read off the plan's own runs;
+- ⚠️ **never longer than that week's long run**, which stays the longest (his ruling of 2026-10-05). This is why a
+  beginner's Rebuild (long runs 30–36 min, under 5 km) offers none: measured, 0 of the beginner roads.
+**Where it goes:** on the long run → run inside it (same minutes and steps, retitled "Long run with a 5K inside it"); on an
+easy/recovery run → it takes its place; on a day with no run → added, and the week's easy/recovery run NEAREST to it (the
+earlier of two as near) comes off, so the week keeps its number of runs (no day to give up → not offered). The run is
+EXACTLY 5 km on its one step and in both figures: built from minutes it landed on the nearest 100 m (4.9 km at the
+screenshot runner's pace). Nothing else in the plan moves. `generateRoadPlan`'s whole-road placement now also skips when
+an "easy" week exists. `buildPlanSummary` carries `easyRace` on the session view (only when set).
+**Guarded** in `test/b-race-road.test.ts` (three new tests): every offered day on 84 roads (24 offer some — every break
+and injury road; 448 days: 64 in the long run, 192 replacing, 192 swapping) is one easy 5K that day, never raced, the
+week's runs no more, the long run still longest, seven days filled, every other week byte-identical, the 30-day rule
+held; every Rebuild/walk-run day NOT offered and any other distance changes nothing; his 12 December case (back from a
+break) by name, exactly 5 km at three paces, and the summary's mark. The app half: `notes/manage-plan.md`, last chapter.
+**An easier week keeps it whole** (`easeWeek`, src/adapt/missed-sessions.ts): the easy 5K is returned as it is (like a
+walk-run key run), `heldUnder` never shortens it, and `longestBroken` counts it, so where the trimmed long run would fall
+under 5 km it is the long run that gives back its trim; the changes say "Kept your 5K as it is, at an easy pace.".
+**The Rebuild-only rule is written once**, in `easyRacePlace`: `easyRaceDays` asked it again, which masked a re-break.
+A test makes each of the two rules no sample road reaches alone (the 30-day rule; Rebuild, not walk-run) the only thing
+standing, and an ease-week test sweeps every easy Saturday. **Re-breaks: 22 of 22 caught** (8 engine, 10 app, 4 easier
+week; the first pass missed the 30-day and walk-run ones, which is what the extra test is for).
+⚠️ **For the clinical reviewer:** this includes runners back from INJURY (an easy run, behind the 4.5 km rule) — a Road
+Map step says so.

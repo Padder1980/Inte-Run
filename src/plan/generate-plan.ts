@@ -32,6 +32,7 @@ import {
 import { computeMas, masVo2Range } from "../science/mas.ts";
 import { deriveTrainingPaces, goalRaceForWeek, reconcileVo2, withHrZones } from "../science/paces.ts";
 import { sessionVolumeMeters } from "../domain/steps.ts";
+import { PARKRUN_MIN_LONGEST_KM } from "./checkpoint.ts";
 import { RACE_DISTANCES_M } from "../domain/units.ts";
 import { easeWeek } from "../adapt/missed-sessions.ts";
 import { runningDaysFor, runningDayChoices } from "../domain/running-days.ts";
@@ -1545,7 +1546,10 @@ function generateRoadPlan(athlete: Athlete, goal: Goal, options: GenerateOptions
   // and the same window the app reads (secondaryRaceWindow over these weeks). A race the block already placed is left
   // exactly as it was.
   const sr = rest.secondaryRace;
-  if (sr && !weeksOut.some((w) => w.secondaryRace?.role === "race")) applySecondaryRace(weeksOut, goal, raceBlock.paces, sr);
+  // 2026-12-04: or, in a Rebuild week, as an easy run (applyEasyRace, inside applySecondaryRace).
+  if (sr && !weeksOut.some((w) => w.secondaryRace?.role === "race" || w.secondaryRace?.role === "easy")) {
+    applySecondaryRace(weeksOut, goal, raceBlock.paces, sr);
+  }
 
   // The road, as delivered: consecutive weeks of one stage are one leg of it.
   const legs: Array<{ kind: StageKind; weeks: number }> = [];
@@ -3040,6 +3044,8 @@ export function secondaryRaceWindow(
  * change only takes work away.
  */
 function applySecondaryRace(weeks: PlannedWeek[], goal: Goal, paces: TrainingPaces, sr: SecondaryRace): void {
+  // 2026-12-04: a 5K on a day easyRaceDays allows (a road's Rebuild weeks) is run easy, never raced (applyEasyRace).
+  if (applyEasyRace(weeks, goal, paces, sr)) return;
   const win = secondaryRaceWindow(weeks, goal);
   if (!win || !win.distances.includes(sr.distance) || sr.dateIso < win.fromIso || sr.dateIso > win.toIso) return;
   const monday = (iso: string) => addDays(iso, -dayOfWeekMondayZero(iso));
@@ -3140,6 +3146,111 @@ function applySecondaryRace(weeks: PlannedWeek[], goal: Goal, paces: TrainingPac
     w.plannedDistanceMeters = Math.round(w.sessions.reduce((m, s) => m + sessionVolumeMeters(s), 0));
     w.qualitySessionCount = w.sessions.filter(isQuality).length;
   }
+}
+
+/**
+ * 2026-12-04 — AN EASY PARKRUN IN REBUILD (the owner: "allow an easy parkrun in Rebuild weeks", the day after Rebuild
+ * was closed to races — secondaryRaceWindow, test/b-race-road.test.ts). Rebuild is coming back, easy running only, so a
+ * 5K there is never raced: it is run at an easy, chatting pace, and the week does not grow around it.
+ *  - ONLY A 5K (a parkrun is the one the app offers there), only where a 5K is shorter than the goal (a B-race at all),
+ *    only in REBUILD (walk-run weeks are getting started: still none) and never in the plan's first week (the window's
+ *    own rule).
+ *  - ⚠️ ONLY ONCE THE LONGEST RUN IN THE 30 DAYS BEFORE IT REACHES PARKRUN_MIN_LONGEST_KM (about 4.5 km) — the rule,
+ *    and the evidence (Frandsen 2025: a run more than 10% longer than the longest of the last 30 days), that hold back
+ *    a parkrun TEST (blockTestsFor). Read off the plan's own runs; nothing before the plan counts.
+ *  - ⚠️ NEVER LONGER THAN THE WEEK'S LONG RUN, which stays the week's longest run (the owner's ruling, 2026-10-05).
+ * Where it goes, on its day:
+ *  - the LONG RUN: the 5K is run inside it — the same minutes and steps; the words say so;
+ *  - an EASY or RECOVERY run: the 5K takes its place;
+ *  - no run (rest, mobility, strength): the 5K is added, and the week's easy or recovery run NEAREST to it comes off
+ *    (the earlier of two as near), so the week keeps its number of runs. With none to give up, the day is not offered.
+ * Nothing else in the plan moves. The session carries `easyRace`; its week `secondaryRace.role === "easy"`.
+ */
+type EasyRacePlace = { week: number; dow: number; kind: "long" | "replace" | "swap"; target?: Session; drop?: Session };
+const EASY_RACE_DISTANCE: RaceDistanceKey = "5k";
+function easyRacePlace(weeks: PlannedWeek[], goal: Goal, iso: string): EasyRacePlace | null {
+  const easyM = RACE_DISTANCES_M[EASY_RACE_DISTANCE];
+  if (!(easyM < RACE_DISTANCES_M[goal.distance])) return null;
+  const monday = (d: string) => addDays(d, -dayOfWeekMondayZero(d));
+  const wi = weeks.findIndex((w) => monday(w.startDateIso) === monday(iso));
+  const w = weeks[wi];
+  if (wi < 1 || !w || w.stage !== "rebuild" || iso < w.startDateIso) return null;
+  const dow = dayOfWeekMondayZero(iso);
+  // The longest run in the 30 days before the day (checkpoint.ts's LONGEST_RUN_WINDOW_DAYS), from the plan's own weeks.
+  const from = addDays(iso, -30);
+  let longest = 0;
+  for (const x of weeks) {
+    const m = monday(x.startDateIso);
+    if (addDays(m, 6) < from || m > iso) continue;
+    for (const s of x.sessions) {
+      const d = addDays(m, s.dayOfWeek);
+      if (d >= from && d < iso) longest = Math.max(longest, sessionVolumeMeters(s));
+    }
+  }
+  if (longest < PARKRUN_MIN_LONGEST_KM * 1000) return null;
+  const long = w.sessions.find((s) => s.type === "long");
+  if (long && sessionVolumeMeters(long) < easyM) return null;
+  const onDay = w.sessions.filter((s) => s.dayOfWeek === dow);
+  const longToday = onDay.find((s) => s.type === "long");
+  if (longToday) return { week: wi, dow, kind: "long", target: longToday };
+  const run = onDay.find((s) => AEROBIC_RUN_TYPES.has(s.type));
+  if (run) return { week: wi, dow, kind: "replace", target: run };
+  if (onDay.some((s) => sessionVolumeMeters(s) > 0)) return null;   // some other run on the day: not this rule's to reshape
+  const drop = w.sessions
+    .filter((s) => AEROBIC_RUN_TYPES.has(s.type) && !s.keyRun && !s.newDay)
+    .sort((a, b) => Math.abs(a.dayOfWeek - dow) - Math.abs(b.dayOfWeek - dow) || a.dayOfWeek - b.dayOfWeek)[0];
+  return drop ? { week: wi, dow, kind: "swap", drop } : null;
+}
+/** The days a 5K goes into this plan as an easy run (applyEasyRace) — for the app's parkrun picker. Empty without Rebuild. */
+export function easyRaceDays(weeks: PlannedWeek[], goal: Goal): string[] {
+  const out: string[] = [];
+  // Every week asked: which stage may hold one is easyRacePlace's rule alone, written once.
+  for (const w of weeks) {
+    const m = addDays(w.startDateIso, -dayOfWeekMondayZero(w.startDateIso));
+    for (let d = 0; d < 7; d++) if (easyRacePlace(weeks, goal, addDays(m, d))) out.push(addDays(m, d));
+  }
+  return out;
+}
+/** Places a B-race as an easy run where easyRacePlace allows it; false (and nothing changed) everywhere else. */
+function applyEasyRace(weeks: PlannedWeek[], goal: Goal, paces: TrainingPaces, sr: SecondaryRace): boolean {
+  if (sr.distance !== EASY_RACE_DISTANCE) return false;
+  const at = easyRacePlace(weeks, goal, sr.dateIso);
+  if (!at) return false;
+  const w = weeks[at.week]!;
+  const label = RACE_LABELS[sr.distance] ?? sr.distance;
+  const why = "These are Rebuild weeks, easy running only, so it is run at an easy, chatting pace, not raced.";
+  if (at.kind === "long") {
+    const s: Session = { ...at.target!, title: `Long run with a ${label} inside it`, easyRace: true,
+      description: `Run your ${label} (a parkrun, say) as part of this long run, at the same easy pace: jog there, or keep ` +
+        `going after the finish, to make up the time. ${why}` };
+    w.sessions = w.sessions.map((x) => (x === at.target ? s : x));
+  } else {
+    // EXACTLY 5 KM, on its one step and in both figures: an easy run built from minutes lands on the nearest 100 m (4.9 km
+    // at some paces — the screenshot said so), and the gate above weighs the long run against 5 km itself.
+    const easyM = RACE_DISTANCES_M[sr.distance];
+    const mid = (paces.easy.minSecPerKm + paces.easy.maxSecPerKm) / 2;
+    const c = easyRun(paces, Math.round((easyM / 1000) * mid / 60));
+    const s: Session = {
+      ...c,
+      steps: c.steps.map((st) => (st.kind === "steady" ? { ...st, distanceMeters: easyM } : st)),
+      estimatedDistanceMeters: easyM, trainingDistanceMeters: easyM, estimatedDurationSeconds: Math.round((easyM / 1000) * mid),
+      title: `${label} at an easy pace`, easyRace: true,
+      description: `Your ${label} this week (a parkrun, say). ${why} Start near the back and enjoy it.`,
+      id: sessionIdFor(w.startDateIso, at.dow, "easy"), dayOfWeek: at.dow, source: "generated",
+    };
+    w.sessions = w.sessions
+      .filter((x) => x !== at.target && x !== at.drop && !(x.type === "rest" && x.dayOfWeek === at.dow)).concat([s]);
+  }
+  w.focus = `${label} on ${DAY_LABEL[at.dow]}, run easy: Rebuild weeks have no races`;
+  w.secondaryRace = { role: "easy", distance: sr.distance, dateIso: sr.dateIso };
+  const first = addDays(w.startDateIso, -dayOfWeekMondayZero(w.startDateIso)) === w.startDateIso ? 0 : dayOfWeekMondayZero(w.startDateIso);
+  for (let d = first; d < 7; d++) {
+    if (!w.sessions.some((s) => s.dayOfWeek === d)) w.sessions.push({ ...restDay(), id: sessionIdFor(w.startDateIso, d, "rest"), dayOfWeek: d, source: "generated" });
+  }
+  w.sessions.sort((a, b) => a.dayOfWeek - b.dayOfWeek);
+  w.plannedDistanceMeters = Math.round(w.sessions.reduce((m, s) => m + sessionVolumeMeters(s), 0));
+  w.qualitySessionCount = w.sessions.filter((s) => s.type === "threshold" || s.type === "vo2" || s.type === "race-specific").length;
+  return true;
 }
 
 /** Trim week 1 to a pro-rata partial week when the plan starts mid-week (full weeks follow). */

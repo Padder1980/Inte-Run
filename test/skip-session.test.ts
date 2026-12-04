@@ -87,7 +87,7 @@ const FNS = ["isoAdd", "todayIso", "dmon", "runDateLabelIso", "esc", "genDay", "
   "skipOfferable", "skipSession", "cancelAdjust", "todayDecision", "racePassed", "sessionEffort", "effortVar",
   "loadTimes", "hmValid", "sessionTimeAt", "legacySid", "sidKeys", "weekMoves", "xwDir",
   // B5: saveAdjust records a break that has just ended before its prune can drop it.
-  "reentryCapture", "loadReentry", "saveReentry"];
+  "reentryCapture", "loadReentry", "saveReentry", "bRacePlacedAs"];
 const CONSTS = ["DAY_ORDER", "MONTHS", "MON_SHORT", "ADJUST_KEY", "SKIP_KEEP_DAYS", "LINK_KEY", "ADJ_MODES", "ADJ_QUALITY",
   "ADJ_RUN", "SESSION_EFFORT", "TIME_KEY", "XWEEK", "REENTRY_KEY", "REENTRY_MODES", "REENTRY_ASK_DAYS"];
 

@@ -21,6 +21,8 @@ export type SessionView = {
   pace: string | null;
   rpe: string | null;
   optional: boolean;
+  /** 2026-12-04: the B-race run easy in a Rebuild week (Session.easyRace). Only when it is one, so nothing else changes. */
+  easyRace?: true;
 };
 
 export type WeekView = {
@@ -175,6 +177,7 @@ export function weekView(w: PlannedWeek): WeekView {
       pace: paceLabel(s),
       rpe: rpeLabel(s),
       optional: s.optional ?? false,
+      ...(s.easyRace ? { easyRace: true as const } : {}),
     })),
     // ⚠️ ONLY WHEN THERE IS ONE: a key holding undefined is a different object to a strict comparison, and every
     // week of every plan without a B-race must project exactly as it did.

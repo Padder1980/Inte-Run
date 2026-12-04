@@ -43,7 +43,7 @@ function finder(today = "2026-12-01") {
   return new Function("RC", "ICON", "todayIso",
     konst("MONTHS") + "\n" + konst("RACE_BADGE") + "\n" + konst("RACE_CHIP") + "\n" + konst("RACE_POPULAR_FIRST") + "\n" + konst("RACE_FINDER") + "\n" +
     ["esc", "raceEventOf", "raceDateLabel", "racePlaceLabel", "raceRowInner", "raceFromIso", "raceRowsHtml", "raceResultsHtml", "raceFinderHtml",
-      "parkrunSats", "parkrunRowsFor", "parkrunRowHtml"].map(fn).join("\n") +
+      "parkrunSats", "parkrunRowsFor", "parkrunRowHtml", "bRaceEasySats"].map(fn).join("\n") +
     "\nreturn { RACE_FINDER, raceEventOf, raceResultsHtml, raceFinderHtml, raceDateLabel };")(RC, ICON, () => today);
 }
 

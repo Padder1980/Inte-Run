@@ -1465,3 +1465,31 @@ and a Rebuild already over saying nothing. **6 of 6 re-breaks caught** (the help
 without it, the check on the day before's week removed). Screenshot scene `parkrun-rebuild-why` (`--date 2026-12-03`): a
 runner back from a break, 12 December typed into the date box, the lead and the error both giving the reason, light and
 dark.
+
+## ✅ ADD A RACE OFFERS AN EASY PARKRUN IN REBUILD (his ruling, 2026-12-04)
+
+The same day as the chapter above he ruled: "allow an easy parkrun in Rebuild weeks". Engine: `notes/plan-engine-models.md`,
+last chapter (`easyRaceDays`, `applyEasyRace`). In the app:
+- **`bRaceWindow()`** also returns `easyDays` (RC.easyRaceDays, from tomorrow and the plan's start, before the window);
+  `bRaceEasyOk(w, iso)` and `bRaceEasySats(w)` (Saturdays, only where a 5K is on offer) read them.
+- **The parkrun panel**: `parkrunSats` puts the easy Saturdays first; `parkrunDraftEvent` takes a date before the window
+  only if it is an easy day; `parkrunDateChange` refuses a Rebuild Saturday the engine would not take with "Your runs
+  aren’t long enough yet for a 5K that week, even an easy one. Pick a later Saturday." — and gives the Rebuild reason
+  before "Pick a Saturday from …" only when there are no easy days (walk-run, a beginner's short Rebuild).
+- **The lead** adds "A parkrun can still go in then, as an easy run." after the Rebuild reason when there are easy
+  Saturdays. The list's greyed races and the Add it yourself form are unchanged: only a parkrun goes in easy.
+- **The preview** (role "easy"): "Week N: <parkrun> on <day>, at an easy, chatting pace, not raced: Rebuild weeks have no
+  races", then one of "It is part of your long run that day: …", "Your easy run on <Day> comes off, so the week stays the
+  same size" (found by comparing against the plan with no B-race), "It takes the place of your easy run that day", then
+  "Everything else in your plan stays exactly as it is".
+- **`saveRaceDraft`** takes an easy day; its toast ends ", as an easy run."; **`bRacePlaced`** is `!!bRacePlacedAs()`
+  ("race" | "easy" | ""); **Planned breaks** says "run easy, in Rebuild"; the week list's badge "Easy 5K".
+- **`isBRaceSession`** also finds the `easyRace` session (the engine's id rule with its own type); **`sessionTitleShown`**
+  shows "<parkrun>, easy" or "Long run with <parkrun>".
+- Test sandboxes that lift these functions list the three new helpers (b-race-app, parkrun-app, race-finder-app,
+  race-kept, race-page, preference-dials-app, skip-session, ease-week).
+**Guarded** in `test/parkrun-app.test.ts`: "an easy parkrun in Rebuild — every Saturday offered is saved as an easy run…"
+(a runner back from a break, the real engine's road: every easy Saturday offered is accepted, previewed, saved, placed
+"easy", found and named, and Undo restores) and the updated "WHY" test (lead, Saturdays first, the too-short refusal,
+walk-run still refused with the reason). Screenshot scenes `parkrun-rebuild-why`, `parkrun-rebuild-easy`,
+`parkrun-rebuild-week` (`--date 2026-12-03`).

@@ -77,7 +77,7 @@ const FNS = ["isoAdd", "dmon", "runDateLabelIso", "esc", "applyProfile", "fitnes
   "bRaceResultsHtml", "raceSheetHtml", "wireRaceSheet", "raceFinderHtml", "raceResultsHtml", "raceRowsHtml", "raceRowInner",
   // R4: the list offers a parkrun (its row), and a 5K plan's no-room sheet says why a parkrun cannot be a second race.
   "parkrunSats", "parkrunRowsFor", "parkrunRowHtml", "parkrunNoRoomHtml", "parkrunTestAhead",
-  "raceEventOf", "raceDateLabel", "racePlaceLabel", "raceFromIso", "raceAwayLabel"];
+  "raceEventOf", "raceDateLabel", "racePlaceLabel", "raceFromIso", "raceAwayLabel", "bRacePlacedAs", "bRaceEasyOk", "bRaceEasySats"];
 const CONSTS = ["MONTHS", "MON_SHORT", "ADJ_QUALITY", "PRIMARY_TYPES", "B_RACE_NAME", "B_RACE_IN_A_SENTENCE", "ADJUST_KEY", "SKIP_KEEP_DAYS",
   "DIST_M", "RACE_BADGE", "RACE_CHIP", "RACE_POPULAR_FIRST", "RACE_FINDER"];
 

@@ -137,6 +137,9 @@ export function easeWeek(week: PlannedWeek, reason: EaseReason = "chosen"): Miss
     // the test back a week or keep it: "Stays as it is". It is the run the block's checkpoint looks for (20, then 30
     // minutes without stopping), so the rest of the week gets easier and the checkpoint can still be passed in it.
     if (s.keyRun) return s;
+    // 2026-12-04 — AN EASY PARKRUN IN REBUILD STAYS 5K (applyEasyRace): it is already easy, and a parkrun is 5 km however
+    // easy the week, so a trimmed one would say "4.3 km" for a run the runner will still run in full.
+    if (s.easyRace) return s;
     if (s.type === "long") return shortenSession(s, LONG_SCALE);
     if (s.intensity === "easy") return shortenSession(s, EASY_SCALE);
     return s;
@@ -186,6 +189,7 @@ export function easeWeek(week: PlannedWeek, reason: EaseReason = "chosen"): Miss
   }
   const key = week.sessions.find((s) => s.keyRun);
   if (key?.keyRun) changes.push(`Kept your key run as it is: ${key.keyRun.minutes} minutes without stopping.`);
+  if (week.sessions.some((s) => s.easyRace)) changes.push("Kept your 5K as it is, at an easy pace.");
 
   const plannedDistanceMeters = weekVolumeMeters(sessions);
   const qualitySessionCount = sessions.filter(
@@ -249,9 +253,10 @@ export function keepLongRunLongest(sessions: Session[]): Session[] {
   });
 }
 
-/** An easy run the hold keeps under the long run (never the long run itself, nor a walk-run key run). */
+/** An easy run the hold keeps under the long run (never the long run itself, a walk-run key run, or an easy parkrun —
+ *  that one stays 5 km, and the long run gives back its trim instead: the loop in easeWeek). */
 function heldUnder(s: Session, long: Session): boolean {
-  return s !== long && !s.keyRun && s.intensity === "easy" && EASY_RUN_TYPES.has(s.type);
+  return s !== long && !s.keyRun && !s.easyRace && s.intensity === "easy" && EASY_RUN_TYPES.has(s.type);
 }
 /** Is this run longer than the long run allows (LONGEST_MARGIN), on either ruler? */
 function pastLong(s: Session, long: Session): boolean {
@@ -261,7 +266,8 @@ function pastLong(s: Session, long: Session): boolean {
 /** Is an easy run still past the long run — one keepLongRunLongest could not shorten enough (it sits at its floor)? */
 function longestBroken(sessions: Session[]): boolean {
   const long = sessions.find((s) => s.type === "long");
-  return !!long && sessions.some((s) => heldUnder(s, long) && pastLong(s, long));
+  // An easy parkrun is never shortened (heldUnder), so past the long run it is the LONG RUN that gives back its trim.
+  return !!long && sessions.some((s) => (heldUnder(s, long) || (!!s.easyRace && s !== long)) && pastLong(s, long));
 }
 
 function hardestSessionId(week: PlannedWeek): string | undefined {

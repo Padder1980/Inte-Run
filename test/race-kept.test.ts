@@ -69,7 +69,7 @@ const FNS = ["needsPacePrompt", "openPacePrompt", "openProfileEdit", "closeProfi
   "isBeginnerStatus", "goalsForAge", "currentAgeAnswer", "derivedGoalS", "formStartIso",
   "strMinVal", "strLevelVal", "strGoalVal", "kitFromField", "kitToField", "strengthKitOf", "strengthDaysOf", "returnKind",
   "goalCardWithFinder", "goalCardInner", "raceFinderHtml", "raceRowInner", "raceDateLabel", "racePlaceLabel", "raceResultsHtml",
-  "parkrunSats", "parkrunRowsFor", "parkrunRowHtml", // R4: the list offers a parkrun
+  "parkrunSats", "bRaceEasySats", "parkrunRowsFor", "parkrunRowHtml", // R4: the list offers a parkrun
   // R2: the list no longer waits for a letter — nothing typed shows the popular races, from tomorrow on
   "raceFromIso", "raceRowsHtml",
   "racePick", "raceClear", "raceDraftHold", "raceFinderRedraw", "raceFinderDists", "refreshGoalBlock", "goalNoRaceNow", "goalKindAsked", "isNoRace",

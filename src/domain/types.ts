@@ -333,6 +333,12 @@ export type Session = {
    * plan with no day added is exactly what it was.
    */
   newDay?: true;
+  /**
+   * 2026-12-04 (the owner: "allow an easy parkrun in Rebuild weeks"): this is the runner's B-race, a 5K, run at an easy
+   * pace inside a Rebuild week (applyEasyRace) — an easy run, or the long run it is run inside. Absent on every other
+   * session, so a plan without one is exactly what it was.
+   */
+  easyRace?: true;
 };
 
 export type PlannedWeek = {
@@ -347,10 +353,10 @@ export type PlannedWeek = {
   qualitySessionCount: number;
   /**
    * Stage B7: this week is shaped around a smaller race inside the plan (a "B-race") — the easier week before
-   * it, the week holding it, or the week after it. Absent on every other week, and on every week of a plan
-   * without one.
+   * it, the week holding it, or the week after it — or (2026-12-04, "easy") a Rebuild week holding it as an easy run
+   * (applyEasyRace). Absent on every other week, and on every week of a plan without one.
    */
-  secondaryRace?: { role: "before" | "race" | "after"; distance: RaceDistanceKey; dateIso: string };
+  secondaryRace?: { role: "before" | "race" | "after" | "easy"; distance: RaceDistanceKey; dateIso: string };
   /**
    * Stage B14: the stage of the runner's road this week belongs to (STAGES.md). Present on every week of a plan
    * built with `GenerateOptions.road`, and absent on every week of a plan without one — so a plan built the old way

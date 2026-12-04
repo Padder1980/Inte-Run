@@ -18814,7 +18814,7 @@ function plannedBreaksHtml() {
     // R3: a race from the list goes by its own name, with its distance beside the date.
     out += item("rRace", "var(--brass)", esc(bRaceLabel(race)),
       (bRaceEvent(race) ? esc(B_RACE_NAME[race.distance] || "") + " \u00b7 " : "") +
-      esc(runDateLabelIso(race.dateIso)) + " \u00b7 " + (bRacePlaced() ? "the week before is easier" : "no longer fits your plan"),
+      esc(runDateLabelIso(race.dateIso)) + " \u00b7 " + (bRacePlacedAs() === "easy" ? "run easy, in Rebuild" : bRacePlaced() ? "the week before is easier" : "no longer fits your plan"),
       'data-pbrace="1"', "Cancel your race");
   }
   for (const r of rows) {
@@ -20047,7 +20047,22 @@ function bRaceWindow() {
   const tomorrow = isoAdd(todayIso(), 1).toISOString().slice(0, 10);
   if (tomorrow > from) from = tomorrow;
   if (planStartIso(profile) > from) from = planStartIso(profile);
-  return distances.length && from <= w.toIso ? { fromIso: from, toIso: w.toIso, distances: distances } : null;
+  // 2026-12-04 (his ruling: "allow an easy parkrun in Rebuild weeks"): the days a 5K goes in as an easy run, before the
+  // window (RC.easyRaceDays: Rebuild only, once the runs before it are long enough), from tomorrow and the plan's start.
+  let easyDays = [];
+  try {
+    easyDays = RC.easyRaceDays(RAW.weeks, { distance: profile.goalDist, raceDateIso: profile.raceDate })
+      .filter((d) => d >= tomorrow && d >= planStartIso(profile) && d < from);
+  } catch (e) { easyDays = []; }
+  return distances.length && from <= w.toIso ? { fromIso: from, toIso: w.toIso, distances: distances, easyDays: easyDays } : null;
+}
+/** May a 5K go in on this day as an easy run (bRaceWindow's easyDays)? */
+function bRaceEasyOk(w, iso) {
+  return !!(w && w.easyDays && w.easyDays.indexOf(iso) >= 0);
+}
+/** The Saturdays a parkrun goes in as an easy run (Rebuild), soonest first. */
+function bRaceEasySats(w) {
+  return w && w.easyDays && w.distances.indexOf("5k") >= 0 ? w.easyDays.filter((d) => RC.isSaturday(d)) : [];
 }
 /**
  * 2026-12-04 — WHY THE FIRST DAY THAT FITS IS SO FAR OFF (his question, from the parkrun sheet: "Is this because adding
@@ -20088,7 +20103,14 @@ function bRaceAhead() {
  */
 function bRacePlaced() {
   const b = profile.bRace;
-  return !!(b && RAW && RAW.weeks && RAW.weeks.some((w) => w.secondaryRace && w.secondaryRace.role === "race" && w.secondaryRace.dateIso === b.dateIso));
+  return !!bRacePlacedAs();
+}
+/** How the engine placed the B-race: "race", "easy" (a 5K in a Rebuild week, run easy: applyEasyRace) or "" (not placed). */
+function bRacePlacedAs() {
+  const b = profile.bRace;
+  const w = b && RAW && RAW.weeks ? RAW.weeks.find((x) => x.secondaryRace && (x.secondaryRace.role === "race" || x.secondaryRace.role === "easy") &&
+    x.secondaryRace.dateIso === b.dateIso) : null;
+  return w ? w.secondaryRace.role : "";
 }
 /**
  * The race a race session IS: the B-race's own distance on its own day (found by the engine's one id rule), the
@@ -20101,8 +20123,11 @@ function raceKeyOf(sess) {
 /** Is this session the B-race itself? Found by the engine's one id rule (RC.sessionIdFor), never by its title. */
 function isBRaceSession(sess) {
   const b = profile.bRace;
-  return !!(sess && sess.type === "race" && b && b.dateIso && b.distance &&
-    sess.id === RC.sessionIdFor(b.dateIso, (isoAdd(b.dateIso, 0).getUTCDay() + 6) % 7, "race"));
+  if (!(sess && b && b.dateIso && b.distance)) return false;
+  const dow = (isoAdd(b.dateIso, 0).getUTCDay() + 6) % 7;
+  if (sess.type === "race") return sess.id === RC.sessionIdFor(b.dateIso, dow, "race");
+  // 2026-12-04: in a Rebuild week it is an easy run, or the long run it is run inside (applyEasyRace marks it easyRace).
+  return !!sess.easyRace && sess.id === RC.sessionIdFor(b.dateIso, dow, sess.type);
 }
 /**
  * R3 — THE RACE FROM THE LIST a B-race was picked from (profile.bRace.event, the same shape as profile.raceEvent), or null:
@@ -20127,7 +20152,10 @@ function bRaceLabel(b) {
 function sessionTitleShown(sess) {
   if (!sess) return "";
   const e = isBRaceSession(sess) ? bRaceEvent(profile.bRace) : null;
-  return e ? e.name : sess.title;
+  if (!e) return sess.title;
+  // 2026-12-04: run easy in a Rebuild week, and the title says so (the engine's says "5K at an easy pace").
+  if (sess.easyRace) return sess.type === "long" ? "Long run with " + e.name : e.name + ", easy";
+  return e.name;
 }
 /**
  * Open the sheet. ⚠️ R3 (PLAN.md Track R, 2026-12-03 — the owner: "Manage plan › Add a race does not offer the race
@@ -20249,7 +20277,8 @@ function raceSheetHtml(w) {
   if (!d) {
     return '<div class="br-sheet">' + head("Find your race") +
       '<p class="br-lead">A race that fits your plan is shorter than your ' + esc(goalName) + ' and falls between ' + span +
-      (why ? '. ' + esc(why) + ' After ' + esc(runDateLabelIso(w.toIso)) + ' your taper starts.</p>' : '. After that your taper starts.</p>') +
+      (why ? '. ' + esc(why) + (bRaceEasySats(w).length ? ' A parkrun can still go in then, as an easy run.' : '') +
+        ' After ' + esc(runDateLabelIso(w.toIso)) + ' your taper starts.</p>' : '. After that your taper starts.</p>') +
       raceFinderHtml({ bWin: w }, w.distances) +
       '<div class="act-pair"><button class="ap-no" id="raceCancel">Cancel</button></div></div>';
   }
@@ -20263,6 +20292,23 @@ function raceSheetHtml(w) {
     const at = (role) => ws.findIndex((x) => x.secondaryRace && x.secondaryRace.role === role);
     const bi = at("before"), ri = at("race");
     const km = (plan, i) => plan && plan.weeks[i] ? reentryKm(plan.weeks[i].distanceKm || 0) : "";
+    // 2026-12-04: in a Rebuild week it is an easy run (applyEasyRace): the week keeps its size, and the lines say how.
+    const ei = at("easy");
+    if (ei >= 0) {
+      const nw = ws[ei];
+      const day = (isoAdd(d.dateIso, 0).getUTCDay() + 6) % 7;
+      const ps = nw.sessions.find((s) => s.easyRace);
+      const plain = profileImpact(Object.assign({}, profile, { bRace: null }));
+      const ow = plain && plain.out ? plain.out.raw.weeks[ei] : null;
+      const runs = (wk) => (wk ? wk.sessions : []).filter((s) => (s.trainingDistanceMeters || s.estimatedDistanceMeters || 0) > 0);
+      const gone = runs(ow).filter((s) => s.dayOfWeek !== day && !nw.sessions.some((x) => x.id === s.id))[0];
+      lines.push("Week " + nw.index + ": " + (ev ? ev.name : "your " + name) + " on " + runDateLabelIso(d.dateIso) +
+        ", at an easy, chatting pace, not raced: Rebuild weeks have no races");
+      if (ps && ps.type === "long") lines.push("It is part of your long run that day: jog there, or keep going easy after the finish, to make up the time");
+      else if (gone) lines.push("Your easy run on " + DAY_NAMES_FULL[gone.dayOfWeek] + " comes off, so the week stays the same size");
+      else lines.push("It takes the place of your easy run that day");
+      lines.push("Everything else in your plan stays exactly as it is");
+    }
     if (ri >= 0) {
       if (bi >= 0) lines.push("Week " + ws[bi].index + ": easier, so you arrive fresh — " + km(PLAN, bi) + " → " + km(imp.out.plan, bi) + " km");
       lines.push("Week " + ws[ri].index + ": " + (ev ? ev.name : "your " + name) + " on " + runDateLabelIso(d.dateIso) + ", with one sharp session before it");
@@ -20338,7 +20384,9 @@ function renderRaceSheet() {
 function saveRaceDraft() {
   const d = RACE_DRAFT;
   const w = bRaceWindow();
-  if (!d || !w || w.distances.indexOf(d.distance) < 0 || d.dateIso < w.fromIso || d.dateIso > w.toIso) {
+  // 2026-12-04: a 5K on a day it goes in as an easy run (Rebuild: bRaceEasyOk) is taken too.
+  const easyDay = d && d.distance === "5k" && bRaceEasyOk(w, d.dateIso);
+  if (!d || !w || w.distances.indexOf(d.distance) < 0 || (d.dateIso < w.fromIso && !easyDay) || d.dateIso > w.toIso) {
     toast(w ? "Pick a day between " + runDateLabelIso(w.fromIso) + " and " + runDateLabelIso(w.toIso) + "." : "There is no room for another race in this plan.");
     return;
   }
@@ -20366,7 +20414,8 @@ function saveRaceDraft() {
   RACE_DRAFT = null;
   closeSheet();
   // R3: a race from the list is named, and its name says the day (a long name and a date wrapped the toast to four lines).
-  toastUndo((ev ? ev.name : "Your " + (B_RACE_IN_A_SENTENCE[d.distance] || d.distance) + " on " + runDateLabelIso(d.dateIso)) + " is in your plan.", () => {
+  toastUndo((ev ? ev.name : "Your " + (B_RACE_IN_A_SENTENCE[d.distance] || d.distance) + " on " + runDateLabelIso(d.dateIso)) + " is in your plan" +
+    (bRacePlacedAs() === "easy" ? ", as an easy run." : "."), () => {
     const t2 = todayTicks();
     profile.bRace = before.bRace;
     try { state.dayOverride = JSON.parse(before.overrides); } catch (e) {}
@@ -20548,6 +20597,7 @@ function weekSummaryRow(w, isRace, legs) {
   // B7: the week holding a B-race says so, and so does the easier week before it.
   const sr = w.secondaryRace;
   const badge = isRace ? "Race week" : sr && sr.role === "race" ? (B_RACE_NAME[sr.distance] || "Race") + " race"
+    : sr && sr.role === "easy" ? "Easy " + (B_RACE_NAME[sr.distance] || "race")
     : w.phase === "taper" ? "Taper" : w.isDeload ? "Absorb week" : sr && sr.role === "before" ? "Easier" : "";
   const meta = [PHASE_NAME[w.phase] || w.phase,
     w.distanceKm ? w.distanceKm.toFixed(1) + " km" : "",
@@ -32355,7 +32405,9 @@ function raceFinderDists() {
  */
 /** The Saturdays a parkrun can be on here: from tomorrow for the main race, inside the window (bw) for a smaller race. The chips are the next eight. */
 function parkrunSats(bw, n) {
-  return RC.saturdaysFrom(bw ? bw.fromIso : raceFromIso(), bw ? bw.toIso : "", n || 8);
+  // 2026-12-04: in Add a race, the Saturdays it goes in as an easy run (Rebuild) come first (bRaceEasySats).
+  const k = n || 8;
+  return bRaceEasySats(bw).concat(RC.saturdaysFrom(bw ? bw.fromIso : raceFromIso(), bw ? bw.toIso : "", k)).slice(0, k);
 }
 /** The row that opens the parkrun panel: "A parkrun", or with a parkrun's name (typed into the search, or from the built-in list), that parkrun. */
 function parkrunRowHtml(name) {
@@ -32407,7 +32459,7 @@ function parkrunDraftEvent(bw) {
   const ev = p ? RC.parkrunEvent(p.name, p.date) : null;
   if (!ev) return null;
   const first = parkrunSats(bw, 1)[0];
-  return first && ev.date >= first && (!bw || ev.date <= bw.toIso) ? ev : null;
+  return first && ev.date >= first && (!bw || (ev.date <= bw.toIso && (ev.date >= bw.fromIso || bRaceEasyOk(bw, ev.date)))) ? ev : null;
 }
 /**
  * The read-back under the two questions: the parkrun exactly as it will be saved (its name as the app writes it), how far
@@ -32474,7 +32526,9 @@ function parkrunDateChange(v) {
   const first = parkrunSats(bw, 1)[0] || "";
   const last = bw ? RC.saturdayOnOrBefore(bw.toIso) : "";
   if (!RC.isSaturday(v)) p.err = raceDateLabel(v) ? raceDateLabel(v) + " is not a Saturday. Pick a Saturday." : "Pick a Saturday.";
-  else if (first && v < first) p.err = (bw && bRaceSoonestWhy(bw) ? bRaceSoonestWhy(bw) + " " : "") + "Pick a Saturday from " + raceDateLabel(first) + " on.";
+  else if (first && v < first) p.err = (bw && !bRaceEasySats(bw).length && bRaceSoonestWhy(bw) ? bRaceSoonestWhy(bw) + " " : "") + "Pick a Saturday from " + raceDateLabel(first) + " on.";
+  // 2026-12-04: a Rebuild Saturday the engine would not take (the runs before it, or that week's long run, too short).
+  else if (bw && v < bw.fromIso && !bRaceEasyOk(bw, v)) p.err = "Your runs aren’t long enough yet for a 5K that week, even an easy one. Pick a later Saturday.";
   else if (last && v > last) p.err = "That is too close to your " + (B_RACE_IN_A_SENTENCE[profile.goalDist] || "race") + ": pick a Saturday up to " + raceDateLabel(last) + ".";
   else { p.date = v; p.err = ""; }
   parkrunPaint();

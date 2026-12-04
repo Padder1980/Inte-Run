@@ -59,7 +59,7 @@ function box(fns: string[], consts: string[], extra: Record<string, unknown> = {
 }
 // R4: the list offers a parkrun (its row) — parkrunRowsFor and the two it calls.
 const FINDER_FNS = ["esc", "raceEventOf", "raceDateLabel", "racePlaceLabel", "raceRowInner", "raceFromIso", "raceRowsHtml", "raceResultsHtml", "raceFinderHtml",
-  "parkrunSats", "parkrunRowsFor", "parkrunRowHtml"];
+  "parkrunSats", "parkrunRowsFor", "parkrunRowHtml", "bRaceEasySats"];
 const FINDER_CONSTS = ["MONTHS", "RACE_BADGE", "RACE_CHIP", "RACE_POPULAR_FIRST", "RACE_FINDER"];
 const picks = (html: string) => [...html.matchAll(/data-rfpick="([^"]+)"/g)].map((m) => m[1]!);
 const byId = new Map(RACE_DIRECTORY.map((r) => [r.id, r]));

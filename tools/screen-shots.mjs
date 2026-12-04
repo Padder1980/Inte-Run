@@ -85,6 +85,8 @@ const PICK_RACE = "(() => { const r = document.querySelector('#sheetBody [data-r
 const PARKRUN_OPEN = "(() => { const r = document.querySelector('[data-rfparkrun]'); if (!r) return 'no parkrun row'; r.click(); return 'panel'; })()";
 const PARKRUN_FILL = (name, nth) => "(() => { const f = document.getElementById('prName'); if (!f) return 'no name box'; f.value = " + JSON.stringify(name) +
   "; f.dispatchEvent(new Event('input', { bubbles: true })); const c = document.querySelectorAll('[data-prsat]')[" + nth + "]; if (!c) return 'no Saturday'; c.click(); return 'filled'; })()";
+// A runner back from a break, on the road plan setup lays (it opens with Rebuild).
+const REBUILD_ROAD = "(() => { profile.road = roadFromProposal(roadProposalFor(profile), profile); recompute(); computeToday(); saveProfileStore(); render(); const l = roadLegsNow(profile); return l ? l.map((x) => x.kind + x.weeks).join('>') : 'no road'; })()";
 // The Undo toast is taken down at once, so it does not stand over the rows the picture is of.
 const SAVE_RACE = "(() => { const b = document.getElementById('raceSave'); if (!b) return 'no save'; b.click();" +
   " const t = document.getElementById('undoToast'); if (t) t.classList.remove('on'); return 'saved'; })()";
@@ -153,14 +155,23 @@ export const SCENES = [
     SAVE_RACE,
     "(() => { const w = PLAN.weeks.find((x) => x.secondaryRace && x.secondaryRace.role === 'race'); if (!w) return 'no race week'; selectPlanWeek(w.index); return 'week ' + w.index + ' (' + RAW.weeks[w.index - 1].stage + ') ' + profile.bRace.dateIso; })()"],
     wait: 900, scroll: "(() => { const n = [...document.querySelectorAll('#view *')].find((x) => !x.children.length && x.textContent.trim() === 'Hartlepool parkrun'); if (n) n.scrollIntoView({ block: 'center' }); return n ? 1 : 'no parkrun row'; })()" },
-  // 2026-12-04 — his question from the parkrun sheet: why does a plan that opens with Rebuild offer races only weeks away?
-  // A runner coming back from a break (Rebuild, then Base, then the race block), Add a race, a parkrun, and a Saturday in
-  // Rebuild typed into the date box: the lead and the box both say why. Take it with --date 2026-12-03 for his 12 December.
-  { name: "parkrun-rebuild-why", seed: profileSeed({ returning: "break" }), steps: [
-    "(() => { profile.road = roadFromProposal(roadProposalFor(profile), profile); recompute(); computeToday(); saveProfileStore(); render(); const l = roadLegsNow(profile); return l ? l.map((x) => x.kind + x.weeks).join('>') : 'no road'; })()",
-    ...ADD_RACE, PARKRUN_OPEN,
-    "(() => { const f = document.getElementById('prName'); if (!f) return 'no name box'; f.value = 'hartlepool'; f.dispatchEvent(new Event('input', { bubbles: true })); const w = bRaceWindow(); const sats = RC.saturdaysFrom(isoAdd(todayIso(), 1).toISOString().slice(0, 10), w.fromIso, 9).filter((x) => x < w.fromIso); const sat = sats[1] || sats[0]; if (!sat) return 'no Saturday before ' + w.fromIso; const d = document.getElementById('prDate'); d.value = sat; d.dispatchEvent(new Event('change', { bubbles: true })); return sat + ' / window from ' + w.fromIso + ' / ' + (document.getElementById('prErr') || {}).textContent; })()"],
-    wait: 600 },
+  // 2026-12-04 — his question from the parkrun sheet (why does a plan that opens with Rebuild offer races only weeks away?),
+  // then his ruling the same day: "allow an easy parkrun in Rebuild weeks". A runner back from a break (Rebuild, then the
+  // race block): Add a race's parkrun panel, its lead saying why and that a parkrun can still go in easy, the Rebuild
+  // Saturdays first; then the second of them picked (what it does to the plan); then saved, and that week of the plan.
+  // Take them with --date 2026-12-03 for his 12 December.
+  { name: "parkrun-rebuild-why", seed: profileSeed({ returning: "break" }), steps: [REBUILD_ROAD, ...ADD_RACE, PARKRUN_OPEN,
+    PARKRUN_FILL("hartlepool", 1)], wait: 600 },
+  { name: "parkrun-rebuild-easy", seed: profileSeed({ returning: "break" }), steps: [REBUILD_ROAD, ...ADD_RACE, PARKRUN_OPEN,
+    PARKRUN_FILL("hartlepool", 1),
+    "(() => { const b = document.querySelector('#sheetBody [data-pruse]'); if (!b) return 'no use'; b.click(); return 'chosen ' + (RACE_DRAFT && RACE_DRAFT.dateIso); })()"],
+    wait: 700, scroll: "(() => { const v = document.querySelector('#sheetBody .po-verdict'); if (v) v.scrollIntoView({ block: 'center' }); return v ? 1 : 'no verdict'; })()" },
+  { name: "parkrun-rebuild-week", seed: profileSeed({ returning: "break" }), steps: [REBUILD_ROAD, ...ADD_RACE, PARKRUN_OPEN,
+    PARKRUN_FILL("hartlepool", 1),
+    "(() => { const b = document.querySelector('#sheetBody [data-pruse]'); if (!b) return 'no use'; b.click(); return 'chosen'; })()",
+    SAVE_RACE,
+    "(() => { const w = PLAN.weeks.find((x) => x.secondaryRace && x.secondaryRace.role === 'easy'); if (!w) return 'no easy week'; selectPlanWeek(w.index); return 'week ' + w.index + ' (' + RAW.weeks[w.index - 1].stage + ') ' + profile.bRace.dateIso; })()"],
+    wait: 900, scroll: "(() => { const n = [...document.querySelectorAll('#view *')].find((x) => !x.children.length && /^Hartlepool parkrun, easy$|^Long run with Hartlepool parkrun$/.test(x.textContent.trim())); if (n) n.scrollIntoView({ block: 'center' }); return n ? 1 : 'no parkrun row'; })()" },
 ];
 
 // ---- the clock: the page's Date moved to a chosen day, 07:10, and running on from there ------------------------

@@ -16,6 +16,8 @@ export { RACE_DIRECTORY, RACE_DIRECTORY_AS_OF } from "../src/plan/race-directory
 export { parkrunName, parkrunEvent, isParkrunEvent, isSaturday, saturdaysFrom, saturdayOnOrBefore, mentionsParkrun, parkrunPlaceTyped,
   searchParkruns } from "../src/plan/parkruns.ts";
 export { PARKRUN_DIRECTORY, PARKRUN_DIRECTORY_AS_OF } from "../src/plan/parkrun-directory.ts";
+// R5 (PLAN.md Track R): your parkrun barcode — Code 128, drawn by the page as inline SVG; the ID from what was typed.
+export { code128Bars, code128Values, code128Decode, parkrunIdFrom } from "../src/barcode/code128.ts";
 // ⚠️ HARD_BEFORE_RACE and sessionIdFor: the race-eve set and the one definition of a session's id, so the
 // app refuses a week-move onto race eve with the engine's own list (stage B4) and can carry an id written
 // in the old week-number form across to the calendar-week form without a second copy of the format.

@@ -33,7 +33,7 @@ kind.** Almost everything is kept on the runner's own phone:
 
 | Store | What it holds |
 |---|---|
-| The app's local storage (web view `localStorage`) | profile (name, a profile photo, age if given, sex if given, goal, race and trial times, whether they are returning from injury, a measured maximum heart rate), their "why" answers (which can name a person who inspires them), the plan, every logged run (route, splits, heart rate, how it felt, whether anything hurt, notes), strength log, Ask Alfie chat (the last 30 messages), Inte-Club post details, settings, and two random install codes (the Strava device key; Ask Alfie's question counter) |
+| The app's local storage (web view `localStorage`) | profile (name, a profile photo, age if given, sex if given, goal, race and trial times, whether they are returning from injury, a measured maximum heart rate), their "why" answers (which can name a person who inspires them), the plan, every logged run (route, splits, heart rate, how it felt, whether anything hurt, notes), strength log, Ask Alfie chat (the last 30 messages), Inte-Club post details, the parkrun athlete ID if they add one (R5, 4 Dec 2026: kept only to draw their barcode; never sent), settings, and two random install codes (the Strava device key; Ask Alfie's question counter) |
 | The app's IndexedDB | Inte-Club photos and videos; a cache of drawn run maps |
 | Apple Health (only if the runner allows it) | finished runs and heart rate |
 | The Apple Watch and the phone's native layer | the coming sessions, the runner's first name, maximum heart rate and "why" answers, and coach choices, so the watch can work alone; runs recorded on the watch until the phone takes them (corrected at D1: this row used to say only the plan) |

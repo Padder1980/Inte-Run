@@ -2818,6 +2818,31 @@ select:focus-visible, textarea:focus-visible { outline: 2px solid var(--accent);
 .tsq-plain .ui-tile { height: 100%; }
 .sr-eyebrow { font-size: var(--t-label); font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: var(--accent); margin: var(--s1) 0 var(--s2); }
 .sr-title { font-size: var(--t-display); font-weight: 800; letter-spacing: -.02em; color: var(--ink); margin: 0 0 var(--s4); line-height: 1.08; }
+/* R5 — the parkrun barcode. ⚠️ THE CARD IS WHITE AND THE BARS BLACK IN BOTH THEMES, on purpose: a scanner needs dark
+   bars on a light ground, and a dark-mode card would invert them. */
+.pk-h { margin-top: 4px; }
+.pk-card { background: #fff; color: #111; border-radius: var(--r-card); padding: 22px 18px 16px; margin-bottom: var(--s4); box-shadow: 0 1px 0 var(--line), 0 8px 24px -14px rgba(0, 0, 0, .35); text-align: center; }
+.pk-svg { display: block; width: 100%; height: 120px; fill: #000; }
+.pk-id { font-size: var(--t-display); font-weight: 750; letter-spacing: .06em; margin-top: 12px; color: #111; }
+.pk-who { font-size: var(--t-meta); color: #444; margin-top: 2px; }
+.pk-tip, .pk-note { font-size: var(--t-meta); color: var(--ink-soft); margin: 0 2px var(--s4); line-height: 1.45; }
+.pk-note { color: var(--ink-faint); }
+.pk-acts { display: flex; gap: 10px; margin-bottom: var(--s4); }
+.pk-acts .bk-btn2 { flex: 1; margin-top: 0; }
+.pk-form { margin-bottom: var(--s4); }
+.pk-l { display: block; font-size: var(--t-body); font-weight: 700; color: var(--ink); margin-bottom: 8px; }
+.pk-in { font-size: var(--t-card); letter-spacing: .04em; }
+.pk-help { font-size: var(--t-meta); color: var(--ink-soft); margin-top: 8px; line-height: 1.45; }
+.pk-err { font-size: var(--t-meta); color: var(--eff-hard); margin-top: 6px; min-height: 0; }
+.pk-err:empty { display: none; }
+.pk-save { width: 100%; margin-top: 14px; }
+.pk-sh { margin-bottom: 14px; }
+.pk-today { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-card); padding: 12px 14px; margin-top: var(--s3); color: var(--ink); font: inherit; cursor: pointer; }
+.pk-ti { width: 36px; height: 36px; border-radius: var(--r-ctl); display: grid; place-items: center; background: color-mix(in srgb, var(--accent) 14%, transparent); color: var(--accent); flex: none; }
+.pk-ti svg { width: 20px; height: 20px; }
+.pk-tb { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.pk-tt { font-weight: 700; font-size: var(--t-body); }
+.pk-td { font-size: var(--t-meta); color: var(--ink-soft); }
 .sr-strip { display: flex; align-items: stretch; gap: 0; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-card); overflow: hidden; margin-bottom: var(--s4); }
 .sr-stat { flex: 1; padding: 12px 10px; border-right: 1px solid var(--line); min-width: 0; }
 .sr-statv { font-size: 21px; font-weight: 800; color: var(--ink); line-height: 1.1; }
@@ -6913,6 +6938,7 @@ const ICON = {
   share: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 10.5 15.4 6.5M8.6 13.5l6.8 4"/></svg>',
   // A sticker with its corner peeling: the plan stickers (2026-12-01). Same grid, stroke and caps as the rest.
   sticker: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M14 20H7a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3h10a3 3 0 0 1 3 3v7"/><path d="M14 20c0-3.3 2.7-6 6-6"/><path d="m14 20 6-6"/></svg>',
+  barcode: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6v12M7.5 6v12M11 6v12M14 6v12M17.5 6v12M20 6v12"/></svg>',
   devices: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="5" width="10" height="14" rx="3.5"/><path d="M10 2.5h4M10 21.5h4"/></svg>',
   trendUp: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 8-8"/><path d="M17 7h4v4"/></svg>',
   trendDown: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7l6 6 4-4 8 8"/><path d="M17 17h4v-4"/></svg>',
@@ -7240,6 +7266,8 @@ const ROADPOP_KEY = "interun_roadpop_v1";
  * ⚠️ DECLARED UP HERE WITH THE OTHER STORE KEYS: the offer runs from the first Today render at launch.
  */
 const SHAREOFFER_KEY = "interun_shareoffer_v1";
+/** R5 — your parkrun barcode: { id: "A1234567", savedIso }. Its own store, never a profile field (profile saves rebuild the profile). */
+const PARKRUN_KEY = "interun_parkrun_v1";
 /**
  * Runs whose share moment is ALREADY ON SCREEN in this sitting — a phone run's finish screen has its own Share — so
  * the offer waits for the next open rather than popping up the moment Done is tapped. Memory only: emptied when the
@@ -11779,6 +11807,8 @@ function viewToday() {
     // computed-and-discarded trap this project keeps paying for, caught only by looking at the DOM.
     // Here because it is the last thing read before going out, and the only way to undo the change.
     (mirror || liveRunning() ? "" : heatChipHtml(conditionsSession())) +
+    // R5: on a Saturday with a parkrun in the plan, the barcode is one tap away.
+    parkrunTodayHtml() +
     nextUp +
     '<div class="ui-section">What to know today</div>' +
     '<div class="tsq-row">' + conditionsSquare() + feelSquare() + '</div>' +
@@ -27525,6 +27555,8 @@ function viewProfile() {
     '<div class="card pf-card" data-tour="pf-connect">' +
       profRow({ icon: "devices", colour: "var(--base)", label: "Apps & devices", value: devices, action: "connect" }) +
       profRow({ icon: "rEasy", colour: "var(--eff-easy)", label: "Shoes", value: shoes.length ? (act ? act.name : shoes.length + " in the rack") : "None yet", action: "shoes" }) +
+      // R5: lower case always, even at the start of a row (parkrun's own spelling).
+      profRow({ icon: "barcode", colour: "var(--accent)", label: "parkrun barcode", value: loadParkrunId() || "Not added", action: "parkrun" }) +
     '</div>' +
     '<div class="pf-sec"><span>Preferences</span></div>' +
     '<div class="card pf-card" data-tour="pf-prefs">' +
@@ -27901,6 +27933,7 @@ function supportDetail(id) {
   if (id === "why") return back + whyView();
   if (id === "connect") return back + connectView();
   if (id === "shoes") return back + shoeRackView();
+  if (id === "parkrun") return back + parkrunBarcodeView();
   if (id === "data") return back + dataView();
   if (id === "pace") return back + paceCalcView();
   if (id === "zones") return back + zonesView();
@@ -29413,6 +29446,127 @@ function uiActionBar(o) {
       (o.id ? ' id="' + esc(o.id) + '"' : "") + '>' +
       (st.icon ? ICON.play + " " : "") + esc(o.label || st.label) + '</button></div>';
 }
+/* ══ R5 · YOUR PARKRUN BARCODE (PLAN.md Track R, built 2026-12-04) ══════════════════════════════════
+ * Your parkrun ID (A and then digits) on Profile › parkrun barcode, drawn as a Code 128 barcode (RC.code128Bars —
+ * src/barcode/code128.ts) on a white card in both themes, with the ID in large text under it, ready to scan at the
+ * finish. On a Saturday with a parkrun in the plan, Today offers "Show my barcode", which opens the same card in a
+ * sheet (or the box to add it, if there is no barcode yet).
+ * ⚠️ ITS OWN STORE, NOT A PROFILE FIELD: profile saves rebuild the profile. PARKRUN_KEY has the interun_ prefix, so
+ * a backup, a restore and Delete everything find it by themselves. Nothing here leaves the phone.
+ */
+function loadParkrunId() {
+  try {
+    const v = JSON.parse(localStorage.getItem(PARKRUN_KEY) || "null");
+    return v && typeof v === "object" ? RC.parkrunIdFrom(String(v.id || "")) : "";
+  } catch (e) { return ""; }
+}
+function saveParkrunId(id) {
+  try {
+    if (id) localStorage.setItem(PARKRUN_KEY, JSON.stringify({ id: id, savedIso: todayIso() }));
+    else localStorage.removeItem(PARKRUN_KEY);
+  } catch (e) {}
+}
+/** The ID box is open on a page that already has a barcode (Change). Memory only. */
+let PARKRUN_EDITING = false;
+/** The barcode itself: black bars on the white card, crisp, stretched to the card's width (bars scale together). */
+function parkrunBarcodeSvg(id) {
+  const b = RC.code128Bars(id);
+  if (!b) return "";
+  return '<svg class="pk-svg" viewBox="0 0 ' + b.width + ' 64" preserveAspectRatio="none" shape-rendering="crispEdges" ' +
+    'role="img" aria-label="' + esc("Barcode for " + id) + '">' +
+    b.bars.map((r) => '<rect x="' + r.x + '" y="0" width="' + r.w + '" height="64"/>').join("") + '</svg>';
+}
+function parkrunCardHtml(id) {
+  return '<div class="pk-card" id="pbCard">' + parkrunBarcodeSvg(id) +
+    '<div class="pk-id num">' + esc(id) + '</div>' +
+    (profile.name ? '<div class="pk-who">' + esc(profile.name) + '</div>' : "") + '</div>';
+}
+function parkrunFormHtml(id) {
+  return '<div class="card pk-form">' +
+    '<label class="pk-l" for="pbId">Your parkrun ID</label>' +
+    '<input id="pbId" class="sel pk-in" type="text" inputmode="text" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false" ' +
+      'placeholder="A1234567" maxlength="16" value="' + esc(id || "") + '">' +
+    '<div class="pk-help">The letter A and the numbers printed under your barcode. They are in your parkrun emails too.</div>' +
+    '<div class="pk-err" id="pbErr" role="alert"></div>' +
+    '<button class="primary pk-save" id="pbSave">Save my barcode</button>' +
+    (id ? '<button class="bk-btn2" id="pbCancel">Keep my barcode</button>' : "") +
+    '</div>';
+}
+/** The page's body and the sheet's: the card with its two buttons, or the box to add it. */
+function parkrunBodyHtml() {
+  const id = loadParkrunId();
+  const main = id && !PARKRUN_EDITING
+    ? parkrunCardHtml(id) +
+      '<p class="pk-tip">Turn your screen brightness up and hold your phone flat under the scanner.</p>' +
+      '<div class="pk-acts"><button class="bk-btn2" id="pbChange">Change my ID</button>' +
+      '<button class="bk-btn2 pk-rm" id="pbRemove">Remove</button></div>'
+    : parkrunFormHtml(id);
+  return main + '<p class="pk-note">Your barcode stays on this phone: it is never sent anywhere. Inte-Run is not affiliated with parkrun.</p>';
+}
+function parkrunBarcodeView() {
+  return '<h2 class="sec pk-h">Your parkrun barcode</h2>' + parkrunBodyHtml();
+}
+/** Wires whichever parkrun body is on screen; redraw puts that body back (the page re-renders, the sheet refills). */
+function wireParkrunBarcode(redraw) {
+  const save = $("pbSave"), box = $("pbId");
+  const doSave = () => {
+    const id = RC.parkrunIdFrom(box ? box.value : "");
+    if (!id) {
+      const err = $("pbErr");
+      if (err) err.textContent = "That doesn\\u2019t look like a parkrun ID. It is the letter A and then numbers, like A1234567.";
+      return;
+    }
+    saveParkrunId(id);
+    PARKRUN_EDITING = false;
+    redraw();
+    toast("Barcode saved");
+  };
+  if (save) save.onclick = doSave;
+  if (box) box.onkeydown = (e) => { if (e.key === "Enter") { e.preventDefault(); doSave(); } };
+  const cancel = $("pbCancel"); if (cancel) cancel.onclick = () => { PARKRUN_EDITING = false; redraw(); };
+  const change = $("pbChange"); if (change) change.onclick = () => { PARKRUN_EDITING = true; redraw(); const b = $("pbId"); if (b) b.focus(); };
+  const rm = $("pbRemove"); if (rm) rm.onclick = () => {
+    const was = loadParkrunId();
+    saveParkrunId("");
+    PARKRUN_EDITING = false;
+    redraw();
+    toastUndo("Barcode removed", () => { saveParkrunId(was); redraw(); });
+  };
+}
+/**
+ * The parkrun in the plan TODAY, or null: a Saturday that is the main race's day (a parkrun as the race, R4) or the
+ * extra race's day while the engine has it placed (R3/R4, raced or run easy in Rebuild).
+ */
+function parkrunToday() {
+  const t = todayIso();
+  if (!RC.isSaturday(t)) return null;
+  const main = raceEventOf(profile.raceEvent);
+  if (main && RC.isParkrunEvent(main) && main.date === t && profile.raceDate === t) return main;
+  const b = profile.bRace;
+  const be = b ? raceEventOf(b.event) : null;
+  if (be && RC.isParkrunEvent(be) && be.date === t && b.dateIso === t && bRacePlaced()) return be;
+  return null;
+}
+function parkrunTodayHtml() {
+  const ev = parkrunToday();
+  if (!ev) return "";
+  const has = !!loadParkrunId();
+  return '<button class="pk-today" id="pbToday">' +
+    '<span class="pk-ti" aria-hidden="true">' + (ICON.barcode || "") + '</span>' +
+    '<span class="pk-tb"><span class="pk-tt">' + esc(ev.name) + ' today</span>' +
+    '<span class="pk-td">' + (has ? "Show my barcode" : "Add your barcode, ready to scan") + '</span></span>' +
+    '<span class="sd-chev" aria-hidden="true">\\u203A</span></button>';
+}
+function openParkrunSheet() {
+  ensureSheet(); SHEET_CTX = null;
+  const fill = () => {
+    $("sheetBody").innerHTML = '<h3 class="pk-sh">Your parkrun barcode</h3>' + parkrunBodyHtml();
+    wireParkrunBarcode(fill);
+  };
+  PARKRUN_EDITING = false;
+  fill();
+  $("sheetOv").classList.add("on");
+}
 function shoeRackView() {
   const list = loadShoes();
   const live = list.filter((x) => !x.retiredIso);
@@ -29598,7 +29752,7 @@ const ICO_COMPLAINTS_URL = "https://ico.org.uk/make-a-complaint/";
  * the pages tell the same story as PRIVACY_FLOWS, the server and the age rules.
  */
 const LEGAL_SITE = "https://padder1980.github.io/Inte-Run/";
-const LEGAL_UPDATED = "5 October 2026";
+const LEGAL_UPDATED = "4 December 2026";
 const LEGAL_PAGES = [
   { id: "simple", path: "simple/", t: "The simple version", d: "Your information and the rules, in plain words." },
   { id: "privacy", path: "privacy/", t: "Privacy policy", d: "Everything that happens to your information." },
@@ -50649,6 +50803,10 @@ function wire() {
     render();
   };
   wireConnectView();
+  // R5: the barcode page (Profile › parkrun barcode). ⚠️ ONLY ON ITS PAGE: the sheet from Today uses the same ids and
+  // wires itself to refill the sheet, so binding them here to render() would redraw the wrong thing.
+  if (state.support === "parkrun" && !$("sheetOv")?.classList.contains("on")) wireParkrunBarcode(render);
+  const pbt = $("pbToday"); if (pbt) pbt.onclick = openParkrunSheet;
   wireWhyView();
   // The fuelling guide's quick choices. ⚠️ scrollIntoView ON THE SECTION, then focus moves to its
   // heading — a jump that moves the pixels but not the focus ring leaves a keyboard or switch-control

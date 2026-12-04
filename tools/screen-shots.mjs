@@ -87,6 +87,10 @@ const PARKRUN_FILL = (name, nth) => "(() => { const f = document.getElementById(
   "; f.dispatchEvent(new Event('input', { bubbles: true })); const c = document.querySelectorAll('[data-prsat]')[" + nth + "]; if (!c) return 'no Saturday'; c.click(); return 'filled'; })()";
 // A runner back from a break, on the road plan setup lays (it opens with Rebuild).
 const REBUILD_ROAD = "(() => { profile.road = roadFromProposal(roadProposalFor(profile), profile); recompute(); computeToday(); saveProfileStore(); render(); const l = roadLegsNow(profile); return l ? l.map((x) => x.kind + x.weeks).join('>') : 'no road'; })()";
+// R5: the barcode page, opened as the Profile row opens it; an ID saved first; a 5K plan whose race is a parkrun on 5 Dec 2026.
+const PARKRUN_PAGE = "(() => { state.screen = null; state.tab = 'support'; state.support = 'parkrun'; state.supportFrom = 'profile'; render(); return document.getElementById('pbCard') ? 'card' : 'box'; })()";
+const PARKRUN_ID = "(() => { saveParkrunId('A1234567'); return loadParkrunId(); })()";
+const PARKRUN_SAT = { goalDist: "5k", targetS: 1440, raceDate: "2026-12-05", raceEvent: { kind: "parkrun", name: "Hartlepool parkrun", dist: "5k", date: "2026-12-05" } };
 // The Undo toast is taken down at once, so it does not stand over the rows the picture is of.
 const SAVE_RACE = "(() => { const b = document.getElementById('raceSave'); if (!b) return 'no save'; b.click();" +
   " const t = document.getElementById('undoToast'); if (t) t.classList.remove('on'); return 'saved'; })()";
@@ -172,6 +176,14 @@ export const SCENES = [
     SAVE_RACE,
     "(() => { const w = PLAN.weeks.find((x) => x.secondaryRace && x.secondaryRace.role === 'easy'); if (!w) return 'no easy week'; selectPlanWeek(w.index); return 'week ' + w.index + ' (' + RAW.weeks[w.index - 1].stage + ') ' + profile.bRace.dateIso; })()"],
     wait: 900, scroll: "(() => { const n = [...document.querySelectorAll('#view *')].find((x) => !x.children.length && /^Hartlepool parkrun, easy$|^Long run with Hartlepool parkrun$/.test(x.textContent.trim())); if (n) n.scrollIntoView({ block: 'center' }); return n ? 1 : 'no parkrun row'; })()" },
+  // R5 (2026-12-04) — your parkrun barcode: the page with nothing saved (the box), the page with a barcode, and Today on a
+  // parkrun Saturday (the row, then its sheet). Take the Today ones with --date 2026-12-05 (a Saturday): the seed puts a
+  // 5K plan's race, Hartlepool parkrun, on that day.
+  { name: "parkrun-barcode-empty", seed: profileSeed(), steps: [PARKRUN_PAGE], wait: 500 },
+  { name: "parkrun-barcode", seed: profileSeed(), steps: [PARKRUN_ID, PARKRUN_PAGE], wait: 500 },
+  { name: "parkrun-barcode-today", seed: profileSeed(PARKRUN_SAT), steps: [PARKRUN_ID, "(() => { render(); return document.getElementById('pbToday') ? 'row' : 'no row (is --date 2026-12-05?)'; })()"],
+    wait: 600, scroll: "(() => { const r = document.getElementById('pbToday'); if (r) r.scrollIntoView({ block: 'center' }); return r ? 1 : 'no row'; })()" },
+  { name: "parkrun-barcode-sheet", seed: profileSeed(PARKRUN_SAT), steps: [PARKRUN_ID, "(() => { render(); const r = document.getElementById('pbToday'); if (!r) return 'no row'; r.click(); return 'sheet'; })()"], wait: 600 },
 ];
 
 // ---- the clock: the page's Date moved to a chosen day, 07:10, and running on from there ------------------------

@@ -365,6 +365,7 @@ const CLAIMS: Array<[fn: string, sentence: string]> = [
   ["dataView", "It’s a plain file on your device — it isn’t uploaded anywhere, and it goes only where you send it."],
   ["mapTokenCard", "Stays on this phone, and goes only to Mapbox, with each map it draws."],
   ["privacyCardHtml", "There’s no account, and Inte-Run keeps no copy anywhere else."],
+  ["parkrunBodyHtml", "Your barcode stays on this phone: it is never sent anywhere."],
   ["remindersSheetHtml", "Inte-Run never sees your password."],
   ["runNoteHtml", "Saved on this device only."],
   ["safetyView", "Nothing you type leaves it."],

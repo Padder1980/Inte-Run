@@ -265,7 +265,7 @@ Runna standard, from his screen recording — 14 build sessions under Track R in
 its model. R0–**R4** are done (2026-12-03. R1: a save keeps your race; his ruling — race day never moves while a
 named race is chosen, `raceDayFixed`. R2: a race page, popular first. R3: Add a race searches; a B-race's name is
 display only (`sessionTitleShown`). R4: a parkrun as a race (`kind: "parkrun"`); its UK list ships empty until parkrun
-says yes. Each is the last chapter of `notes/plan-setup-wizard.md` (R2, R4) or `notes/manage-plan.md`). **R5 is next.**
+says yes. R5 (2026-12-04): a parkrun barcode on the Profile, `src/barcode/code128.ts`, store `interun_parkrun_v1`. Each is the last chapter of `notes/plan-setup-wizard.md` (R2, R4, R5) or `notes/manage-plan.md`). **R6 is next.**
 `PLAN.md` holds the full list and the Road Map is the live status; update both when a
 stage lands.
 

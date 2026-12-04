@@ -430,3 +430,72 @@ quoted "parkrun" (its guard reads every quoted word there as a step id): reworde
 **R4 follow-up (2026-12-03, his report from his phone):** a parkrun added in Add a race on a Base Saturday showed as a
 rest day — a road asked only its race block to place a B-race. Fixed in the engine for every B-race on a road; the full
 record is the last chapter of `notes/plan-engine-models.md`.
+
+## ✅ R5 — YOUR PARKRUN BARCODE (Track R, built 2026-12-04)
+
+**The ask** (PLAN.md R5): your parkrun ID on the Profile, drawn as a barcode ready to scan; its own store; on a Saturday
+with a parkrun in the plan, Today offers "Show my barcode". Built by Opus 5.5 (the table names Sonnet 5.5).
+
+**⚠️ The barcode type — PLAN.md's "first step" could not be done as written.** It asked for the type to be checked against
+his printed barcode; there is no picture of it here. parkrun barcodes are believed to be Code 128 (an A and the digits),
+and that is what was built. What WAS checked, independently of our own table: `tools/scan-barcode.swift` hands pictures to
+Apple's Vision framework (the barcode reader iPhones use). Fed bar lists from `RC.code128Bars` (A1 … A9876543210, mixed
+text) and then the app's own 375×812 screenshots of the page and the Today sheet, light and dark, it read every one as
+`VNBarcodeSymbologyCode128` with the right text. macOS only, so it is a tool, not part of `npm run verify`. **His part**
+(Road Map `pc-parkrun-barcode-scan`): scan the screen with the parkrun Virtual Volunteer app on a second phone, and hold
+his printed barcode beside it.
+
+**The engine piece — `src/barcode/code128.ts`** (pure, exported through `web/entry.ts`: `code128Bars`, `code128Values`,
+`code128Decode`, `parkrunIdFrom`). `CODE128_PATTERNS` is the standard's 107-symbol table (ISO/IEC 15417). Code B for
+letters; runs of digits go into Code C (two to a symbol) when that is shorter — 4+ at the end, 6+ in the middle, an odd run
+sending its first digit in B; text that opens with 4+ digits starts in C. Only a size choice: a scanner gives back the same
+text either way, and a shorter barcode has wider bars on the same screen. `code128Bars(text)` → `{ bars: [{x, w}], width }`
+in modules, with the 10-module quiet zone each side included in `width`. `parkrunIdFrom(typed)`: spaces and hyphens
+dropped, upper-cased, "A" + 1–10 digits; the digits alone get the A; anything else is "".
+
+**In the app** (`web/app.ts`, beside `shoeRackView`):
+- **The store**: `PARKRUN_KEY = "interun_parkrun_v1"` (declared with the other store keys, after `SHAREOFFER_KEY`),
+  `{ id, savedIso }`, through `loadParkrunId()` (re-checked by `parkrunIdFrom`, so a hand-edited value cannot draw a bad
+  barcode) and `saveParkrunId(id)` ("" removes it). ⚠️ NOT a profile field — profile saves rebuild the profile. The
+  `interun_` prefix means `backupKeys`, restore and `wipeAppStorage` (Delete everything) find it with no code change.
+- **The page**: Profile › Connections › "parkrun barcode" (lower case even at the start of the row; value = the ID or
+  "Not added"; `action: "parkrun"`) → `supportDetail("parkrun")` → `parkrunBarcodeView()`, back to Profile as Shoes is.
+  `parkrunBodyHtml()` (the page's and the sheet's): with no ID, or after Change, the box (`#pbId`, 17px, `autocapitalize=
+  characters`, Enter saves) with "The letter A and the numbers printed under your barcode…", `#pbSave` "Save my barcode",
+  a refusal in `#pbErr` without a redraw, and "Keep my barcode" (`#pbCancel`) when one is saved. With an ID: the card
+  (`parkrunCardHtml`: the SVG, the ID in `--t-display`, the runner's name), the brightness tip, "Change my ID" and
+  "Remove" (toastUndo brings it back). Always last: "Your barcode stays on this phone: it is never sent anywhere. Inte-Run
+  is not affiliated with parkrun." `PARKRUN_EDITING` is memory only.
+- **⚠️ The card is `#fff` with `#000` bars and `#111` text in both themes, ON PURPOSE** (a scanner needs dark bars on a
+  light ground); it is set once and never redefined in a theme block (the test counts the selector). The SVG is
+  `preserveAspectRatio="none"` + `shape-rendering="crispEdges"`, stretched to the card's width (the bars scale together).
+- **Today**: `parkrunToday()` — today is a Saturday AND either the main race is a parkrun (`profile.raceEvent`) on today
+  with `profile.raceDate` still today, or the extra race (`profile.bRace.event`) is a parkrun on today, its `dateIso` today
+  and `bRacePlaced()` (the engine placed it, raced or easy in Rebuild). `parkrunTodayHtml()` sits under the hero (after the
+  heat chip): "<parkrun> today" / "Show my barcode", or "Add your barcode, ready to scan" with none saved. `#pbToday` →
+  `openParkrunSheet()`: the same body in the bottom sheet, wired to refill the sheet. ⚠️ `wire()` binds the page's
+  buttons only when `state.support === "parkrun"` and no sheet is open, because the sheet uses the same ids and binds
+  them to its own refill. A parkrun used as a checkpoint test is not offered (it has no date of its own in the plan).
+- `ICON.barcode` (six vertical strokes) for the row and the Today tile.
+
+**Privacy.** Nothing leaves the phone, so `PRIVACY_FLOWS` is unchanged. DPIA §2.1 (the localStorage row), the privacy
+policy ("Your parkrun ID, if you add it, so the app can show your barcode. It is never sent anywhere.") and the simple
+version name it. The new promise is registered in `CLAIMS` (`test/privacy-copy.test.ts`). ⚠️ The legal pages share ONE
+"Updated" date with the app's `LEGAL_UPDATED`, so the terms page's date moved to 4 December 2026 too, with no change to
+the terms themselves.
+
+**House rules met on the way:** every new font size is on the `--t-*` ladder and the tile's radius is `--r-ctl`
+(`test/design-system.test.ts` ratchets: off-ladder sizes 322, radii 141 — the first build broke both).
+
+**Tests: `test/parkrun-barcode.test.ts`** (new, 10): the table (107, unique, 11 modules, even bar parity, published
+start/stop and value 0), every barcode read back by walking the drawn bars against the table, the quiet zone, the Code C
+packing, refusals, `parkrunIdFrom`; then, lifted from the build: the store (prefix in `BACKUP_PREFIXES`, not in
+`BACKUP_NEVER`, no `profile.parkrun`), the page in both states (the rects equal `RC.code128Bars`), Save / Enter / Change /
+Keep / Remove / Undo, `parkrunToday` (main race, the race moved off the day, not a parkrun, a Friday, the Saturday after,
+the B-race placed and not placed), and reachability (the Profile row, `supportDetail`, `viewToday`, both wirings, every
+drawn id wired and every wired id drawn). **16 of 16 re-breaks caught** (one missed at first — the start-in-C rule, only
+reached by a string the other clause also covered — and the test was tightened). Screenshot scenes `parkrun-barcode-empty`,
+`parkrun-barcode`, `parkrun-barcode-today`, `parkrun-barcode-sheet` (`--date 2026-12-05`, a Saturday).
+⚠️ **The class prefix is `pk-`, not `pb-`:** `pb-` already belongs to the pause/breaks sheet (`.pb-note`, `.pb-row`, …),
+and the first build's `.pb-note` collided with it — caught by the "no new CSS class is declared twice" ratchet. The
+element ids stay `pb*` (`#pbId`, `#pbSave`, `#pbToday`, …); no other screen uses them.

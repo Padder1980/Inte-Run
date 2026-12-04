@@ -20049,6 +20049,34 @@ function bRaceWindow() {
   if (planStartIso(profile) > from) from = planStartIso(profile);
   return distances.length && from <= w.toIso ? { fromIso: from, toIso: w.toIso, distances: distances } : null;
 }
+/**
+ * 2026-12-04 — WHY THE FIRST DAY THAT FITS IS SO FAR OFF (his question, from the parkrun sheet: "Is this because adding
+ * one before this date would sit outside the building block?"). Since 2026-12-03 the engine keeps a race out of a road's
+ * walk-run and Rebuild weeks (secondaryRaceWindow), so on such a road the window opens weeks away, and the sheet said
+ * only when, never why. The reason in plan terms, or "" where the first day is only tomorrow, the plan's first day or
+ * the end of its first week. Read off the weeks the engine built, so it can never name a stage the plan is not in.
+ */
+function bRaceSoonestWhy(w) {
+  if (!w || !RAW || !RAW.weeks) return "";
+  const eve = isoAdd(w.fromIso, -1).toISOString().slice(0, 10);
+  const now = planStartIso(profile) > todayIso() ? planStartIso(profile) : todayIso();
+  if (eve < now) return "";
+  const held = { walkrun1: "walk", walkrun2: "walk", rebuild: "rebuild" };
+  const kinds = {};
+  let eveHeld = false;
+  RAW.weeks.forEach((wk) => {
+    const mon = weekMondayOf(wk.startDateIso);
+    const sun = isoAdd(mon, 6).toISOString().slice(0, 10);
+    if (sun < now || mon > eve) return;
+    const k = held[wk.stage];
+    if (k) kinds[k] = true;
+    if (eve <= sun) eveHeld = !!k;
+  });
+  if (!eveHeld) return "";
+  const what = kinds.walk && kinds.rebuild ? "its walk-run and Rebuild weeks" : kinds.walk ? "its walk-run weeks" : "Rebuild";
+  return "Before " + runDateLabelIso(w.fromIso) + " your plan is in " + what + ": " +
+    (kinds.walk ? "walk-run and easy running only" : "easy running only") + ", so no races.";
+}
 /** The runner's B-race, if it has not happened yet. */
 function bRaceAhead() {
   const b = profile.bRace;
@@ -20157,7 +20185,7 @@ function bRaceMisfit(e, w) {
   if (e.date > profile.raceDate) return "After your " + goal + ".";
   if (e.date === profile.raceDate) return "The same day as your " + goal + ".";
   if (e.date > w.toIso) return "Too close to your " + goal + ": your taper starts after " + runDateLabelIso(w.toIso) + ".";
-  if (e.date < w.fromIso) return "Too soon for your plan. The first day that fits is " + runDateLabelIso(w.fromIso) + ".";
+  if (e.date < w.fromIso) return "Too soon for your plan. " + (bRaceSoonestWhy(w) || "The first day that fits is " + runDateLabelIso(w.fromIso) + ".");
   return "";
 }
 /**
@@ -20215,11 +20243,13 @@ function raceSheetHtml(w) {
       '<div class="act-pair"><button class="ap-no" id="raceCancel">Close</button></div></div>';
   }
   const span = esc(runDateLabelIso(w.fromIso)) + ' and ' + esc(runDateLabelIso(w.toIso));
+  // 2026-12-04: on a plan that opens with Rebuild (or walk-run), why the first day is weeks away (bRaceSoonestWhy).
+  const why = bRaceSoonestWhy(w);
   const d = RACE_DRAFT;
   if (!d) {
     return '<div class="br-sheet">' + head("Find your race") +
       '<p class="br-lead">A race that fits your plan is shorter than your ' + esc(goalName) + ' and falls between ' + span +
-      '. After that your taper starts.</p>' +
+      (why ? '. ' + esc(why) + ' After ' + esc(runDateLabelIso(w.toIso)) + ' your taper starts.</p>' : '. After that your taper starts.</p>') +
       raceFinderHtml({ bWin: w }, w.distances) +
       '<div class="act-pair"><button class="ap-no" id="raceCancel">Cancel</button></div></div>';
   }
@@ -20266,7 +20296,8 @@ function raceSheetHtml(w) {
       '<input class="sel" id="raceDate" type="date" value="' + esc(d.dateIso) + '" min="' + esc(w.fromIso) + '" max="' + esc(w.toIso) + '"></label></div>' +
     verdict + acts +
     '<p class="br-note">A race inside your plan is shorter than your ' + esc(goalName) + ' and falls between ' + span +
-    ': after that your taper starts, and it is your ' + esc(goalName) + '’s. Nothing is saved until you tap ' + yes + '.</p>' +
+    ': after that your taper starts, and it is your ' + esc(goalName) + '’s. ' + (why ? esc(why) + ' ' : '') +
+    'Nothing is saved until you tap ' + yes + '.</p>' +
     // R3: the way back to the list, laid out as the list's own way out ("Add it yourself") is.
     '<div class="rf-manual"><div class="rf-manual-t">Is your race in our list?</div>' +
       '<button type="button" class="ctrl rf-manual-btn" id="raceFind">Find it in the list</button></div></div>';
@@ -32443,7 +32474,7 @@ function parkrunDateChange(v) {
   const first = parkrunSats(bw, 1)[0] || "";
   const last = bw ? RC.saturdayOnOrBefore(bw.toIso) : "";
   if (!RC.isSaturday(v)) p.err = raceDateLabel(v) ? raceDateLabel(v) + " is not a Saturday. Pick a Saturday." : "Pick a Saturday.";
-  else if (first && v < first) p.err = "Pick a Saturday from " + raceDateLabel(first) + " on.";
+  else if (first && v < first) p.err = (bw && bRaceSoonestWhy(bw) ? bRaceSoonestWhy(bw) + " " : "") + "Pick a Saturday from " + raceDateLabel(first) + " on.";
   else if (last && v > last) p.err = "That is too close to your " + (B_RACE_IN_A_SENTENCE[profile.goalDist] || "race") + ": pick a Saturday up to " + raceDateLabel(last) + ".";
   else { p.date = v; p.err = ""; }
   parkrunPaint();

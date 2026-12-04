@@ -653,3 +653,6 @@ re-breaks caught** (the post-pass removed; the window opening in Rebuild, a week
 removed or its undo removed). Screenshot scene `parkrun-road-week` (take it with `--date 2026-12-03`): Saturday 12
 December reads "Hartlepool parkrun" in a Base week, light and dark.
 `npm run verify`: "verify OK · build 0 · voices clean · 3 blocks · tsc 1 pinned · tests 2467/0 ×3 tz · audits ok · 8m10s".
+**Follow-up, 2026-12-04:** his own road opens with Rebuild, so his 12 December parkrun is now outside the window and the
+sheet started at 28 December without saying why. The app now says why (`bRaceSoonestWhy`): the last chapter of
+`notes/manage-plan.md`.

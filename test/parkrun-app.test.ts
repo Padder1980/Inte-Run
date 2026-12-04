@@ -309,13 +309,13 @@ test("BLOCKER: nothing is taken that is not a named parkrun on an allowed Saturd
 
 const B_FNS = ["isoAdd", "dmon", "runDateLabelIso", "esc", "applyProfile", "fitnessAsOfFor", "fitSigOf", "planStartIso", "blockStartIso", "holdBeforeStart",
   "firstShownWeek", "returnKind", "adoptPlan", "recompute", "normalizeWeekStarts", "computeToday", "planDefaultWeek",
-  "profileImpact", "reentryKm", "bRaceWindow", "bRaceAhead", "bRacePlaced", "raceKeyOf", "openRaceSheet", "renderRaceSheet",
+  "profileImpact", "reentryKm", "bRaceWindow", "bRaceSoonestWhy", "bRaceAhead", "bRacePlaced", "raceKeyOf", "openRaceSheet", "renderRaceSheet",
   "saveRaceDraft", "cancelBRace", "plannedBreaksHtml", "loadAdjust", "legacySid", "sidKeys",
   "isBRaceSession", "bRaceEvent", "bRaceLabel", "sessionTitleShown", "bRaceSuggestion", "bRaceManual", "bRacePick", "bRaceMisfit",
   "bRaceResultsHtml", "raceSheetHtml", "wireRaceSheet", "raceFinderHtml", "raceResultsHtml", "raceRowsHtml", "raceRowInner",
   "raceEventOf", "raceDateLabel", "racePlaceLabel", "raceFromIso", "raceAwayLabel",
   "parkrunSats", "parkrunRowsFor", "parkrunRowHtml", "parkrunMatchesHtml", "parkrunSatsHtml", "parkrunDraftEvent", "parkrunSumHtml",
-  "parkrunPanelHtml", "parkrunUse", "parkrunNoRoomHtml", "parkrunTestAhead"];
+  "parkrunPanelHtml", "parkrunUse", "parkrunNoRoomHtml", "parkrunTestAhead", "parkrunDateChange", "parkrunPaint"];
 const B_CONSTS = ["MONTHS", "MON_SHORT", "ADJ_QUALITY", "PRIMARY_TYPES", "B_RACE_NAME", "B_RACE_IN_A_SENTENCE", "ADJUST_KEY", "SKIP_KEEP_DAYS",
   "DIST_M", "RACE_BADGE", "RACE_CHIP", "RACE_POPULAR_FIRST", "RACE_FINDER"];
 const mondayOf = (iso: string) => addDays(iso, -((weekday(iso) + 6) % 7));
@@ -417,6 +417,58 @@ test("BLOCKER: a race the plan did not take is never said to be in your plan —
   assert.equal(b.toasts.pop(), "That race could not go into your plan on that day — your plan is unchanged.");
   assert.equal(JSON.stringify(b.api.raw().weeks), weeks, "the plan is not what it was");
   assert.ok(!b.calls.includes("save") && !b.calls.includes("close"), "the save went ahead");
+});
+
+test("BLOCKER: on a plan that opens with Rebuild or walk-run, Add a race says WHY its first day is weeks away — not only when (his question, 2026-12-04)", () => {
+  // The owner, from the parkrun sheet ("falls between 28 Dec and 9 May 2027", "Pick a Saturday from Sat 2 Jan 2027 on."):
+  // "Is this because adding one before this date would sit outside the building block?" The engine keeps a race out of a
+  // road's walk-run and Rebuild weeks (test/b-race-road.test.ts); the sheet now says so wherever it names the first day.
+  const b = bSandbox();
+  // A plan with no such weeks: the first day is tomorrow, and nothing is said about Rebuild anywhere.
+  const plain = b.api.bRaceWindow();
+  assert.equal(plain.fromIso, TOMORROW);
+  assert.equal(b.api.bRaceSoonestWhy(plain), "", "a plan with no Rebuild weeks is given a reason about Rebuild");
+  b.api.openRaceSheet();
+  assert.match(b.els.sheetBody.innerHTML, /\. After that your taper starts\.<\/p>/, "the plain lead changed");
+  assert.doesNotMatch(b.els.sheetBody.innerHTML, /your plan is in/);
+  // The weeks before the Monday three weeks on marked Rebuild, as a road coming back lays them: the engine's own window
+  // (which reads each week's stage) then opens on that Monday.
+  const M = addDays(mondayOf(TODAY), 21);
+  const weeks = b.api.raw().weeks;
+  const lay = (f: (mon: string) => string) => weeks.forEach((x: any) => { x.stage = f(mondayOf(x.startDateIso)); });
+  lay((mon) => (mon < M ? "rebuild" : "race"));
+  const w = b.api.bRaceWindow();
+  assert.equal(w.fromIso, M, "the window does not open on the first week after Rebuild");
+  const why = "Before " + b.api.runDateLabelIso(M) + " your plan is in Rebuild: easy running only, so no races.";
+  assert.equal(b.api.bRaceSoonestWhy(w), why);
+  // 1. The sheet's lead: when, then why, then where it ends.
+  b.api.openRaceSheet();
+  const lead = (b.els.sheetBody.innerHTML as string).match(/<p class="br-lead">([^<]*)<\/p>/)![1]!;
+  assert.equal(lead, "A race that fits your plan is shorter than your half marathon and falls between " + b.api.runDateLabelIso(M) +
+    " and " + b.api.runDateLabelIso(w.toIso) + ". " + why + " After " + b.api.runDateLabelIso(w.toIso) + " your taper starts.");
+  // 2. A race in the list before that day: greyed with the reason.
+  assert.equal(b.api.bRaceMisfit({ dist: "5k", date: addDays(M, -2) }, w), "Too soon for your plan. " + why);
+  // 3. The parkrun's date box, given a Saturday in Rebuild (his 12 December).
+  b.api.RACE_FINDER.pr = { shape: "b", name: "hartlepool", date: "", err: "" };
+  b.api.RACE_FINDER.b = w;
+  b.api.parkrunDateChange(addDays(M, -2));
+  assert.equal(b.api.RACE_FINDER.pr.err, why + " Pick a Saturday from " + b.api.raceDateLabel(addDays(M, 5)) + " on.");
+  assert.equal(b.els.prErr.textContent, b.api.RACE_FINDER.pr.err, "the reason is not what the panel shows");
+  assert.equal(b.api.RACE_FINDER.pr.date, "", "a Saturday in Rebuild was taken");
+  // 4. Add it yourself: the note under the date says it too.
+  b.api.RACE_FINDER.pr = null;
+  b.api.bRaceManual();
+  assert.ok((b.els.sheetBody.innerHTML as string).includes("’s. " + why + " Nothing is saved until you tap"), "the date form does not say why");
+  // Walk-run, alone or before Rebuild: named as such.
+  lay((mon) => (mon < M ? "walkrun2" : "race"));
+  assert.equal(b.api.bRaceSoonestWhy(b.api.bRaceWindow()), "Before " + b.api.runDateLabelIso(M) + " your plan is in its walk-run weeks: walk-run and easy running only, so no races.");
+  lay((mon) => (mon < addDays(M, -7) ? "walkrun2" : mon < M ? "rebuild" : "race"));
+  assert.equal(b.api.bRaceSoonestWhy(b.api.bRaceWindow()), "Before " + b.api.runDateLabelIso(M) + " your plan is in its walk-run and Rebuild weeks: walk-run and easy running only, so no races.");
+  // Rebuild that is already over (it ended before today): the first day is tomorrow again, and nothing is said.
+  lay((mon) => (mon < mondayOf(TODAY) ? "rebuild" : "base"));
+  const after = b.api.bRaceWindow();
+  assert.equal(after.fromIso, TOMORROW);
+  assert.equal(b.api.bRaceSoonestWhy(after), "", "a Rebuild that is over is still given as the reason");
 });
 
 test("BLOCKER: a 5K plan has no room for a parkrun as a second race — said plainly, pointing to the checkpoint a parkrun already counts for", () => {

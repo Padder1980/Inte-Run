@@ -1439,3 +1439,29 @@ Planned breaks and `sessionTitleShown` — the name display only, never sent to 
 sentence of its own and, where the road has one ahead that can take a parkrun test, names the week of the next checkpoint
 (`parkrunNoRoomHtml`, `parkrunTestAhead`). `openRaceSheet`, Change race and racePick also close any parkrun panel left open
 (`RACE_FINDER.pr = null`).
+
+## ✅ ADD A RACE SAYS WHY ITS FIRST DAY IS WEEKS AWAY (his question, 2026-12-04)
+
+**His question**, with a screenshot of the parkrun panel in Add a race — the lead read "falls between 28 Dec and 9 May
+2027", the date box held 12 Dec 2026 and the error said only "Pick a Saturday from Sat 2 Jan 2027 on.": "Is this because
+adding one before this date would sit outside the building block?" Yes: his road opens with Rebuild, and since the day
+before (`notes/plan-engine-models.md`, last chapter) `secondaryRaceWindow` opens on the first week after a road's walk-run
+and Rebuild weeks. The window's END was explained ("After that your taper starts"); its START never was. (Worked out from
+his dates, not his data: 12 December was offered before that fix and 28 December is where his Rebuild hands to Base.)
+
+**`bRaceSoonestWhy(w)`** (beside `bRaceWindow`) gives the reason, or "" — read off `RAW.weeks`' own `stage`, so it can
+never name a stage the plan is not in. It speaks only when the day before the window's first day is still to come (on or
+after today and the plan's start) AND falls in a walk-run or Rebuild week; a first day that is only tomorrow, the plan's
+first day or the end of week 1 says nothing new. Words: "Before 28 Dec your plan is in Rebuild: easy running only, so no
+races." — "its walk-run weeks" / "its walk-run and Rebuild weeks" with "walk-run and easy running only" when those are in
+the gap. Said in four places: the Find your race lead (then "After <last day> your taper starts."), the parkrun date box's
+error (before "Pick a Saturday from …"), `bRaceMisfit`'s too-soon reason in the list ("Too soon for your plan. " + it,
+else the old "The first day that fits is …"), and the Add it yourself form's note. A plan without those weeks reads
+exactly as before (the test holds the plain lead).
+
+**Guarded** by the parkrun-app test "on a plan that opens with Rebuild or walk-run, Add a race says WHY…": the real
+engine's window over weeks whose `stage` is set as a road lays them, all four places, both walk-run wordings, a plain plan
+and a Rebuild already over saying nothing. **6 of 6 re-breaks caught** (the helper silenced, each of the four places
+without it, the check on the day before's week removed). Screenshot scene `parkrun-rebuild-why` (`--date 2026-12-03`): a
+runner back from a break, 12 December typed into the date box, the lead and the error both giving the reason, light and
+dark.

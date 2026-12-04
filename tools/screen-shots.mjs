@@ -153,6 +153,14 @@ export const SCENES = [
     SAVE_RACE,
     "(() => { const w = PLAN.weeks.find((x) => x.secondaryRace && x.secondaryRace.role === 'race'); if (!w) return 'no race week'; selectPlanWeek(w.index); return 'week ' + w.index + ' (' + RAW.weeks[w.index - 1].stage + ') ' + profile.bRace.dateIso; })()"],
     wait: 900, scroll: "(() => { const n = [...document.querySelectorAll('#view *')].find((x) => !x.children.length && x.textContent.trim() === 'Hartlepool parkrun'); if (n) n.scrollIntoView({ block: 'center' }); return n ? 1 : 'no parkrun row'; })()" },
+  // 2026-12-04 — his question from the parkrun sheet: why does a plan that opens with Rebuild offer races only weeks away?
+  // A runner coming back from a break (Rebuild, then Base, then the race block), Add a race, a parkrun, and a Saturday in
+  // Rebuild typed into the date box: the lead and the box both say why. Take it with --date 2026-12-03 for his 12 December.
+  { name: "parkrun-rebuild-why", seed: profileSeed({ returning: "break" }), steps: [
+    "(() => { profile.road = roadFromProposal(roadProposalFor(profile), profile); recompute(); computeToday(); saveProfileStore(); render(); const l = roadLegsNow(profile); return l ? l.map((x) => x.kind + x.weeks).join('>') : 'no road'; })()",
+    ...ADD_RACE, PARKRUN_OPEN,
+    "(() => { const f = document.getElementById('prName'); if (!f) return 'no name box'; f.value = 'hartlepool'; f.dispatchEvent(new Event('input', { bubbles: true })); const w = bRaceWindow(); const sats = RC.saturdaysFrom(isoAdd(todayIso(), 1).toISOString().slice(0, 10), w.fromIso, 9).filter((x) => x < w.fromIso); const sat = sats[1] || sats[0]; if (!sat) return 'no Saturday before ' + w.fromIso; const d = document.getElementById('prDate'); d.value = sat; d.dispatchEvent(new Event('change', { bubbles: true })); return sat + ' / window from ' + w.fromIso + ' / ' + (document.getElementById('prErr') || {}).textContent; })()"],
+    wait: 600 },
 ];
 
 // ---- the clock: the page's Date moved to a chosen day, 07:10, and running on from there ------------------------

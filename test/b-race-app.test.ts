@@ -70,7 +70,7 @@ const LIST = datesFor(addDays(mondayOf(LIST_P.date), -56));
 
 const FNS = ["isoAdd", "dmon", "runDateLabelIso", "esc", "applyProfile", "fitnessAsOfFor", "fitSigOf", "planStartIso", "blockStartIso", "holdBeforeStart",
   "firstShownWeek", "returnKind", "adoptPlan", "recompute", "normalizeWeekStarts", "computeToday", "planDefaultWeek",
-  "profileImpact", "reentryKm", "bRaceWindow", "bRaceAhead", "bRacePlaced", "raceKeyOf", "openRaceSheet", "renderRaceSheet",
+  "profileImpact", "reentryKm", "bRaceWindow", "bRaceSoonestWhy", "weekMondayOf", "bRaceAhead", "bRacePlaced", "raceKeyOf", "openRaceSheet", "renderRaceSheet",
   "saveRaceDraft", "cancelBRace", "plannedBreaksHtml", "loadAdjust", "legacySid", "sidKeys",
   // R3: the sheet's three states, the finder it reuses, and the name.
   "isBRaceSession", "bRaceEvent", "bRaceLabel", "sessionTitleShown", "bRaceSuggestion", "bRaceManual", "bRacePick", "bRaceMisfit",

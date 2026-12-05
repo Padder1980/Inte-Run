@@ -820,3 +820,23 @@ USB, unlocked, and read it off with `devicectl` (this file, 2026-11-29 chapter: 
 `interun_coach_audio_status` and the cue map). On 2026-12-05 the phone showed as "unavailable" to `devicectl`. Things to
 look for first: a phone back on an old build (the 2026-11-29 story, `coachGapDiag` line), the coach's "how often"
 setting (Minimal drops some lines on every path, `coachSchedulePick`), and `wrist N/N` with N small (the wrist not reaching the phone).
+
+### His coach line, same day — the lead (2026-12-05, later)
+
+Recorded **on the watch**. His Support › Your data: `coach: sched 0 . played 0 . stale 0 . missing 0 . failed 0 . wrist 0/0 .
+interrupts 0 . session - . map 103 . last: cuemap received: raw __NSDictionaryM, 103 triggers`; web layer downloaded
+2026-12-05 11:00; coach voices complete, 153 of 153.
+- ⚠️ **That line says nothing about the run.** `CoachAudioService`'s counters (`dWatchOK`, `dFired`, …) are in memory and start
+  at 0 on every launch; the phone app launched afresh at 11:00 (the web-layer check and a new cue map), after his morning
+  run. So the run's own counts were lost when the app was next opened. Only the phone over USB (`devicectl`, the
+  2026-11-29 chapter) or a log that survives a relaunch could show them.
+- **The lead:** the three lines he heard are exactly the wrist's OWN fallback lines (`WorkoutVoice.fallback`): `sayStart`,
+  `sayComplete`, and for `session-ending` the literal "Thirty seconds to go." — his words. Everything whose fallback is
+  silence by design (`milestone-distance` without text, `halfway`, `technique`, `keep-going`) was what he did not hear.
+  That fits the phone **not playing any wrist cue on that run** (unreachable, or the message erroring / the reply saying
+  not played), with the wrist covering what it covers. Unproven: a kilometre readout carries `text`, which the reply/error
+  fallback would have spoken in the watch's voice — unless each batch crossed more than one km, or the send itself returned
+  false (unreachable at that moment: then no fallback runs at all).
+- Asked him: did those three sound like the watch's computer voice? A yes confirms the phone was out of the loop.
+- Worth building (Swift, needs a rebuild — offered, not done): keep the coach counters per run across a relaunch, so the
+  next report can be read from Support › Your data.

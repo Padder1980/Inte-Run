@@ -840,3 +840,13 @@ interrupts 0 . session - . map 103 . last: cuemap received: raw __NSDictionaryM,
 - Asked him: did those three sound like the watch's computer voice? A yes confirms the phone was out of the loop.
 - Worth building (Swift, needs a rebuild — offered, not done): keep the coach counters per run across a relaunch, so the
   next report can be read from Support › Your data.
+- ⚠️ **HIS ANSWER RULES THE LEAD OUT:** the three lines were in his COACH's voice, so the phone played them. The phone
+  was in the loop at the start, in the last 30 seconds and at the finish; only the middle lines (kilometres, halfway,
+  form reminders, keep-going, his reasons) were lost. Code alone cannot say which side dropped them: the wrist sends all
+  of them through `speakOnPhone`, and `WatchBridge.forwardCue` plays them natively only when the app is not in front.
+  **The evidence still on his phone:** every cue that arrived is in the unified log (`SelfCheck.logger`: "watch->phone cue
+  <trigger> active=<bool>", "coach audio …"). Plugged in, unlocked: `sudo log collect --device-udid 9AC09027-7780-558A-824A-2C535D8203D2
+  --last 12h --output ~/Desktop/interun.logarchive` (needs his password, so he runs it), then
+  `log show ~/Desktop/interun.logarchive --predicate 'eventMessage CONTAINS "watch->phone cue" OR eventMessage CONTAINS "coach audio"'`.
+  Cues missing from it = never sent by the wrist (or never delivered); present with `active=false` and no "played" = the
+  native player dropped them.

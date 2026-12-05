@@ -310,6 +310,9 @@ function ingest(payload: Record<string, unknown>) {
     // tests failed with a ReferenceError until they were here, which is the hand-written list doing its job.
     runBestToast: noop,
     linkRunTo: noop,
+    // ⚠️ 2026-12-05: which session a watch run was is now asked of watchRunMatch (guarded in
+    // test/added-run-in-week.test.ts). No session here, as sessionsForIso already said.
+    watchRunMatch: () => ({ planned: null, prescribed: null, extra: null }),
     maybeAutoPaceCalibrate: () => false,
     maybeTrainingFlags: () => true,
     assessFitnessFromRun: noop,

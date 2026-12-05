@@ -143,3 +143,12 @@ renders `data-pbrun`, so the row opens the run page (wire()'s best-time handler)
 ⚠️ **Found, and left as it is — his decision of 2026-11-22, "Leave it" (Road Map `pc-firstrun-verdict`, ticked as decided). Do not re-offer it:** that first run is still judged against the
 gentle placeholder paces it replaces, so it was called "Worth a look" / "Quicker than the brief" for running at his own
 natural pace.
+
+## A link can name an ADDED run (2026-12-05)
+
+`interun_link_v1` now also holds `{ runId: { sid: "<extra id x…>", wk: null, iso: "<the extra's day>" } }` — written by the
+watch (`ingestWatchRun` via `watchRunMatch`) and the phone (`saveLiveSession`) when the run was an added run. It is what
+makes an added run Done (`extraRunId`). `planSessionRef` finds no plan session under an `x…` id, so `tickSession`,
+`seedDone`'s replay, `untickSession` and `linkedRunFor` all pass over it; `legacySid` leaves it alone (not a `w3-d1-…` id);
+`deleteRun` unlinks it like any other. ⚠️ **A watch run is matched to its session by the title the watch was sent**, not the
+day's first session — the defect behind his "it ticked the 3.1km jog" (notes/plan-sessions.md, last chapter).

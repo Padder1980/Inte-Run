@@ -800,3 +800,23 @@ word was performed as a finished sentence — the pitch falling into a creak at 
   `trigger: "fragment"`), so the hand re-trim recorded above is no longer a manual step.
 - `test/watch-crown-focus.test.ts` holds each coach's shipped hash to the context hash, so a plain re-read fails there.
 - ⚠️ Voices ship in the native bundle: the phone hears the new clip only after a native build.
+
+## Only start, stop and "30 seconds to go" on a custom run — not found in the code (owner, 2026-12-05)
+
+*"When I started my run, it only did the start, stop and 30 seconds to go voice cue."* The run was his 5 km custom run, which
+also ticked the wrong session (notes/plan-sessions.md, last chapter) — that half points to a WATCH-recorded run started from
+the custom run's card.
+
+**Checked, and NOT the cause:** nothing in the coach treats an added run differently. Measured in a real browser: a 5 km
+custom easy run's watch payload is the same shape as a planned run's (`type: "easy"`, one steady step of 5000 m, pace band,
+`durationMin`, `distanceKm`), so the wrist's `isRelaxedSession`, `targetSeconds`, halfway (`sessionProgress`), `prepTick`
+and `recordSplits` all get what they get for a planned 5 km. `coachPushWatchCueMap(s.type)` is pushed by `startOnWatch` for
+it as for any session; a phone run keeps the extra's id and steps through `withGeneratedWarmup(heatApplied())`.
+"30 seconds to go" can be either `session-ending` or the Motivator's `section-ending`, so it does not identify the path.
+
+**So the cause is on his phone, not in the code — asked for, not guessed.** Road Map step `pc-coach-1205`: the `coach:` line
+from Support › Your data (sched / played / wrist N/N / map) and whether he recorded on the watch or the phone; or the phone on
+USB, unlocked, and read it off with `devicectl` (this file, 2026-11-29 chapter: `com.interun.app.plist` holds
+`interun_coach_audio_status` and the cue map). On 2026-12-05 the phone showed as "unavailable" to `devicectl`. Things to
+look for first: a phone back on an old build (the 2026-11-29 story, `coachGapDiag` line), the coach's "how often"
+setting (Minimal drops some lines on every path, `coachSchedulePick`), and `wrist N/N` with N small (the wrist not reaching the phone).

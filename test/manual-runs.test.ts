@@ -75,6 +75,8 @@ const FNS = [
   "commBests", "clubPbText",
   // B3: todayDecision reads a session's time through these.
   "loadTimes", "hmValid", "sessionTimeAt",
+  // 2026-12-05: a done row's line is ranRowMeta, which an added run's row shares (test/added-run-in-week.test.ts).
+  "ranRowMeta",
   // The loaders carry an id written in the old week-number form across (stage B4).
   "legacySid", "sidKeys",
   // B4: seedDone asks which overrides are week-moves, and which ones the rebuild applied.
@@ -158,6 +160,8 @@ function sandbox(over: Record<string, unknown> = {}): Box {
     loadClubProf: () => ({ pbs: {} }),
     paceStampFor: () => ({ pband: { minSecPerKm: 330, maxSecPerKm: 360 }, pwin: { s: 0, e: 8000 }, pmix: null }),
     rdWell: () => [],
+    // 2026-12-05: weekDetail lists the day's added runs too; this sandbox has none (test/added-run-in-week.test.ts has them).
+    extraRunsOn: () => [],
     ...over,
   };
   const src = CONSTS.map(constStmt).join("\n") + "\n" + FNS.map(fnBody).join("\n");

@@ -999,13 +999,21 @@ test("BLOCKER: a free run's live screen says what it is, and a wrist free run ke
   // so a run started with no plan was stored under whatever session sat on that day, carrying its
   // bands — and the debrief judged the runner against a target they never chose. Live today,
   // independent of the phone's free run.
+  // ⚠️ RESTATED 2026-12-05, NOT RELAXED: the session is now chosen by watchRunMatch (by the title the watch was sent,
+  // after a custom run ticked the jog beside it), and "no title" is its first line, answering no session at all. The
+  // planned tick, the pace band and the rband all come from what it returns, and nothing else.
   const ing = nocomment(fn("ingestWatchRun"));
-  assert.match(ing, /const free = !run\.title/,
+  const wm = nocomment(fn("watchRunMatch"));
+  assert.match(ing, /const match = watchRunMatch\(iso, run\.title\)/,
     "a wrist run with no plan is not identified, so it inherits the day's session");
-  assert.match(ing, /const prescribed = free \? null :/,
+  assert.match(wm, /^[^{]*\{\s*const none = \{ planned: null, prescribed: null, extra: null \};\s*if \(!title\) return none;/,
+    "watchRunMatch does not answer no session for a run with no title, so a wrist free run takes the day's session");
+  assert.match(ing, /const prescribed = match\.prescribed;/,
     "a wrist free run still takes the day's pace band, and the debrief judges it against one");
-  assert.match(ing, /const planned = free \? null :/,
+  assert.match(ing, /const planned = match\.planned;/,
     "a wrist free run still ticks the plan, so a day nobody trained is marked done");
+  assert.ok(!/sessionsForIso\(iso\)\[0\]|rawSessionsForIso\(iso\)\[0\]/.test(ing),
+    "ingestWatchRun takes the day's first session again, whatever the watch ran");
   // ⚠️ THE REASONING MUST BE WRITTEN DOWN WHERE THE TEST IS MADE, because "no title" only means "no
   // plan" by virtue of how the watch builds its payload — and the next reader will otherwise take it for
   // a guess and tighten it into something that breaks.

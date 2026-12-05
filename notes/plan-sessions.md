@@ -833,3 +833,47 @@ race pace" 36′ → 79′, the km-set "moderate + strides" easy runs 24′ → 
 - ⚠️ **A helper missing from a lift of `warmupCardFor` fails silently:** it swallows errors and returns null, so every session
   loses its warm-up and a sweep measures nothing. Found the same day when `warmupUnwell` (pc-mobility-unwell) landed: only the
   test's own reach checks ("no session of kilometre reps … in the sweep") caught it. Lift every helper it calls.
+
+## An added run is part of its week, and finishing it ticks it (owner, 2026-12-05)
+
+*"I added a custom run to my plan and it didn't get added to my calendar"* and *"After completing the custom run (5km), it
+ticked the 3.1km jog as complete… when adding a custom run, I want it to be added to the week plan."*
+
+**Measured on the build he carried** (a 5 km custom run added to a day holding a 3.2 km run, in a real browser): the Plan's
+week (`weekDetail`) did not list it, the calendar file (`buildSessionsIcs`) did not hold it, and a watch run carrying the
+custom run's title ticked AND linked the 3.2 km run. The in-app Training calendar already showed extras (A7), but
+`loadExtra` dropped every extra dated before today, so yesterday's added run also left the calendar the next morning.
+
+**Causes:**
+- ⚠️ **`ingestWatchRun` took the day's FIRST planned session whatever was run** (`sessionsForIso(iso)[0]`). A custom run
+  started from its Today card goes to the watch with its own payload (`startOnWatch` → `watchSessionPayload`), and its
+  title came home and was ignored. The 2026-08 fix for free runs only covered "no title".
+- **An extra had no done state anywhere** — doneKey needs a week index, and `plannedSessionIso` finds no plan session for
+  an `x…` id, so a phone-recorded custom run was marked done nowhere.
+- The week, the .ics and the 8-week window simply never read `EXTRA`.
+
+**The fix (web only, over the air):**
+- **Done = a link.** `extraRunId(e)` / `extraDone(e)` / `extraRun(e)` read the link store (`interun_link_v1`) for
+  `{ sid: <extra id>, iso: <its day>, wk: null }` — the same fact a planned tick is replayed from. `planSessionRef` finds
+  nothing under an `x…` id, so seedDone's replay can never turn it into a planned tick. Deleting the run unlinks it.
+- **`watchRunMatch(iso, title)`** — the planned sessions first, then the added runs, each matched on its own title OR the
+  exact title `watchSessionPayload` sent (so a heat-adapted title matches). Two added runs with one title: the one not yet
+  done. No match: the old first-session answer only on a day with no added run (a plan rebuilt since the watch cached its
+  day); with an added run there, nothing is ticked rather than the wrong session.
+- **`saveLiveSession`**: a finished phone run of an extra (`extraById(LIVE.session.id)`) links the extra; the plan path is
+  untouched for planned sessions.
+- **Shown:** `weekExtraRow` in `weekDetail` after the day's planned rows (a rest day with an added run shows only the run;
+  meta ends "added by you"; done → the row is the run, `data-pbrun`; past and not run → Missed), opened through
+  `uiSessionRow({ addOpen })` → `data-addopen` (the handler Today's card and the calendar already use). `calExtraRow` adds
+  `.done` and a non-button `cal-mark` tick. Today's Added card shows **Done** in place of Start. `buildSessionsIcs` adds
+  each added run as an all-day event, UID `interun-added-<id>` (stable, so a re-import updates it).
+- **`EXTRA_KEEP_DAYS` = 56**: `loadExtra` keeps an added run eight weeks after its day, then prunes it.
+- Not changed, deliberately: the week's km total and B6 still count the plan only; the watch's cached "today" still prefers
+  the planned session (a custom run reaches the wrist by Start on its card); a strength programme's sessions are not added
+  to the week list (they never were).
+
+`test/added-run-in-week.test.ts` (5, real build in headless Chrome): his case (a watch run of the added run ticks nothing
+planned and marks the added run done); a watch run of the planned session still ticks it, a title naming nothing ticks
+nothing; a phone run of an added run; the week, the .ics and the calendar, and the done row opening the run; the 8-week
+keep and prune. **5 of 5 re-breaks caught** (web/app.ts copied aside and restored byte-identical). The test also found the
+two-identical-runs case above. Screens checked at 375×812 light and dark.

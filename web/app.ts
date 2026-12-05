@@ -12892,9 +12892,10 @@ function ingestWatchRun(run) {
   // WorkoutManager.summaryPayload sends title, type and dateIso together and only when it has a plan
   // (if let p = plan), so no title means no plan on the wrist. It needs no Swift change, which matters
   // because the page has to be right on the build already on his watch.
-  const free = !run.title;
-  const planned = free ? null : (sessionsForIso(iso)[0] || null);   // summary: used to tick the plan
-  const prescribed = free ? null : (rawSessionsForIso(iso)[0] || null); // engine: carries the bands the flags need
+  // ⚠️ AND A TITLED RUN IS THE SESSION THAT TITLE NAMES, not the day's first one (watchRunMatch, 2026-12-05).
+  const match = watchRunMatch(iso, run.title);
+  const planned = match.planned;       // summary: used to tick the plan
+  const prescribed = match.prescribed; // engine: carries the bands the flags need
   const title = run.title || (prescribed && prescribed.title) || (planned && planned.title) || "Free run";
   // ⚠️ ONE clamped date, used for both the caption and the record. The watch's UPCOMING page lets a
   // session be started days early, so its dateIso can be in the future; clamping only the stored
@@ -12975,6 +12976,8 @@ function ingestWatchRun(run) {
       linkRunTo(run.id, { sid: planned.id, wk: wk.index, iso: iso });
     }
   }
+  // ⚠️ AN ADDED RUN IS DONE BY ITS OWN LINK (extraRunId), and no planned session is ticked for it.
+  if (match.extra) linkRunTo(run.id, { sid: match.extra.id, wk: null, iso: match.extra.date });
   // And run the same adaptive checks, so a wrist run can raise a flag like any other.
   const wctx = { title: title, session: planned, completedFull: true, dayOfWeek: null };
   if (!maybeAutoPaceCalibrate(state.logged[0].type, avgPaceSec, distKm, wctx)) {
@@ -13769,6 +13772,21 @@ function buildSessionsIcs() {
           at ? "TRIGGER:-PT30M" : "TRIGGER;RELATED=START:" + trig, "END:VALARM", "END:VEVENT"]));
     });
   });
+  // ⚠️ AND THE RUNS THE RUNNER ADDED (owner, 2026-12-05: "I added a custom run to my plan and it didn't get added to
+  // my calendar"). The file held the plan's sessions only. An added run is an all-day event at the morning reminder
+  // time, as an untimed planned session is; its UID is its own id, which never changes, so re-importing updates it.
+  EXTRA.forEach((e) => {
+    if (!e || e.prog || !e.date) return;
+    let s = null; try { s = extraSession(e); } catch (er) { s = null; }
+    if (!s || !PRIMARY_TYPES[s.type]) return;
+    const bits = [];
+    if (s.estimatedDurationSeconds) bits.push(Math.round(s.estimatedDurationSeconds / 60) + " min");
+    if (s.estimatedDistanceMeters) bits.push((Math.round(s.estimatedDistanceMeters / 100) / 10) + " km");
+    lines.push.apply(lines, ["BEGIN:VEVENT", "UID:interun-added-" + e.id + "@interun.app", "DTSTAMP:" + stamp,
+      "DTSTART;VALUE=DATE:" + icsDate(isoAdd(e.date, 0)),
+      "SUMMARY:" + icsEsc("Inte-Run \u2014 " + s.title), "DESCRIPTION:" + icsEsc(bits.join(" \\u00b7 ") || "Training session"),
+      "BEGIN:VALARM", "ACTION:DISPLAY", "DESCRIPTION:" + icsEsc(s.title), "TRIGGER;RELATED=START:" + trig, "END:VALARM", "END:VEVENT"]);
+  });
   lines.push("END:VCALENDAR");
   return lines.join("\\r\\n") + "\\r\\n";
 }
@@ -14496,10 +14514,14 @@ function calExtraRow(e) {
   const s = extraSession(e); if (!s) return "";
   const dur = Math.round(s.estimatedDurationSeconds / 60);
   const dist = s.estimatedDistanceMeters ? " • " + (Math.round(s.estimatedDistanceMeters / 100) / 10) + " km" : "";
-  return '<div class="cal-sess">' +
+  // ⚠️ A DONE ADDED RUN SAYS SO (2026-12-05): its run is linked to it (extraRunId). A mark, not a box — there is
+  // still nothing to tap here (see above); finishing the run is what marks it.
+  const done = !e.prog && extraDone(e);
+  return '<div class="cal-sess' + (done ? " done" : "") + '">' +
     '<span class="cal-bar" style="background:var(--eff-' + effortOf(s) + ')"></span>' +
     '<button class="cal-open" data-addopen="' + e.id + '"><span class="cal-t">' + esc(s.title) +
-    '</span><span class="cal-sub">' + dur + '′' + dist + '</span></button></div>';
+    '</span><span class="cal-sub">' + dur + '′' + dist + '</span></button>' +
+    (done ? '<span class="cal-check cal-mark" role="img" aria-label="Done">' + ICON.check + '</span>' : "") + '</div>';
 }
 function calTrialRow() {
   return '<div class="cal-sess">' +
@@ -17399,12 +17421,17 @@ function extraRep(type) { return sessionLibrary().find((s) => s.type === type) |
  * every time, so it is always placed around the plan as it stands today rather than as it stood
  * when somebody pressed Start. saveExtra strips them back out on the way to disk.
  */
+const EXTRA_KEEP_DAYS = 56;
 function loadExtra() {
   let stored = [];
   try {
     const a = JSON.parse(localStorage.getItem("interun_extra_v1") || "[]");
     const t = todayIso();
-    stored = Array.isArray(a) ? a.filter((e) => e && e.date >= t && !e.prog) : [];
+    // ⚠️ KEPT FOR EIGHT WEEKS AFTER ITS DAY, NOT DROPPED THE MORNING AFTER (2026-12-05). An added run is part of its
+    // week now (weekDetail, the calendar), so dropping it at midnight took yesterday's run out of the week it was
+    // run in. Older rows are pruned here, so the store stays small; the run itself is in the Logbook for ever.
+    const keep = isoAdd(t, -EXTRA_KEEP_DAYS).toISOString().slice(0, 10);
+    stored = Array.isArray(a) ? a.filter((e) => e && e.date >= keep && !e.prog) : [];
   } catch (e) { stored = []; }
   try { return stored.concat(progExtras()); } catch (e) { return stored; }
 }
@@ -17460,6 +17487,70 @@ function removeExtra(id) {
   try { syncWatch(); } catch (e) {} try { syncNativeReminders(); } catch (e) {}
 }
 function extrasOn(iso) { return EXTRA.filter((e) => e.date === iso); }
+function extraById(id) { return id ? (EXTRA.find((e) => e && e.id === id) || null) : null; }
+/**
+ * AN ADDED RUN IS PART OF ITS WEEK, AND IT IS DONE WHEN A RUN IS LINKED TO IT (owner, 2026-12-05).
+ * "I added a custom run to my plan and it didn't get added to my calendar" and "After completing the custom run
+ * (5km), it ticked the 3.1km jog as complete... when adding a custom run, I want it to be added to the week plan."
+ * ⚠️ THE TICK IS THE LINK STORE, the same fact a planned session's tick is replayed from: { runId: { sid: the
+ * added run's own id, iso: its day } }. state.done cannot hold it (doneKey needs a week index an added run has
+ * no claim to), and planSessionRef finds no plan session under an "x…" id, so seedDone's replay passes over it
+ * and can never tick a planned session for it. Deleting the run unlinks it and the added run is not done again.
+ */
+function extraRunId(e) {
+  if (!e || !e.id) return null;
+  const m = loadLinks();
+  for (const rid of Object.keys(m)) { const l = m[rid]; if (l && l.sid === e.id) return rid; }
+  return null;
+}
+function extraDone(e) { return !!extraRunId(e); }
+function extraRun(e) {
+  const rid = extraRunId(e);
+  return rid ? ((state.logged || []).find((r) => r && r.id === rid) || null) : null;
+}
+/** The added RUNS on a day (not a strength programme's sessions), each with the session it builds. */
+function extraRunsOn(iso) {
+  const out = [];
+  extrasOn(iso).forEach((e) => {
+    if (!e || e.prog) return;
+    let s = null; try { s = extraSession(e); } catch (er) { s = null; }
+    if (s && PRIMARY_TYPES[s.type]) out.push({ e: e, s: s });
+  });
+  return out;
+}
+/** What a done row says about the run behind it: minutes, kilometres, pace. */
+function ranRowMeta(ran) {
+  return [ran.sec > 0 ? Math.round(ran.sec / 60) + " min" : "",
+    Number(ran.distKm) > 0 ? Number(ran.distKm).toFixed(2) + " km" : "",
+    ran.avgPaceSec > 0 ? fmtPace(ran.avgPaceSec) + "/km" : ""].filter(Boolean).join(" \\u00b7 ");
+}
+/**
+ * WHICH OF THE DAY'S SESSIONS A WATCH RUN WAS, by the title the watch was sent and sent back.
+ * ⚠️⚠️ IT USED TO BE THE DAY'S FIRST PLANNED SESSION, WHATEVER WAS RUN — his 5 km custom run, sent to the watch from
+ * its card on Today, came home and ticked the 3.1 km jog that sat on the same day. Every candidate is matched on
+ * the exact title watchSessionPayload gave the watch, so a heat-adapted title matches too: the planned sessions
+ * first, then the added runs. A title that matches nothing keeps the old answer only on a day with no added run
+ * (a plan rebuilt since the watch cached its day); with an added run there, nothing is ticked rather than the
+ * wrong session. A free run (no title) matches nothing, as before.
+ * Returns { planned (the plan's summary session), prescribed (the engine session with the bands), extra }.
+ */
+function watchRunMatch(iso, title) {
+  const none = { planned: null, prescribed: null, extra: null };
+  if (!title) return none;
+  const sent = (s) => { try { const p = watchSessionPayload(s, iso); return p ? p.title : null; } catch (e) { return null; } };
+  const same = (s) => !!s && (s.title === title || sent(s) === title);
+  const raws = rawSessionsForIso(iso), sums = sessionsForIso(iso);
+  const r = raws.find(same);
+  if (r) return { planned: sums.find((x) => x.id === r.id) || null, prescribed: r, extra: null };
+  const sm = sums.find(same);
+  if (sm) return { planned: sm, prescribed: raws.find((x) => x.id === sm.id) || null, extra: null };
+  // Two added runs with one title on one day: the one not yet run, so the second run home is not credited to the first.
+  const xs = extraRunsOn(iso).filter((o) => same(o.s));
+  const x = xs.find((o) => !extraDone(o.e)) || xs[0];
+  if (x) return { planned: null, prescribed: x.s, extra: x.e };
+  if (extraRunsOn(iso).length) return none;
+  return { planned: sums[0] || null, prescribed: raws[0] || null, extra: null };
+}
 function isQualityType(t) { return t === "threshold" || t === "vo2" || t === "race-specific"; }
 // A step's planned seconds: its duration, or — for distance-based reps like 6 x 800m — the time its
 // distance takes at the middle of its target pace band.
@@ -17938,9 +18029,13 @@ function addedTodayBlock() {
     const s = extraSession(e); if (!s) return "";
     const dur = Math.round(s.estimatedDurationSeconds / 60);
     const dist = s.estimatedDistanceMeters ? " · " + (Math.round(s.estimatedDistanceMeters / 100) / 10) + " km" : "";
+    // ⚠️ DONE ONCE ITS RUN IS LINKED (extraRunId, 2026-12-05) — the word in place of Start, so a run already run is
+    // not offered again.
+    const done = !e.prog && extraDone(e);
     return '<div class="add-row"><span class="dot ' + effortOf(s) + '"></span>' +
       '<button class="add-open" data-addopen="' + e.id + '"><span class="st">' + esc(s.title) + '</span><span class="sm">' + dur + '′' + dist + '</span></button>' +
-      '<button class="add-go" data-addstart="' + e.id + '" aria-label="Start">' + ICON.play + '</button>' +
+      (done ? '<span class="ui-row-st done">Done</span>'
+        : '<button class="add-go" data-addstart="' + e.id + '" aria-label="Start">' + ICON.play + '</button>') +
       '<button class="add-rm" data-addrm="' + e.id + '" aria-label="Remove">✕</button></div>';
   }).join("");
   // ⚠️ The scheduled 2 km trial is rendered here alongside extras, but it is NOT one — see the note on
@@ -20879,7 +20974,12 @@ function weekDetail() {
     // ⚠️ ONE DAY IS ONE ROW, AND A REST DAY IS NOT A CARD. The brief: "Stop card nesting. One day
     // should be one row. Rest days do not need a large bordered card." A rest day is still the way in
     // to adding a session, so it stays tappable unless it has already been and gone.
+    // ⚠️ THE RUNS THE RUNNER ADDED ARE IN THEIR WEEK TOO (owner, 2026-12-05: "when adding a custom run, I want it to
+    // be added to the week plan"). Before this the week showed only the plan's own sessions, so an added run lived
+    // on Today and nowhere a runner looks at their week. After the plan's sessions, with their own Done.
+    const xrows = extraRunsOn(riso).map((o) => weekExtraRow(o, dn, di, past)).join("");
     if (!list || !list.length) {
+      if (xrows) return xrows;
       return uiSessionRow({ day: dn.slice(0, 3).toUpperCase(), title: "Rest", meta: "Recovery",
         colour: "var(--eff-none)", status: past ? "disabled" : "optional",
         addDay: past ? null : riso, pday: di });
@@ -20900,9 +21000,7 @@ function weekDetail() {
       // he never did over a tick that said he had. The run is the record; the row says what it holds, and opens it.
       const ran = done ? runForSession(w.index, s, riso) : null;
       if (ran) {
-        const ranMeta = [ran.sec > 0 ? Math.round(ran.sec / 60) + " min" : "",
-          Number(ran.distKm) > 0 ? Number(ran.distKm).toFixed(2) + " km" : "",
-          ran.avgPaceSec > 0 ? fmtPace(ran.avgPaceSec) + "/km" : ""].filter(Boolean).join(" \\u00b7 ");
+        const ranMeta = ranRowMeta(ran);
         return uiSessionRow({ day: dn.slice(0, 3).toUpperCase(), title: ran.t || s.title, meta: ranMeta,
           colour: "var(--eff-" + s.effort + ")", status: status, run: ran.id, pday: di });
       }
@@ -20912,7 +21010,7 @@ function weekDetail() {
       return uiSessionRow({ day: dn.slice(0, 3).toUpperCase(), title: sessionTitleShown(s), meta: meta,
         colour: "var(--eff-" + s.effort + ")", status: status,
         open: { week: w.index, id: s.id }, pday: di });
-    }).join("");
+    }).join("") + xrows;
   }).join("");
   // ⚠️ AN OPEN WEEK HAD NO WAY BACK. Every other week was a tappable summary; the one you had
   // opened was the only row on the screen you could not act on, so the list could be expanded and
@@ -20931,6 +21029,23 @@ function weekDetail() {
       // runner has come looking for are the ones that are no longer there.
       weekAdjustNote(w) +
     rows;
+}
+
+/**
+ * An added run as a row of its week (2026-12-05). Done when a run is linked to it (extraRunId), and then the row is
+ * the run, as a planned session's done row is; otherwise it opens the added run's sheet (data-addopen, the handler
+ * Today's card and the calendar already use). A past one never run says Missed, as a planned run would.
+ */
+function weekExtraRow(o, dn, di, past) {
+  const e = o.e, s = o.s;
+  const ran = extraRun(e);
+  const status = (ran || extraDone(e)) ? "done" : past ? "missed" : "future";
+  const colour = "var(--eff-" + effortOf(s) + ")";
+  const day = dn.slice(0, 3).toUpperCase();
+  if (ran) return uiSessionRow({ day: day, title: ran.t || s.title, meta: ranRowMeta(ran), colour: colour, status: status, run: ran.id, pday: di });
+  const meta = [s.estimatedDurationSeconds ? Math.round(s.estimatedDurationSeconds / 60) + " min" : "",
+    s.estimatedDistanceMeters ? (Math.round(s.estimatedDistanceMeters / 100) / 10) + " km" : "", "added by you"].filter(Boolean).join(" \u00b7 ");
+  return uiSessionRow({ day: day, title: s.title, meta: meta, colour: colour, status: status, addOpen: e.id, pday: di });
 }
 
 // ---- Swipe a row to reveal Delete ---------------------------------------------------------------
@@ -29361,6 +29476,7 @@ function uiSessionRow(o) {
       // A session already run opens THE RUN, through the handler a best time uses to open its run (data-pbrun).
       : o.run ? ' data-pbrun="' + esc(o.run) + '"'
       : (o.open ? ' data-open="1" data-oweek="' + o.open.week + '" data-oid="' + esc(o.open.id) + '"'
+        : o.addOpen ? ' data-addopen="' + esc(o.addOpen) + '"'
         : (o.addDay ? ' data-addday="' + esc(o.addDay) + '"'
           : (o.id ? ' data-uirow="' + esc(o.id) + '"' : "")))) +
     ' aria-label="' + esc((o.day || "") + " " + (o.title || "") + (st.word ? ", " + st.word : "")) + '">' +
@@ -48188,7 +48304,12 @@ function saveLiveSession() {
   // ⚠️ B1: THE WEEK THE SESSION IS IN, NOT PLAN.weeks[0]. This searched week one only — matched on day
   // name and title — so from the second week of any plan a finished phone run ticked nothing at all.
   // The session is found by its id inside its own week, and the link makes the tick outlive a relaunch.
-  if (LIVE.completedFull && LIVE.session && LIVE.session.id) {
+  // ⚠️ AN ADDED RUN (an EXTRA, id "x…") IS DONE BY ITS OWN LINK (extraRunId, 2026-12-05). plannedSessionIso finds no
+  // plan session for it, so before this a finished custom run on the phone was never marked done anywhere.
+  const liveExtra = LIVE.session && LIVE.session.id ? extraById(LIVE.session.id) : null;
+  if (liveExtra && LIVE.completedFull && sm.meaningful && sm.runId) {
+    linkRunTo(sm.runId, { sid: liveExtra.id, wk: null, iso: liveExtra.date });
+  } else if (!liveExtra && LIVE.completedFull && LIVE.session && LIVE.session.id) {
     const iso = plannedSessionIso(LIVE.session);
     const ref = iso ? tickSession(iso, LIVE.session.id) : null;
     if (ref && sm.meaningful && sm.runId) linkRunTo(sm.runId, { sid: LIVE.session.id, wk: ref.wk.index, iso: iso });

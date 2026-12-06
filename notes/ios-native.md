@@ -757,3 +757,11 @@ for his yes. Upload = the export with `destination upload` (see "Getting a build
   him through Internal Testers once Apple has processed it; install the newest build TestFlight shows. Proof on the phone:
   Support › Your data → this version 647; on the watch, the effort screen's number turns with the crown; on a run, the new
   "Kilometre"; a screenshot of the Plan screen opens the stickers and Save to Photos adds one.
+- ✅ **BUILD 670 UPLOADED, 2026-12-06 10:07** after his "Put it on TestFlight" — the coach log that keeps a run's counts
+  across a relaunch (`CoachAudioService.beginRun` / `interun_coach_run_v1`, commit eef6967). Archived with the RELEASE Xcode
+  at `~/Library/Developer/Xcode/Archives/2026-12-06/InteRun-670.xcarchive`. Checked inside: 670 on the phone app, watch app
+  and widget; `web/mapbox-token.txt` present; no `voices-personal`; `interun_coach_run_v1` / `runStart` in the phone binary;
+  `action: "runStart"` twice in the embedded page. Export with `destination upload` → "Uploaded InteRun · EXPORT SUCCEEDED".
+  ⚠️ The verify before it hung for 22 hours on `test/watch-route-swift.test.ts` (the Mac slept mid-run); alone it passed
+  in 1 s and a fresh verify was green — if verify sits on one file for more than ~15 minutes, kill it and rerun.
+  Proof on the phone: Support › Your data → this version 670, and the coach line starts with "run …".

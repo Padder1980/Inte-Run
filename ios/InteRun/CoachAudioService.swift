@@ -95,6 +95,64 @@ final class CoachAudioService: NSObject, WKScriptMessageHandler, AVAudioPlayerDe
     private var dWatchOK = 0, dWatchMiss = 0, dInterrupt = 0
     private var dLast = "nothing yet"
 
+    // MARK: - The counts belong to a RUN, and they survive the app reopening (owner, 2026-12-05)
+    //
+    // ⚠️⚠️ THE COUNTERS USED TO LIVE IN MEMORY ONLY, so they started again at 0 every time the app launched. His report
+    // from a watch run that morning ("it only did the start, stop and 30 seconds to go voice cue") came with a coach line
+    // reading "played 0 . wrist 0/0" — the app had been opened afresh at 11:00, after the run, and the run's own counts
+    // were gone. Now every count is saved with the run it belongs to (runStoreKey) and restored in init, and they start
+    // again only when a NEW run begins (beginRun): a wrist run's first live tick (WatchBridge.forwardLive), or the
+    // page's "runStart" when a phone run starts or a run is sent to the watch. So Support › Your data shows the LAST
+    // RUN's counts until the next run, whenever it is opened.
+    private static let runStoreKey = "interun_coach_run_v1"
+    private var runId = ""
+    private var runKind = ""
+    private var runStarted: Date?
+    /// A run the phone sent to the watch is "pending" until the wrist's first live tick names it; that tick adopts it
+    /// rather than starting the counts again, so the count-in the phone just played is kept. Older than this, it is not
+    /// the same run.
+    private static let pendingAdoptSec: TimeInterval = 15 * 60
+
+    func beginRun(id: String, kind: String) {
+        guard !id.isEmpty, id != runId else { return }
+        if runKind == "pending", kind == "watch", let at = runStarted, Date().timeIntervalSince(at) < Self.pendingAdoptSec {
+            runId = id; runKind = kind
+            note("run is \(id)")
+            return
+        }
+        dScheduled = 0; dFired = 0; dStale = 0; dMissing = 0; dFailed = 0
+        dWatchOK = 0; dWatchMiss = 0; dInterrupt = 0; dSessOpts = "-"
+        runId = id; runKind = kind; runStarted = Date()
+        note("run started")
+    }
+    /// Which run the counts are for, in the runner's own time zone: "watch 5 Dec 07:12", or "none yet".
+    private var runLabel: String {
+        guard let at = runStarted else { return "none yet" }
+        let f = DateFormatter()
+        f.dateFormat = "d MMM HH:mm"
+        return (runKind.isEmpty ? "" : runKind + " ") + f.string(from: at)
+    }
+    private func saveRun() {
+        var d: [String: Any] = [
+            "id": runId, "kind": runKind,
+            "sched": dScheduled, "fired": dFired, "stale": dStale, "missing": dMissing, "failed": dFailed,
+            "wristOK": dWatchOK, "wristMiss": dWatchMiss, "interrupts": dInterrupt, "sess": dSessOpts, "last": dLast,
+        ]
+        if let at = runStarted { d["started"] = at.timeIntervalSince1970 }
+        UserDefaults.standard.set(d, forKey: Self.runStoreKey)
+    }
+    private func restoreRun() {
+        guard let d = UserDefaults.standard.dictionary(forKey: Self.runStoreKey) else { return }
+        let n = { (k: String) in (d[k] as? NSNumber)?.intValue ?? 0 }
+        runId = (d["id"] as? String) ?? ""
+        runKind = (d["kind"] as? String) ?? ""
+        if let t = (d["started"] as? NSNumber)?.doubleValue { runStarted = Date(timeIntervalSince1970: t) }
+        dScheduled = n("sched"); dFired = n("fired"); dStale = n("stale"); dMissing = n("missing"); dFailed = n("failed")
+        dWatchOK = n("wristOK"); dWatchMiss = n("wristMiss"); dInterrupt = n("interrupts")
+        dSessOpts = (d["sess"] as? String) ?? "-"
+        dLast = (d["last"] as? String) ?? dLast
+    }
+
     private func note(_ what: String) {
         dLast = what
         SelfCheck.logger.notice("coach audio \(what, privacy: .public)")
@@ -111,12 +169,13 @@ final class CoachAudioService: NSObject, WKScriptMessageHandler, AVAudioPlayerDe
         return parts.isEmpty ? "none" : parts.joined(separator: "+")
     }
     private func statusLine() -> String {
-        "sched \(dScheduled) . played \(dFired) . stale \(dStale) . missing \(dMissing)"
+        "run \(runLabel) . sched \(dScheduled) . played \(dFired) . stale \(dStale) . missing \(dMissing)"
             + " . failed \(dFailed) . wrist \(dWatchOK)/\(dWatchOK + dWatchMiss)"
             + " . interrupts \(dInterrupt) . session \(dSessOpts) . map \(cueMap.count) . last: \(dLast)"
     }
     private func save() {
         let line = statusLine()
+        saveRun()
         UserDefaults.standard.set(line, forKey: "interun_coach_audio_status")
         pushLineToPage(line)
     }
@@ -156,6 +215,9 @@ final class CoachAudioService: NSObject, WKScriptMessageHandler, AVAudioPlayerDe
 
     override init() {
         super.init()
+        // ⚠️ BEFORE ANYTHING CAN COUNT: the last run's counts come back first, so a launch adds to them rather than
+        // replacing them with zeros (see runStoreKey).
+        restoreRun()
         cueMap = (UserDefaults.standard.dictionary(forKey: Self.mapKey) as? [String: [String]]) ?? [:]
         configureSession()
         let nc = NotificationCenter.default
@@ -421,6 +483,9 @@ final class CoachAudioService: NSObject, WKScriptMessageHandler, AVAudioPlayerDe
         case "clear":
             cueMap = [:]
             stop()
+        case "runStart":
+            // A run is starting: on the phone ("phone"), or sent to the watch ("pending", named by its first tick).
+            beginRun(id: (body["id"] as? String) ?? "", kind: (body["kind"] as? String) ?? "phone")
         default:
             break
         }

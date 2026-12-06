@@ -36260,6 +36260,8 @@ function startOnWatch(sess, opts) {
     // Later is too late: by the time the first cue arrives the phone may already be pocketed and this
     // page suspended, which is the very failure the map exists to survive.
     COACH.walkBreaks = coachWalkBreaks(s);
+    // A run sent to the watch: the native coach's counts start again now, and the wrist's first tick names the run.
+    coachNativePost({ action: "runStart", id: "pending-" + Date.now(), kind: "pending" });
     coachLoadManifest().then(() => coachPushWatchCueMap(s && s.type));
     LIVE = null;
     WATCH_LIVE_PENDING = true;
@@ -36633,6 +36635,8 @@ function beginLive() {
   // coach's <audio> element and the speech engine (fallback) here, then greet through the chosen coach.
   if (VOICE_AVAILABLE) loadVoices();
   coachResetSession();
+  // The native coach keeps its counts per run (CoachAudioService.beginRun, 2026-12-05): this run starts them again.
+  coachNativePost({ action: "runStart", id: "phone-" + Date.now(), kind: "phone" });
   COACH.walkBreaks = coachWalkBreaks(LIVE.session);
   if (coachEnabled()) {
     coachUnlock();

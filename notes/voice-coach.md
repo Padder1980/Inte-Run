@@ -850,3 +850,20 @@ interrupts 0 . session - . map 103 . last: cuemap received: raw __NSDictionaryM,
   `log show ~/Desktop/interun.logarchive --predicate 'eventMessage CONTAINS "watch->phone cue" OR eventMessage CONTAINS "coach audio"'`.
   Cues missing from it = never sent by the wrist (or never delivered); present with `active=false` and no "played" = the
   native player dropped them.
+
+## The coach line keeps the last run's counts across a relaunch (his yes, 2026-12-05)
+
+So the next "the coach said too little" report can be read from Support › Your data, with no Mac.
+- **`CoachAudioService`** saves every counter with the run it belongs to (`interun_coach_run_v1`: id, kind, start time,
+  sched / fired / stale / missing / failed / wristOK / wristMiss / interrupts, session options, last) on every `save()`,
+  and `restoreRun()` brings them back first thing in `init`. The line now starts `run <kind> <d MMM HH:mm>` (local time)
+  so it says which run it is about.
+- **`beginRun(id:kind:)`** starts the counts again, only for a NEW id: the wrist's live tick (`WatchBridge.forwardLive`,
+  kind "watch"), and the page's new `runStart` message — `beginLive` (kind "phone") and `startOnWatch` (kind "pending").
+  A pending run is ADOPTED by the wrist's first tick within 15 minutes, not reset, so the phone's count-in stays counted.
+  A run started on the watch itself is reset by its first tick, so a count-in the wrist sent before it is not counted.
+- ⚠️ **Needs a native build** (Swift); the page's `runStart` is ignored by older builds (`default: break`), so it is safe
+  to reach the phone over the air first. Compiled for device with Xcode-beta (Release, generic iOS): no errors, no new
+  warnings in the two files.
+- `test/coach-run-log.test.ts` (3, Swift from source with comments stripped): saved and restored, every counter; reset
+  only for a new id and the pending adoption before the reset; the three boundaries wired. **4 of 4 re-breaks caught.**

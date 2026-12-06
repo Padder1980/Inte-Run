@@ -446,6 +446,8 @@ extension WatchBridge: WCSessionDelegate {
         // runner taps "Apple Watch" in the start sheet (startWatchWorkout), which is a foreground
         // moment; a run begun entirely on the wrist gets the follow-along notification instead.
         Task { @MainActor in
+            // ⚠️ THE COACH'S COUNTS ARE PER RUN (CoachAudioService.beginRun): a wrist run's id starts them again, once.
+            if !ended, let id = live["id"] as? String { CoachAudioService.shared.beginRun(id: id, kind: "watch") }
             self.driveLiveActivity(live, ended: ended)
             // The notification is a FALLBACK, not a companion. Now that the Live Activity works it
             // says the same thing twice, so it only fires when there is no card — which still

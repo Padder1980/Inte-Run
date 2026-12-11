@@ -765,3 +765,10 @@ for his yes. Upload = the export with `destination upload` (see "Getting a build
   ⚠️ The verify before it hung for 22 hours on `test/watch-route-swift.test.ts` (the Mac slept mid-run); alone it passed
   in 1 s and a fresh verify was green — if verify sits on one file for more than ~15 minutes, kill it and rerun.
   Proof on the phone: Support › Your data → this version 670, and the coach line starts with "run …".
+- ✅ **BUILD 673 UPLOADED, 2026-12-11 13:18** after his "Yes, build it" — the coach line that says where each wrist line
+  went (commit f62f2ad; notes/voice-coach.md, last chapter). Release Xcode, archive at
+  `~/Library/Developer/Xcode/Archives/2026-12-11/InteRun-673.xcarchive`. Checked inside: 673 on the phone app, watch app
+  and widget; `web/mapbox-token.txt`; no `voices-personal`; `cueTrail`/`unreach` in the watch binary; `logWristCue`,
+  `setWatchLost`, `shortCue` in the phone's dSYM. ⚠️ Short Swift literals (≤15 bytes, e.g. " . watch lost: ") are stored
+  inline in the code, so `strings` cannot find them — check a function's symbol in the dSYM instead.
+  Proof on the phone: Support › Your data → version 673; the coach line ends with ". arrived: … . watch lost: …".

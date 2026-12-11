@@ -243,7 +243,8 @@ const OPENINGS: Record<string, (h: ReturnType<typeof harness>, topic: string) =>
 
 test("BLOCKER: every Profile section, saved with a race chosen, keeps the race — on its own day and on a plan that has moved off it", () => {
   assert.ok(TOPICS.length >= 7, "SETUP_TOPICS was not read from the build: " + TOPICS.join(","));
-  for (const t of ["goal", "rhythm", "fitness", "context", "you"]) assert.ok(TOPICS.includes(t), "no " + t + " topic — this test no longer covers the Profile's rows");
+  // R6 (2026-12-11): "rhythm" and "context" became Manage plan's one-question topics (days, builds, strength, back).
+  for (const t of ["goal", "days", "builds", "strength", "back", "fitness", "you"]) assert.ok(TOPICS.includes(t), "no " + t + " topic — this test no longer covers the Profile's rows");
   let saves = 0;
   for (const [label, stored] of [["on its own day", RUNNER], ["after the plan's date moved", DRIFTED]] as const) {
     for (const topic of TOPICS) {
@@ -397,7 +398,7 @@ test("BLOCKER: a race taken off or picked in a sheet that is closed WITHOUT savi
   assert.equal(JSON.parse(kept.$("s_raceevent").value).id, another.id, "the sheet did not open on the answers the full page left");
   kept.api.raceClear();
   kept.api.closeSheet();
-  kept.api.openProfileEdit("rhythm");
+  kept.api.openProfileEdit("days");
   assert.equal(JSON.parse(kept.$("s_raceevent").value || "{}").id, another.id, "closing the sheet lost the answer the draft held before it");
   assert.equal(kept.$("s_date").value, another.date);
   // "Show every question" (applySetupFocus's own three steps): the sheet's form is captured, THEN closed, and the pick
@@ -450,7 +451,7 @@ test("BLOCKER: a plan that had ALREADY moved off its race's day says so, and end
   // Tapped and then abandoned (the sheet closed), it is forgotten like any other answer typed there.
   const ab = harness(DRIFTED);
   ab.api.openProfileEdit("goal"); ab.api.raceBackToDay(); ab.api.closeSheet();
-  ab.api.openProfileEdit("rhythm");
+  ab.api.openProfileEdit("days");
   assert.equal(ab.$("s_date").value, "2027-06-06", "an abandoned move to race day came back in the next form");
   // A race whose own day has passed cannot be gone back to: the card says so and offers only the change of race.
   const gone = harness({ ...DRIFTED, raceEvent: { ...HARTLEPOOL, date: "2026-11-01" } });

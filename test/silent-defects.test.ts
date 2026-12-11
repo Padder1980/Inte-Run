@@ -720,11 +720,17 @@ test("⚠️ the profile is a summary you can read, with the form behind it", ()
   // rebuilds your plan. Reading and editing were the same act.
   const html = page();
   const fn = fnSrc("viewProfile");
-  for (const sec of ["Training profile", "Connections", "Preferences", "Account"]) {
+  // R6 (2026-12-11): the training rows (Goal, Current fitness, Training rhythm, Current context) moved to Manage plan,
+  // which the Profile links to. What the Profile keeps is about the person. test/manage-page.test.ts holds the other half:
+  // every training answer is reachable from Manage plan.
+  for (const sec of ["You and your plan", "Connections", "Preferences", "Account"]) {
     assert.ok(fn.includes(sec), "the profile has no " + sec + " section");
   }
-  for (const row of ["Goal", "Current fitness", "Training rhythm", "Current context"]) {
+  for (const row of ["Manage plan", "About you", "Motivation"]) {
     assert.ok(fn.includes('label: "' + row + '"'), "no " + row + " row");
+  }
+  for (const row of ["Goal", "Current fitness", "Training rhythm", "Current context"]) {
+    assert.ok(!fn.includes('label: "' + row + '"'), "the " + row + " row is back on the Profile; it lives in Manage plan");
   }
   // ⚠️ THE FORM IS MOVED BEHIND IT, NOT REPLACED. Every question is still answered in the same place.
   // ⚠️ AND EACH ROW OPENS ITS OWN QUESTIONS. All four used to open the whole six-section form, which
@@ -732,11 +738,13 @@ test("⚠️ the profile is a summary you can read, with the form behind it", ()
   const topics = [...fn.matchAll(/action: "setup:([a-z]+)"/g)].map((m) => m[1]!);
   // ⚠️ DISTINCT, not a fixed count — the count was 4 and became 5 the moment voice coaching gained a
   // row, and a guard that fails on a legitimate addition is a guard somebody deletes.
-  for (const t of ["goal", "fitness", "rhythm", "context"]) {
+  for (const t of ["you", "why", "voice"]) {
     assert.ok(topics.includes(t), "no scoped edit for " + t);
   }
   assert.equal(new Set(topics).size, topics.length, "two rows open the same questions: " + topics.join(","));
-  assert.match(fn, /data-pf="setup"/, "the section Edit link no longer opens every question");
+  // R6: the whole form is reached from any one question ("Show every question"), no longer from a section Edit link.
+  assert.match(fnSrc("applySetupFocus"), /id="setupAll">Show every question/, "nothing opens every question any more");
+  assert.match(fn, /action: "manage"/, "the Profile does not lead to Manage plan");
   const map = fnSrc("applySetupFocus");
   const defs = html.slice(html.indexOf("const SETUP_TOPICS"), html.indexOf("function applySetupFocus"));
   for (const t of topics) assert.ok(defs.includes(t + ":"), "no questions defined for topic " + t);
@@ -852,7 +860,7 @@ test("⚠️ the profile photo is tappable, and back goes where you came from", 
   assert.match(fn, /<button class="pf-av" data-pf="setup:you"/, "the profile photo is not tappable");
   assert.match(fn, /aria-label="Change your photo or name"/, "the photo button has no accessible name");
   const defs = html.slice(html.indexOf("const SETUP_TOPICS"), html.indexOf("function applySetupFocus"));
-  assert.match(defs, /you: \["s_name", "s_avatar_file"\]/, "the You topic does not reach the photo picker");
+  assert.match(defs, /you: \["s_name", "s_avatar_file", "s_age", "s_sex"\]/, "the You topic does not reach the photo picker");
 
   // ⚠️ BACK MEANS WHERE YOU CAME FROM. Apps & devices, Shoes, Your data and Safety are Support
   // screens, so opening one from the profile and pressing back dumped the runner into the Support

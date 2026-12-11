@@ -261,7 +261,7 @@ test("BLOCKER: the owner's B inside the race block — the suggestion is Start o
   // Behind: a new target near the suggested one, or a later race — both named, neither picked.
   const behind = sheet({ runs: [], feas: { verdict: "unrealistic", currentPredicted: "1:48:00", suggestedTarget: "1:45:00" } });
   const bh = behind.api.roadCheckpointHtml().replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
-  assert.match(bh, /behind — your current fitness predicts 1:48:00\. Your choices, none picked for you: a target near 1:45:00, which fits the time left, or a later race — both in your profile — or carry on as you are\./);
+  assert.match(bh, /behind — your current fitness predicts 1:48:00\. Your choices, none picked for you: a target near 1:45:00, which fits the time left, or a later race — both in Manage plan — or carry on as you are\./);
   const noSuggestion = sheet({ runs: [], feas: { verdict: "unrealistic", currentPredicted: "1:48:00", suggestedTarget: null } });
   assert.match(noSuggestion.api.roadCheckpointHtml(), /Your choices, none picked for you: a new target, or a later race/);
 });

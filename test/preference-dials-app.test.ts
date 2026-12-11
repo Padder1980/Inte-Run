@@ -139,7 +139,7 @@ test("BLOCKER: each answer reaches the engine — and a default sends nothing at
   for (const k of ["volumeGrowth", "hardDays", "longRunMaxMinutes"]) assert.ok(!(k in junk.ath), "junk reached the engine as " + k);
   // Recorded in the plan history with every other plan-shaping answer, and edited on the Training rhythm topic.
   for (const f of ["volGrowth", "hardDays", "longMax"]) assert.ok(box.api.PLAN_PROF_FIELDS.includes(f), f + " is not a plan-shaping field");
-  for (const k of ["growth", "hard", "s_longmax"]) assert.ok(box.api.SETUP_TOPICS.rhythm.includes(k), k + " is not on the Training rhythm topic");
+  for (const k of ["growth", "hard", "s_longmax"]) assert.ok(box.api.SETUP_TOPICS.builds.includes(k), k + " is not on Manage plan's How it builds topic (R6)");
 });
 
 test("BLOCKER: the form saves what is on screen, the stored answer when it is not, and no long-run limit in the wizard", () => {

@@ -1493,3 +1493,78 @@ last chapter (`easyRaceDays`, `applyEasyRace`). In the app:
 "easy", found and named, and Undo restores) and the updated "WHY" test (lead, Saturdays first, the too-short refusal,
 walk-run still refused with the reason). Screenshot scenes `parkrun-rebuild-why`, `parkrun-rebuild-easy`,
 `parkrun-rebuild-week` (`--date 2026-12-03`).
+
+## ✅ R6 — MANAGE PLAN IS A PAGE THAT HOLDS THE TRAINING ANSWERS (Track R, built 2026-12-11)
+
+**The owner's ask** (PLAN.md Track R, item 1): "Training preferences should leave the Profile and live in Manage plan; the
+Profile should look like Runna's (an account page)." R6 is the first half; R7 rebuilds the rest of the Profile.
+
+**What the runner gets.** Plan › Manage plan (and Profile › Manage plan) opens a full page, `state.screen = "manage"`,
+top title "Manage plan", "‹ Plan" back (`#mgBack`), the Plan tab lit. Under the plan's name and week (`planTitleNow`,
+`manageWhere`) and any planned breaks (`plannedBreaksHtml`, unchanged) are four groups, each row showing what is set now:
+- **Your goal** — Race, date and target (`goal`) · Add a race / Your extra race (`race`, hidden with no race).
+- **Your training** — Level and fitness (`fitness`) · Days and long-run day (`days`) · How it builds (`builds`) ·
+  Strength (`strength`) · Coming back (`back`).
+- **Life happens** — Pause, Going away, Not feeling 100%, Make a week easier (their sheets, unchanged) and the note.
+- **Plans** — Start a new plan, Your plans.
+
+**How it is built.**
+- `managePlanHtml()` kept its name and its `row(id, title, sub, icon, colour)` builder (a dozen tests read both); it
+  returns the page. `openManagePlan()` closes any sheet, sets the screen and renders. `render()` has a `"manage"` branch
+  (wraps the page in `.mg`). The section heads are the Profile's `.pf-sec`, so the two pages share one rhythm.
+- **A row id that is in `MANAGE_TOPICS` opens that topic**: `manageAction` → `openProfileEdit(id)`, the scoped editor
+  that already existed, in the bottom sheet OVER the page (the sheet is z-index 70; the page is `#view`). The old
+  `prefs` row (one row for every rhythm question) is gone.
+- **No new save path.** `#saveProfile` → `doSaveProfile` → "What this does to your plan" (`openProfilePreview`) →
+  `adoptPlan`. The only change there: after a save from a sheet it returns to `state.screen === "manage" ? "manage" :
+  "profile"` — the screen under the sheet never changed, so it is read, not remembered in a new variable.
+- **`SETUP_TOPICS` is one question a row now.** `rhythm` and `context` are gone. New: `days` (days, long-run day, start
+  date), `builds` (the three dials: growth, hard, `s_longmax`), `strength` (count, minutes, level, focus, kit), `back`
+  (returning). `s_volume` (weekly distance) joined `fitness`; `s_age` and `s_sex` joined `you`, which the Profile opens
+  as **About you** (age still shapes the plan, through the same save and preview). `voice` gained `coach_on`,
+  `coach_vol`, `coach_freq` (below).
+- **`SETUP_ASIDES`** (id → field): lines and blocks that are not a `.q`, so the question sweep in `applySetupFocus`
+  could not hide them — `hardWhy`, `growthWhy`, `strBegNote`, `strDetail` (it holds the equipment tick list),
+  `typePreview`. Each is hidden unless its field's topic is the one open.
+- In a scoped edit each shown card gets `.setup-one` (hides the form's own section title — "Training rhythm" is the wrong
+  name for one question) and its first shown question gets `.q-first` (no top margin), unless that question sets its own
+  gap inline ("Your name" sits 16px under the photo). Both classes are cleared at the top of every `applySetupFocus`.
+  `.tp-card:empty` is hidden (it was an empty outlined box until age or sex was changed).
+- `manageBuildsValue()` prints only the dials this runner is offered: growth needs a stated weekly distance and a
+  non-beginner track (`growthQHtml`'s own rule), hard days only where `hardDialWhy` is empty and there is a race, the
+  long-run limit only when one is set. None on offer → "Set by your plan for now".
+- **The Profile** (`viewProfile`): the group "You and your plan" — Manage plan (`data-pf="manage"`), About you
+  (`setup:you`), Motivation (`setup:why`). Goal, Current fitness, Training rhythm and Current context are gone, and so is
+  the section's "Edit" link to the whole form: the whole form is still reached by "Show every question" in any sheet.
+- **Tours:** `manage` is a screen tour now (`tourIdNow`, four steps on `data-tour="mg-goal|mg-training|mg-life|mg-plans"`),
+  no longer a sheet tour; the Profile tour's second step describes the new group.
+- **Wording that pointed at the Profile** now says Manage plan: the checkpoint sheets ("both in Manage plan", "change your
+  days later in Manage plan"), the strength swap hint, the strength page's "your Strength answers in Manage plan", plan
+  setup's kit line. Age and max heart rate still say "in your profile", which is still true.
+
+**Found by the new sweep and fixed.**
+- **Profile › Voice coaching hid three of its own controls.** The topic listed only `coachSel`, and the switch, the
+  volume and "How much talking?" are `.q`s that own none of its fields, so they were hidden — the sheet showed the coach
+  picker alone. An older comment says "the voice section has no .q wrappers at all"; it has since gained three.
+- The equipment tick list showed under Days and under How it builds (first screenshots), and "On four days or fewer…
+  nothing to choose" showed under Days, where it reads as being about the days.
+
+**Traps worth knowing.**
+- A Manage row for a topic must use the topic's own key as its id; the tests read `MANAGE_TOPICS` from the build.
+- Pause / Going away / a cancelled break all `closeSheet()` and `render()` without touching `state.screen`, which is why
+  they land back on the page with the break listed. A new action that sets `state.tab = "plan"` must also clear the screen.
+- `screen-shots.mjs --full` hangs on this page (`#view` scrolls, not the document): scroll `#view` in a step instead.
+- The hard-days reason line comes BEFORE the growth question in How it builds (the form's order). Left as it is.
+
+**Tests.** `test/manage-page.test.ts` (new, 4, real browser at 375 × 812 over the built page): the page and its four
+groups, back, and the Profile's link with no training row; **every control of the form is shown by exactly one topic and
+every topic is opened from exactly one of Manage plan and the Profile** (derived from the rendered form and
+`SETUP_TOPICS`, nothing listed); a days change from the page — one question, over the page, preview first, back on the
+page with "6 days a week", race day and target untouched; the dials row and a pause booked from the page. Restated:
+`manage-plan` (the row set; a topic row needs no branch of its own), `silent-defects` (the Profile's rows and the You
+topic), `screen-tours` (the manage tour is a screen tour), `race-kept` (its topic list; it still saves every topic with a
+race chosen). **5 of 5 re-breaks caught** (save lands on the Profile; start date in no topic; the Strength row dropped;
+the kit list unhidden; the page opened as a sheet).
+
+**Not done, and known.** The Profile's other groups are R7's. The start-date question rides with Days. A plan that has
+not been personalised can still open the page from the Profile (it shows the default plan's answers, as the form did).

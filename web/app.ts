@@ -6272,6 +6272,18 @@ html.kbup .club-txc { bottom: var(--kbh, 0px); }
   border: 1px solid color-mix(in srgb, var(--pc) 78%, var(--ink)); border-radius: var(--r-card);
   font: inherit; color: inherit; cursor: pointer; min-height: var(--tap); }
 .mp-row:last-child { margin-bottom: 0; }
+/* R6: Manage plan as a page. The section heads are the Profile's (.pf-sec), so the two pages share one rhythm; the
+   list sits straight under its head, and the note under its list. */
+.mg .mp-list { margin-top: 0; }
+.mg .pb-list { margin-bottom: 0; }
+.mg-head { margin: 0 2px; }
+.mg-t { font-size: var(--t-hero); font-weight: 780; letter-spacing: -.02em; color: var(--ink); }
+.mg-s { font-size: var(--t-meta); color: var(--ink-soft); margin-top: 2px; }
+.mg .mp-s { overflow-wrap: anywhere; }
+.setup-one > .sec-head { display: none; }
+.setup-one .q.q-first { margin-top: 0 !important; }
+/* The runner-type panel is filled as the age and sex are changed; until then it was an empty outlined box. */
+.tp-card:empty { display: none; }
 /* The chip is .pf-ic's shape and its tinted-ground idea, with the glyph mixed for the same reason the
    outline is: .pf-ic paints its glyph in the RAW token over an 18% tint of it, and that measures
    2.10-2.79:1 in light on eight of its twelve rows -- a pre-existing, unguarded defect on the Profile
@@ -11120,7 +11132,7 @@ function roadCheckpointHtml() {
   });
   const squeezed = opts.some((o) => o.id !== "up" && o.s.indexOf("usually takes") >= 0);
   const shortNote = squeezed
-    ? '<p>If your race block gets shorter, you can still keep your race and adjust your target, or keep your target and pick a later race — both in your profile. Nothing is chosen for you.</p>'
+    ? '<p>If your race block gets shorter, you can still keep your race and adjust your target, or keep your target and pick a later race — both in Manage plan. Nothing is chosen for you.</p>'
     : "";
   // ⚠️ STEP 6 — THE HONEST TARGET AT EVERY CHECKPOINT: the same verdict the Plan screen shows (assessFeasibility over the
   // fitness the app now has — a 2 km test run goes straight into it), in its own words. A different target is only
@@ -11135,7 +11147,7 @@ function roadCheckpointHtml() {
     // promised it: "if you're behind, the checkpoint offers a later race or a new target"). It said only the target before.
     unrealistic: "behind — your current fitness predicts " + pred + ". Your choices, none picked for you: " +
       (f.suggestedTarget ? "a target near " + esc(f.suggestedTarget) + ", which fits the time left, or " : "a new target, or ") +
-      "a later race — both in your profile — or carry on as you are.",
+      "a later race — both in Manage plan — or carry on as you are.",
   })[f.verdict] : "";
   const target = f && fLine && profile.targetSet !== false
     ? '<p class="road-target"><b>Your target, ' + esc(PLAN.goal.target) + ':</b> ' + fLine + '</p>'
@@ -11584,7 +11596,7 @@ function roadDaysStepHtml(cp, offer) {
     '<button class="po-opt" data-roaddays="add"><span class="po-t">Add a day — ' + offer.to + ' a week</span>' +
       '<span class="po-b">From the week of ' + esc(roadDayLabel(start)) + ', starting short.</span></button></div>' +
     '<button class="primary road-later" id="roadDaysBack" type="button">Back</button>' +
-    '<p class="mp-note">Either way you move up to your race block on Monday. You can change your days later in your profile.</p></div>';
+    '<p class="mp-note">Either way you move up to your race block on Monday. You can change your days later in Manage plan.</p></div>';
 }
 /** Show the second question in the open sheet. False when there is no offer (then "Move up" simply moves up). */
 function openRoadDays() {
@@ -15910,7 +15922,7 @@ function swapPickerHtml(fromId) {
     // id at Beginner with no equipment ticked (the DEFAULT, not an unusually tight answer): 13 of 62
     // reach this branch, because "push" and "carry" each have only one or zero bodyweight-eligible
     // members — swapping away from a push-up with nothing ticked genuinely has nowhere else to go.
-    : '<div class="q-hint" style="margin:10px 2px">Nothing at your level fits what you\\u2019ve ticked in Training rhythm. Add equipment there, or keep this one.</div>';
+    : '<div class="q-hint" style="margin:10px 2px">Nothing at your level fits what you\\u2019ve ticked under Strength in Manage plan. Add equipment there, or keep this one.</div>';
   return '<button class="mini-btn pi-ghost" id="swapBack">\\u2039 Back to session</button>' +
     '<div class="sheet-h" style="margin-top:14px">Swap ' + esc(from ? from.name : fromId) + '</div>' +
     '<p class="q-hint" style="margin:4px 2px 14px">Same movement family and muscle, using what you have. Your sets and rest stay the same \\u2014 only the exercise changes.</p>' +
@@ -19017,40 +19029,90 @@ function managePlanHtml() {
     "\u203a" + '</span></button>';
   // §10 piece 4: a plan with no race is named for what it is; it has no race date to show, and no B-race to add.
   const nr = (profile.noRace === true);
-  return '<div class="eyebrow">Manage plan</div>' +
-    '<h3 class="sheet-h">' + (nr ? "Keep getting fitter · " + esc(RACE_LABEL[profile.goalDist] || PLAN.goal.race) : esc(PLAN.goal.race) + ' · ' + esc(PLAN.goal.raceDate)) + '</h3>' +
+  // R6 (2026-12-11): MANAGE PLAN IS A PAGE, AND IT HOLDS THE TRAINING ANSWERS. It was a bottom sheet of eight rows with
+  // the plan's own answers (goal, level, days, the dials) on the Profile; the owner asked for them here and for the Profile
+  // to be an account page. Four groups, each row showing what is set now, each training row opening ONE question in the
+  // scoped editor (openProfileEdit over SETUP_TOPICS) and coming back here. No new save path: doSaveProfile, adoptPlan.
+  // A row id that is a SETUP_TOPICS key opens that topic (manageAction); test/manage-page.test.ts derives the rest.
+  const sec = (t) => '<div class="pf-sec"><span>' + t + '</span></div>';
+  const ev = profile.raceEvent && profile.raceEvent.name ? profile.raceEvent.name : (RACE_LABEL[profile.goalDist] || PLAN.goal.race);
+  const target = targetChosen(profile) && profile.targetS ? "target " + fmtTimeFull(profile.targetS) : "no target time";
+  const nStr = strengthDaysOf(profile);
+  return '<button class="backbtn" id="mgBack">‹ Plan</button>' +
+    '<div class="mg-head"><div class="mg-t">' + esc(planTitleNow()) + '</div>' +
+    '<div class="mg-s">' + esc(manageWhere()) + '</div></div>' +
     plannedBreaksHtml() +
-    '<div class="mp-list">' +
-      // ⚠️ THREE OF THE SIX CARRY A MEANING THAT GENUINELY TRANSFERS AND THREE ARE PURE WAYFINDING,
-      // and it is worth knowing which is which. --rest is already this app's stop colour (.ctrl.danger,
+    sec("Your goal") +
+    '<div class="mp-list" data-tour="mg-goal">' +
+      row("goal", nr ? "Your goal" : "Race, date and target",
+        nr ? "Keep getting fitter · " + esc(RACE_LABEL[profile.goalDist] || PLAN.goal.race) + " · no race"
+           : esc(ev) + " · " + esc(PLAN.goal.raceDate) + " · " + esc(target), "rRace", "var(--accent)") +
+      // B7: --brass, the medal colour, which no other row uses (and declared in all four theme blocks).
+      (nr ? "" : row("race", bRaceAhead() ? "Your extra race" : "Add a race", bRaceAhead()
+        ? esc(bRaceEvent(bRaceAhead()) ? bRaceEvent(bRaceAhead()).name : B_RACE_NAME[bRaceAhead().distance] || "Race") + " on " + esc(runDateLabelIso(bRaceAhead().dateIso)) + " — change it here"
+        : "A smaller race on the way to your main one", "plusDot", "var(--brass)")) +
+    '</div>' +
+    sec("Your training") +
+    '<div class="mp-list" data-tour="mg-training">' +
+      row("fitness", "Level and fitness", esc([statusLabelOf(profile.status), profFitness()].filter(Boolean).join(" · ")), "gauge", "var(--steady)") +
+      row("days", "Days and long-run day", esc(dayAnswerOf(profile) + " days a week · long run " + (DAY_NAMES_FULL[profile.longRunDay != null ? Number(profile.longRunDay) : 6] || "Sunday")), "cal", "var(--build)") +
+      row("builds", "How it builds", esc(manageBuildsValue()), "trendUp", "var(--base)") +
+      row("strength", "Strength", nStr ? nStr + (nStr === 1 ? " session a week" : " sessions a week") : "None in your plan", "dumbbell", "var(--taper)") +
+      row("back", "Coming back", esc(profContext()), "heart", "var(--ease)") +
+    '</div>' +
+    sec("Life happens") +
+    '<div class="mp-list" data-tour="mg-life">' +
+      // ⚠️ THREE OF THESE CARRY A MEANING THAT GENUINELY TRANSFERS. --rest is already this app's stop colour (.ctrl.danger,
       // .ui-pill.stop, the watch End button, both safety guides' emergency bands) and pausing is the one
-      // row that stops the plan and moves the target date. --ease is already the ease-off band colour and
-      // this row is literally easing off. --accent is the ordinary action colour. The other three are
-      // chosen for hue separation, exactly as profRow chooses its ten.
-      // ⚠️ THE FOUR PHASE COLOURS ARE ON THE SCREEN BEHIND THIS SHEET -- viewPlan renders phaseLegend
-      // with --base/--build/--peak/--taper swatches labelled Base/Build/Peak/Taper. --peak is therefore
-      // deliberately NOT used here: it is the loudest of the four and the one a runner is most likely to
-      // have just read as a phase. --base and --build are used, mixed, and that is a judged trade rather
-      // than an oversight; --eff-* are avoided entirely, because those four answer one question through
+      // row that stops the plan. --ease is already the ease-off band colour and "Not feeling 100%" is literally
+      // easing off. The rest are chosen for hue separation, exactly as profRow chooses its ten.
+      // ⚠️ --peak IS DELIBERATELY NOT USED: it is the loudest phase colour on the Plan screen this page is opened from.
+      // --eff-* are avoided entirely, because those four answer one question through
       // one table (ruling 7) and a row wearing one would state a session effort that is not there.
       row("pause", "Pause my plan", "Stop completely for a while and pick up later", "timer", "var(--rest)") +
       row("holiday", "Going away", "Keep training your own way while you are there", "wxSun", "var(--base)") +
       row("ease", "Not feeling 100%", "Take the hard edges off the next few sessions", "heart", "var(--ease)") +
       // 2026-11-18: every run is shorter now, and a walk-run or Rebuild week has no hard session to swap (shortenSession).
       row("easier", "Make a week easier", "Shorter runs, and the hardest session made easy", "timer", "var(--taper)") +
-      // B7: --brass, the medal colour, which no other row uses (and declared in all four theme blocks).
-      (nr ? "" : row("race", bRaceAhead() ? "Your race" : "Add a race", bRaceAhead()
-        ? esc(bRaceEvent(bRaceAhead()) ? bRaceEvent(bRaceAhead()).name : B_RACE_NAME[bRaceAhead().distance] || "Race") + " on " + esc(runDateLabelIso(bRaceAhead().dateIso)) + " \u2014 change it here"
-        : "A smaller race on the way to your main one", "rRace", "var(--brass)")) +
-      row("prefs", "Training preferences", "Days, mileage, long-run day, how hard it feels", "gauge", "var(--accent)") +
-      row("new", "Start a new plan", "A different goal or a different date", "plus", "var(--build)") +
-      row("plans", "Your plans", planListSub(), "journal", "var(--taper)") +
     '</div>' +
     (nr ? '<p class="mp-note">Pausing stops the plan and picks it up later. Going away and easing off take sessions out of ' +
-      'the days you choose \u2014 so the block keeps its shape and you are not carrying work you were never going to do.</p>'
+      'the days you choose — so the block keeps its shape and you are not carrying work you were never going to do.</p>'
     : '<p class="mp-note">Pausing stops the plan and picks it up later. Going away and easing off leave ' +
-    'your target date alone and take sessions out of the days you choose \u2014 so the block keeps its ' +
-    'shape and you are not carrying work you were never going to do.</p>');
+    'your target date alone and take sessions out of the days you choose — so the block keeps its ' +
+    'shape and you are not carrying work you were never going to do.</p>') +
+    sec("Plans") +
+    '<div class="mp-list" data-tour="mg-plans">' +
+      row("new", "Start a new plan", "A different goal or a different date", "plus", "var(--build)") +
+      row("plans", "Your plans", planListSub(), "journal", "var(--taper)") +
+    '</div>';
+}
+/** The plan's name as the Plan card and the Profile give it (R1): a race from the list names its plan. */
+function planTitleNow() {
+  if (profile.noRace === true) return "Keep getting fitter · " + (RACE_LABEL[profile.goalDist] || "");
+  const ev = profile.raceEvent && profile.raceEvent.name ? profile.raceEvent : null;
+  return ev ? RC.racePlanName(ev.name) : (RACE_LABEL[profile.goalDist] || "") + " plan";
+}
+/** Where the runner is in it, under the name: the week, or how long it is. Never a week number before it starts. */
+function manageWhere() {
+  if (!PLAN || !PLAN.weeks || !PLAN.weeks.length) return "No plan yet";
+  const wk = TODAY_IN_PLAN ? curWeekNo() : null;
+  if (profile.noRace === true) return wk ? "Week " + wk : "Laid out a block at a time";
+  return (wk ? "Week " + wk + " of " + PLAN.weeks.length : PLAN.weeks.length + " weeks") + " · race day " + PLAN.goal.raceDate;
+}
+/**
+ * What "How it builds" is set to, in the words its three questions use. ⚠️ ONLY THE DIALS THIS RUNNER IS OFFERED: the
+ * growth dial needs a stated weekly distance and is not asked on a beginner track (growthQHtml), the hard-days dial has
+ * its own reasons for being closed (hardDialWhy), and a long-run limit shows only when one is set. A dial the plan
+ * ignores is not printed as though it were in force.
+ */
+function manageBuildsValue() {
+  const parts = [];
+  const lab = (opts, v) => { const o = opts.find((x) => x[0] === v); return o ? o[1] : ""; };
+  if (!isBeginnerStatus(profile.status) && Number(profile.volKm) > 0) parts.push("Grows " + lab(GROWTH_OPTS, profile.volGrowth || "progressive").toLowerCase());
+  if (profile.noRace !== true && !hardDialWhy(profile.status, profile.daysPerWeek, profile.age)) parts.push(lab(HARD_OPTS, profile.hardDays || "balanced") + " hard days");
+  const lm = Number(profile.longMax) || 0;
+  if (lm > 0) parts.push("long run up to " + (lm >= 60 ? Math.floor(lm / 60) + " h" + (lm % 60 ? " " + (lm % 60) + " min" : "") : lm + " min"));
+  return parts.length ? parts.join(" · ") : "Set by your plan for now";
 }
 
 // ---- PAUSE ---------------------------------------------------------------------------------
@@ -19401,11 +19463,11 @@ function planAction(id) {
   if (id === "manage") { openManagePlan(); return; }
 }
 function openManagePlan() {
-  ensureSheet(); SHEET_CTX = null;
-  $("sheetBody").innerHTML = managePlanHtml();
-  wire();
-  $("sheetOv").classList.add("on");
-  maybeTour("manage");
+  // R6: a page, not a sheet. Its questions and its Pause / Going away sheets open OVER it (the sheet is z-index 70 and
+  // this is #view), so a question never opens behind it. Its tour is a screen tour now (tourIdNow).
+  closeSheet();
+  state.screen = "manage";
+  render();
 }
 function manageAction(id) {
   if (id === "pause") { PAUSE_DAYS = 7; openPauseSheet(); return; }
@@ -19413,18 +19475,10 @@ function manageAction(id) {
   if (id === "ease") { openAdjustSheet("ease"); return; }
   if (id === "easier") { openEaseWeekSheet(); return; }
   if (id === "race") { openRaceSheet(); return; }
-  if (id === "prefs") {
-    // ⚠️ THE SCOPED PROFILE EDIT, WHICH ALREADY EXISTS. Training preferences in this app ARE the
-    // rhythm questions -- days a week, weekly mileage, long-run day, start date -- and there is a
-    // whole mechanism (state.setupFocus + applySetupFocus) for showing one section of the form and
-    // saying the rest is untouched. Building a second set of controls over the same fields would give
-    // one preference two homes, and the two disagree the first time somebody changes the other.
-    closeSheet();
-    state.setupFocus = "rhythm";
-    state.screen = "setup";
-    render();
-    return;
-  }
+  // R6: a training row opens ITS question in the scoped editor, over this page. ⚠️ THE SCOPED PROFILE EDIT, WHICH ALREADY
+  // EXISTS (state.setupFocus + applySetupFocus): a second set of controls over the same fields would give one
+  // preference two homes, and the two disagree the first time somebody changes the other.
+  if (MANAGE_TOPICS.indexOf(id) >= 0 && SETUP_TOPICS[id]) { openProfileEdit(id); return; }
   if (id === "plans") { closeSheet(); state.screen = "plans"; render(); return; }
   if (id === "new") {
     // ⚠️ THE WIZARD, NOT THE EDIT FORM, and that is the owner's instruction rather than a preference:
@@ -22312,8 +22366,8 @@ function renderProgSheet() {
     [1, 2, 3].map(sessOpt).join("") +
     '<div class="po-verdict"><b>' + (d.weeks * d.sessionsPerWeek) + ' sessions</b><span>' +
       esc(base.minutes) + ' minutes each, ' + esc(base.level) + ' level, ' +
-      esc(base.goal === "allRound" ? "all-round" : "running focus") + ' — the answers from Training rhythm ' +
-      'in your profile. Change them there and this follows.</span></div>' +
+      esc(base.goal === "allRound" ? "all-round" : "running focus") + ' — your Strength answers ' +
+      'in Manage plan. Change them there and this follows.</span></div>' +
     '<h3 class="sheet-h">The shape of it</h3>' +
     '<div class="card sh-card"><div class="sh-rows">' + shape + '</div></div>' +
     '<div class="act-pair"><button class="ap-no" id="progCancel">Cancel</button>' +
@@ -27658,12 +27712,12 @@ function viewProfile() {
       '<div class="pf-idb"><button class="pf-name" data-pf="setup:you">' + esc(profile.name || "Your profile") + '</button>' +
       '<div class="pf-sub">' + esc(profPlanStatus()) + '</div></div>' +
     '</div>' +
-    '<div class="pf-sec"><span>Training profile</span><button class="pf-edit" data-pf="setup">Edit</button></div>' +
+    // R6 (2026-12-11): THE TRAINING ROWS LEFT FOR MANAGE PLAN (goal, fitness, days, coming back). What stays is about
+    // the person: age and sex (inside "About you", through the same save and preview) and why they run.
+    '<div class="pf-sec"><span>You and your plan</span></div>' +
     '<div class="card pf-card" data-tour="pf-training">' +
-      profRow({ icon: "rRace", colour: "var(--eff-hard)", label: "Goal", value: (RACE_LABEL[profile.goalDist] || "") + (targetChosen(profile) && profile.targetS ? " \u00b7 " + fmtTimeFull(profile.targetS) : ""), action: "setup:goal" }) +
-      profRow({ icon: "gauge", colour: "var(--steady)", label: "Current fitness", value: profFitness(), action: "setup:fitness" }) +
-      profRow({ icon: "today", colour: "var(--build)", label: "Training rhythm", value: dayAnswerOf(profile) + " days / week", action: "setup:rhythm" }) +
-      profRow({ icon: "heart", colour: "var(--rest)", label: "Current context", value: profContext(), action: "setup:context" }) +
+      profRow({ icon: "plan", colour: "var(--build)", label: "Manage plan", value: "Goal, level, days", action: "manage" }) +
+      profRow({ icon: "person", colour: "var(--steady)", label: "About you", value: profile.age ? "Age " + profile.age : "Name, photo, age", action: "setup:you" }) +
       profRow({ icon: "flame", colour: "var(--ease)", label: "Motivation", value: profWhy(), action: "setup:why" }) +
     '</div>' +
     '<div class="pf-sec"><span>Connections</span></div>' +
@@ -31602,18 +31656,34 @@ function viewSetup() {
  * has one. The topics below name fields; the pass finds whichever .q contains them.
  */
 const SETUP_TOPICS = {
-  fitness: ["s_rectime", "s_2km", "s_2km_rec", "s_easypace", "fitsrc", "status", "trialWant", "s_trialday"],
-  you: ["s_name", "s_avatar_file"],
+  // R6 (2026-12-11): "rhythm" and "context" became the questions Manage plan asks one at a time — days, builds,
+  // strength, back — and age and sex moved to "you" (they are personal, and stay with the Profile).
+  // ⚠️ EVERY FIELD OF THE FORM BELONGS TO ONE TOPIC, and every topic is opened from Manage plan or the Profile
+  // (test/manage-page.test.ts): a field in none can only be reached through "Show every question".
+  fitness: ["s_rectime", "s_2km", "s_2km_rec", "s_easypace", "fitsrc", "status", "trialWant", "s_trialday", "s_volume"],
+  you: ["s_name", "s_avatar_file", "s_age", "s_sex"],
   why: ["su_why_inspire", "su_why_reason", "su_why_goal", "su_why_anchor"],
   // R1: and the race itself (its hidden field, inside the finder's question): the row showed a chosen race nowhere.
   goal: ["s_raceevent", "s_dist", "s_target", "s_date"],
-  rhythm: ["days", "hard", "s_longday", "s_longmax", "s_volume", "growth", "s_startdate", "strength", "strmin", "strlevel", "strgoal", "s_strkit"],
-  context: ["returning", "s_age", "s_sex"],
-  voice: ["coachSel"],
+  days: ["days", "s_longday", "s_startdate"],
+  builds: ["growth", "hard", "s_longmax"],
+  strength: ["strength", "strmin", "strlevel", "strgoal", "s_strkit"],
+  back: ["returning"],
+  // ⚠️ R6: the switch, the volume and how often were in NO topic, so Profile › Voice coaching opened the coach picker
+  // with its three settings hidden (found by the sweep in test/manage-page.test.ts, the day it was written).
+  voice: ["coachSel", "coach_on", "coach_vol", "coach_freq"],
 };
-const SETUP_TOPIC_TITLE = { you: "You", why: "Motivation", fitness: "Current fitness", goal: "Your goal", rhythm: "Training rhythm", context: "Current context", voice: "Voice coaching" };
+const SETUP_TOPIC_TITLE = { you: "About you", why: "Motivation", fitness: "Level and fitness", goal: "Your goal", days: "Days and long-run day", builds: "How it builds", strength: "Strength", back: "Coming back", voice: "Voice coaching" };
+/** The topics Manage plan opens, in the page's order. The Profile opens the rest (you, why, voice). */
+const MANAGE_TOPICS = ["goal", "fitness", "days", "builds", "strength", "back"];
+/** A line that explains a question which is closed (not a .q, so the question sweep cannot see it) → its field. */
+// ⚠️ #strDetail TOO: the equipment tick list inside it is not a .q, so it showed under every question of the old
+// Training rhythm card's (found in R6's first screenshots, under Days and under How it builds).
+const SETUP_ASIDES = { hardWhy: "hard", growthWhy: "growth", strBegNote: "strength", strDetail: "strength", typePreview: "s_age" };
 function applySetupFocus() {
   document.querySelectorAll(".setup-off").forEach((e) => e.classList.remove("setup-off"));
+  document.querySelectorAll(".setup-one").forEach((e) => e.classList.remove("setup-one"));
+  document.querySelectorAll(".q-first").forEach((e) => e.classList.remove("q-first"));
   const topic = state.setupFocus;
   if (!topic || !SETUP_TOPICS[topic]) return;
   const want = SETUP_TOPICS[topic];
@@ -31622,6 +31692,9 @@ function applySetupFocus() {
   document.querySelectorAll(".q").forEach((q) => { if (!owns(q)) q.classList.add("setup-off"); });
   // A wrapper that is not a .q but holds the fields (the runner block, the volume question).
   document.querySelectorAll("#statusRunnerBlock").forEach((b) => { if (!owns(b)) b.classList.add("setup-off"); });
+  // R6: and the asides. "On four days or fewer there is nothing to choose" belongs to the hard-days question; with one
+  // question a sheet it was showing under Days, where it reads as being about the days.
+  Object.keys(SETUP_ASIDES).forEach((id) => { const n = $(id); if (n && want.indexOf(SETUP_ASIDES[id]) < 0) n.classList.add("setup-off"); });
   // ⚠️ THE VOICE SECTION HAS NO .q WRAPPERS AT ALL -- it is a coach picker and a drawer -- so
   // the .q sweep above neither hides nor keeps it. Its card is judged on its own contents below.
   // Then any section card with nothing left showing, plus the intro and the closing note.
@@ -31629,6 +31702,13 @@ function applySetupFocus() {
     if (!c.querySelector(".q:not(.setup-off)") && !c.querySelector("#statusRunnerBlock:not(.setup-off)") && !owns(c)) {
       c.classList.add("setup-off");
     }
+    // R6: one question a sheet, so the form's own section title ("Training rhythm") is the wrong name for it.
+    c.classList.add("setup-one");
+    // And its first question sits at the card's own padding, whichever question that is (by style, never by measuring:
+    // this runs before the sheet is on screen).
+    const q1 = [...c.querySelectorAll(".q:not(.setup-off)")].find((q) => q.style.display !== "none" && !q.closest(".setup-off"));
+    // ⚠️ Not a question that sets its own gap: "Your name" sits 16px under the photo, and zeroing it put the label under the picture.
+    if (q1 && !q1.style.marginTop) q1.classList.add("q-first");
   });
   document.querySelectorAll(".setup-intro, .setup-foot").forEach((e) => e.classList.add("setup-off"));
   // ⚠️ AND SAY WHAT IS NOT ON SCREEN. A form showing one question, with a button reading
@@ -34134,7 +34214,7 @@ function wizStrengthMeans(on, n) {
   const beginner = isBeginnerStatus(draft.status || profile.status);
   return (beginner
     ? n + " short strength session" + s + " a week: a twenty-minute bodyweight routine."
-    : n + " strength session" + s + " a week, about " + strMinVal(profile) + " minutes each, with bodyweight unless you add kit in your profile.") +
+    : n + " strength session" + s + " a week, about " + strMinVal(profile) + " minutes each, with bodyweight unless you add kit in Manage plan.") +
     " You can turn them off any time from the Plan page.";
 }
 /** §10 piece 4: a plan with no race on a wizard card — "About 12 km a week, building to 18" (noRaceOutlook). */
@@ -49674,7 +49754,7 @@ function tourDefs() {
     ] },
     profile: { title: "Profile", steps: [
       { t: "#view .pf-id", h: "You", b: "Tap your picture or your name to change them." },
-      { t: '#view [data-tour="pf-training"]', h: "Your training answers", b: "Your goal, fitness and training days. Tap one to change it." },
+      { t: '#view [data-tour="pf-training"]', h: "You and your plan", b: "Your goal, level and training days are in Manage plan. Your age and why you run are here." },
       { t: '#view [data-tour="pf-connect"]', h: "Apps and shoes", b: "Connect your watch and other apps, and keep track of your shoes." },
       { t: '#view [data-tour="pf-prefs"]', h: "Your settings", b: "Reminders, light or dark mode, and the voice that coaches you." },
       { t: '#view [data-tour="pf-account"]', h: "Your data", b: "Back up your runs or move them to a new phone, and see how we keep them safe." },
@@ -49708,10 +49788,11 @@ function tourDefs() {
       { u: ["#sheetBody #sdAdd", "#sheetBody #sdElsewhere", "#sheetBody #sdSkip"], h: "More options", b: "Do a different session, log a run you did somewhere else, or skip this one." },
       { t: "#sheetBody #sdStart", h: "Start", b: "When you’re ready, tap Start session. The app takes you through each step." },
     ] },
-    manage: { title: "Manage plan", sheet: true, when: "#sheetBody .mp-list", steps: [
-      { u: ['#sheetBody [data-mp="pause"]', '#sheetBody [data-mp="holiday"]', '#sheetBody [data-mp="ease"]'], h: "When life gets in the way", b: "Taking a break, going away, or not feeling 100%? Start here." },
-      { u: ['#sheetBody [data-mp="easier"]', '#sheetBody [data-mp="race"]', '#sheetBody [data-mp="prefs"]'], h: "Change your plan", b: "Make one week easier, add a smaller race, or change your days and mileage." },
-      { u: ['#sheetBody [data-mp="new"]', '#sheetBody [data-mp="plans"]'], h: "A new goal", b: "Start a new plan, or see the plans you’ve saved for later." },
+    manage: { title: "Manage plan", steps: [
+      { t: '#view [data-tour="mg-goal"]', h: "Your goal", b: "Change your race, its date or your target time, or add a smaller race on the way." },
+      { t: '#view [data-tour="mg-training"]', h: "Your training", b: "Your level, your days, how fast it builds and your strength work. Tap one to change it." },
+      { t: '#view [data-tour="mg-life"]', h: "When life gets in the way", b: "Taking a break, going away, or not feeling 100%? Start here." },
+      { t: '#view [data-tour="mg-plans"]', h: "A new goal", b: "Start a new plan, or see the plans you’ve saved for later." },
     ] },
   };
 }
@@ -49729,7 +49810,7 @@ function tourSheetUp() { const o = $("sheetOv"); return !!(o && o.classList.cont
 /** Which screen's tour belongs to what is on screen now (a sheet's tour is asked for by the code that opens it). */
 function tourIdNow() {
   const s = state.screen;
-  if (s) return ({ profile: "profile", calendar: "calendar", alfie: "alfie", runview: "run" })[s] || null;
+  if (s) return ({ profile: "profile", calendar: "calendar", alfie: "alfie", runview: "run", manage: "manage" })[s] || null;
   // A Support guide page, or a Logbook sub-tab other than Runs, is not the screen the tour describes.
   if (state.support) return null;
   if (state.tab === "activities") return state.actTab === "workouts" ? "logbook" : null;
@@ -50132,6 +50213,16 @@ function render() {
     document.querySelectorAll(".navbtn").forEach((b) => b.classList.remove("on"));
     wire();
     wireWizard();
+    return;
+  }
+  if (state.screen === "manage") {
+    $("topTitle").textContent = "Manage plan";
+    v.innerHTML = '<div class="mg">' + managePlanHtml() + '</div>';
+    v.scrollTop = keepScroll;
+    // Lit explicitly (these branches return before the nav is synced): Manage plan is part of the Plan tab.
+    document.querySelectorAll(".navbtn").forEach((b) => b.classList.toggle("on", b.dataset.tab === "plan"));
+    wire();
+    viewEnter(v, !sameScreen);
     return;
   }
   if (state.screen === "plans") {
@@ -50674,7 +50765,7 @@ function wire() {
     // way back to the profile is the navigation this page exists to remove. The Edit link still opens
     // the whole form as a screen, because that is a sit-down job rather than a glance.
     if (to.indexOf("setup:") === 0) { openProfileEdit(to.split(":")[1]); return; }
-    if (to === "setup") { state.setupFocus = null; state.screen = "setup"; render(); return; }
+    if (to === "manage") { openManagePlan(); return; }
     // ⚠️ BOTH OF THESE WERE INVENTED FIRST TIME ROUND -- "toggleTheme" and "openRemindSheet"
     // exist nowhere in the app. The real ones are the inline handler on #themeBtn and
     // openRemindersSheet(). Clicking the real button rather than copying its body means there stays
@@ -51095,6 +51186,7 @@ function wire() {
   { const st = $("strToggle"); if (st) st.onclick = () => setStrengthOn(!(strengthDaysOf(profile) > 0)); }
   if ($("pzResume")) $("pzResume").onclick = resumeFromPause;
   document.querySelectorAll("[data-mp]").forEach((b) => { b.onclick = () => manageAction(b.dataset.mp); });
+  { const mb = $("mgBack"); if (mb) mb.onclick = () => { state.screen = null; state.tab = "plan"; render(); }; }
   // The two ways out of a booked break. ⚠️ Bound HERE beside the menu's own rows rather than in a
   // second pass: this markup only exists while the sheet is open, and the sheet's wiring runs once
   // per open.
@@ -51196,7 +51288,7 @@ function wire() {
         state.selWeek = tWi;
         state.selDay = DAY_ORDER.findIndex((_, di) => isoAdd(PLAN.weeks[tWi].startIso, di).toISOString().slice(0, 10) === tIso);
       }
-    } else if (fromSheet) { PROFILE_EDIT_OPEN = false; closeSheet(); state.screen = "profile"; }
+    } else if (fromSheet) { PROFILE_EDIT_OPEN = false; closeSheet(); state.screen = state.screen === "manage" ? "manage" : "profile"; }
     else { state.screen = null; state.tab = "plan"; }
     render();
     if (!imp || !imp.none) {

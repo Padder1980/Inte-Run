@@ -132,10 +132,17 @@ test("BLOCKER: every control in the menu reaches something that exists", () => {
   // than deletes. It sits after "ease" because that is the order of increasing commitment.
   // "race" (stage B7, PLAN.md: 'Manage-plan row "Add a race"'): a smaller race inside the plan. It sits after the
   // ways of easing off and before the preferences, because it changes the plan's weeks without changing its goal.
-  assert.deepEqual(rows, ["pause", "holiday", "ease", "easier", "race", "prefs", "new", "plans"],
+  // R6 (2026-12-11): the menu became a page of four groups. "prefs" (one row for every training answer) became a row a
+  // question: goal, fitness, days, builds, strength, back. Those six are SETUP_TOPICS keys and open through ONE branch.
+  assert.deepEqual(rows, ["goal", "race", "fitness", "days", "builds", "strength", "back", "pause", "holiday", "ease", "easier", "new", "plans"],
     "the menu row set changed");
   const ma = nocomment(fn("manageAction"));
-  for (const r of rows) assert.ok(new RegExp('id === "' + r + '"').test(ma), "manageAction has no branch for " + r);
+  const topicsSrc = app.slice(app.indexOf("const MANAGE_TOPICS = ["), app.indexOf("];", app.indexOf("const MANAGE_TOPICS = [")));
+  const manageTopics = [...topicsSrc.matchAll(/"([a-z]+)"/g)].map((m) => m[1]!);
+  assert.ok(manageTopics.length >= 6, "MANAGE_TOPICS was not read from the build");
+  assert.match(ma, /MANAGE_TOPICS\.indexOf\(id\) >= 0 && SETUP_TOPICS\[id\]\) \{ openProfileEdit\(id\); return; \}/,
+    "a training row no longer opens its question in the scoped editor");
+  for (const r of rows) assert.ok(manageTopics.includes(r) || new RegExp('id === "' + r + '"').test(ma), "manageAction has no branch for " + r);
 
   // ⚠️ AND EVERY ICON KEY MUST BE A REAL ONE. ICON.chart, ICON.link, ICON.list and ICON.chev were all
   // invented here; an undefined ICON renders an empty circle in total silence, which is exactly what

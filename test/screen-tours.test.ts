@@ -107,7 +107,9 @@ test("one pop-up at a time: the others wait for a tour, and each one closing ask
     "render() asks for a tour below a branch that returns");
   assert.match(decomment(fnBody("wire")), /^function wire\(\) \{\s*tourReflow\(\);/, "a repaint under a tour does not re-measure it");
   assert.match(decomment(fnBody("openSessionSheet")), /classList\.add\("on"\);\s*maybeTour\("session"\);/);
-  assert.match(decomment(fnBody("openManagePlan")), /classList\.add\("on"\);\s*maybeTour\("manage"\);/);
+  // R6 (2026-12-11): Manage plan is a page, so its tour is a screen tour, asked for by render() like any screen's.
+  assert.match(decomment(fnBody("tourIdNow")), /manage: "manage"/, "the Manage plan page has no tour of its own");
+  assert.match(decomment(fnBody("openManagePlan")), /state\.screen = "manage";\s*render\(\);/);
   // Never over plan setup, the profile form or any run; never before there is a plan; never in the background.
   const b = decomment(fnBody("tourBlocked"));
   for (const s of ['"wizard"', '"setup"', '"live"', '"watchlive"', '"trialrun"', "liveRunning()", "watchLiveActive()",

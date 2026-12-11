@@ -113,6 +113,38 @@ final class CoachAudioService: NSObject, WKScriptMessageHandler, AVAudioPlayerDe
     /// the same run.
     private static let pendingAdoptSec: TimeInterval = 15 * 60
 
+    /// Each line the watch handed over this run and which way it went ("km ok", "halfway page"), and the lines the watch
+    /// says it could NOT hand over ("km:unreach"). Together they say where a silent run's lines were lost.
+    private var wristLog: [String] = []
+    private var watchLost: [String] = []
+    private var watchLostSeen = false
+    func logWristCue(_ trigger: String, _ how: String) {
+        wristLog.append(Self.shortCue(trigger) + " " + how)
+        if wristLog.count > 40 { wristLog.removeFirst(wristLog.count - 40) }
+        save()
+    }
+    func setWatchLost(_ lost: [String]) {
+        let short = lost.map { e -> String in
+            let parts = e.split(separator: ":", maxSplits: 1).map(String.init)
+            return parts.count == 2 ? Self.shortCue(parts[0]) + ":" + parts[1] : e
+        }
+        guard short != watchLost || !watchLostSeen else { return }
+        watchLost = short; watchLostSeen = true
+        save()
+    }
+    /// Short names, so a whole run's lines fit on the Support screen.
+    static func shortCue(_ t: String) -> String {
+        switch t {
+        case "milestone-distance": return "km"
+        case "session-ending": return "end30"
+        case "section-ending": return "sect30"
+        case "session-complete": return "done"
+        case "session-start": return "start"
+        case "keep-going": return "keep"
+        default: return t.hasPrefix("count-") ? "c" + t.dropFirst(6) : t
+        }
+    }
+
     func beginRun(id: String, kind: String) {
         guard !id.isEmpty, id != runId else { return }
         if runKind == "pending", kind == "watch", let at = runStarted, Date().timeIntervalSince(at) < Self.pendingAdoptSec {
@@ -122,6 +154,7 @@ final class CoachAudioService: NSObject, WKScriptMessageHandler, AVAudioPlayerDe
         }
         dScheduled = 0; dFired = 0; dStale = 0; dMissing = 0; dFailed = 0
         dWatchOK = 0; dWatchMiss = 0; dInterrupt = 0; dSessOpts = "-"
+        wristLog = []; watchLost = []; watchLostSeen = false
         runId = id; runKind = kind; runStarted = Date()
         note("run started")
     }
@@ -137,6 +170,7 @@ final class CoachAudioService: NSObject, WKScriptMessageHandler, AVAudioPlayerDe
             "id": runId, "kind": runKind,
             "sched": dScheduled, "fired": dFired, "stale": dStale, "missing": dMissing, "failed": dFailed,
             "wristOK": dWatchOK, "wristMiss": dWatchMiss, "interrupts": dInterrupt, "sess": dSessOpts, "last": dLast,
+            "wristLog": wristLog, "watchLost": watchLost, "watchLostSeen": watchLostSeen,
         ]
         if let at = runStarted { d["started"] = at.timeIntervalSince1970 }
         UserDefaults.standard.set(d, forKey: Self.runStoreKey)
@@ -151,6 +185,9 @@ final class CoachAudioService: NSObject, WKScriptMessageHandler, AVAudioPlayerDe
         dWatchOK = n("wristOK"); dWatchMiss = n("wristMiss"); dInterrupt = n("interrupts")
         dSessOpts = (d["sess"] as? String) ?? "-"
         dLast = (d["last"] as? String) ?? dLast
+        wristLog = (d["wristLog"] as? [String]) ?? []
+        watchLost = (d["watchLost"] as? [String]) ?? []
+        watchLostSeen = (d["watchLostSeen"] as? Bool) ?? false
     }
 
     private func note(_ what: String) {
@@ -172,6 +209,8 @@ final class CoachAudioService: NSObject, WKScriptMessageHandler, AVAudioPlayerDe
         "run \(runLabel) . sched \(dScheduled) . played \(dFired) . stale \(dStale) . missing \(dMissing)"
             + " . failed \(dFailed) . wrist \(dWatchOK)/\(dWatchOK + dWatchMiss)"
             + " . interrupts \(dInterrupt) . session \(dSessOpts) . map \(cueMap.count) . last: \(dLast)"
+            + " . arrived: " + (wristLog.isEmpty ? "none" : wristLog.joined(separator: ", "))
+            + " . watch lost: " + (!watchLostSeen ? "not reported" : watchLost.isEmpty ? "none" : watchLost.joined(separator: ", "))
     }
     private func save() {
         let line = statusLine()

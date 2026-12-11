@@ -63,3 +63,40 @@ test("the run boundaries are wired: the wrist's live tick, the page's phone run 
   assert.match(fn("beginLive"), /coachNativePost\(\{ action: "runStart", id: "phone-" \+ Date\.now\(\), kind: "phone" \}\)/, "a phone run does not start the coach's counts");
   assert.match(fn("startOnWatch"), /coachNativePost\(\{ action: "runStart", id: "pending-" \+ Date\.now\(\), kind: "pending" \}\)/, "a run sent to the watch does not start the coach's counts");
 });
+
+/**
+ * WHERE EACH LINE WENT (owner, 2026-12-11: "Yes, build it"). His 6 December watch run heard nothing after the count-in,
+ * and its coach line ("wrist 2/3") could not say whether the watch never sent the lines or the phone handed them to a
+ * page that could not play. Now the watch keeps every line it could not hand over and why, and sends that list on every
+ * live tick; the phone keeps every line that arrived and which way it went; both are saved with the run and shown.
+ */
+const WATCH = readFileSync(new URL("../ios/InteRunWatch/WorkoutManager.swift", import.meta.url), "utf8")
+  .replace(/(^|[^:"\\])\/\/[^\n]*/g, "$1 ");
+
+test("the watch lists every line it could not hand to the phone, starts the list again each run, and sends it on every tick", () => {
+  const speak = body(WATCH, "func speakOnPhone(");
+  assert.match(speak, /s\.isReachable else \{ trail\(trigger, "unreach"\); return false \}/, "a line the watch never sent is not listed");
+  assert.match(speak, /trail\(trigger, "err"\)/, "a line lost in sending is not listed");
+  assert.match(speak, /trail\(trigger, "noplay"\)/, "a line the phone said it did not play is not listed");
+  assert.match(body(WATCH, "func reset()"), /cueTrail = \[\]/, "run two of an app session inherits run one's lost lines");
+  assert.match(body(WATCH, "func sendLiveTick("), /live\["cueTrail"\] = cueTrail/, "the live tick does not carry the lost lines to the phone");
+});
+
+test("the phone lists every line that arrived and which way it went, keeps the watch's lost list, and shows both", () => {
+  const fwd = body(BRIDGE, "private func forwardCue(");
+  assert.equal((fwd.match(/logWristCue\(trigger, "ok"\)/g) || []).length, 2, "a line the phone played natively is not listed");
+  assert.match(fwd, /logWristCue\(trigger, active \? "page" : "page\?"\)/, "a line handed to the page is not listed");
+  const page = fwd.indexOf("logWristCue(trigger, active"), guardAt = fwd.indexOf("guard let webView");
+  assert.ok(page >= 0 && page < guardAt, "a line handed to the page is listed only when a web view exists");
+  assert.match(body(BRIDGE, "private func forwardLive("), /live\["cueTrail"\] as\? \[String\][^\n]*setWatchLost/, "the watch's lost list is never read");
+  const begin = body(COACH, "func beginRun(");
+  const reset = begin.indexOf("wristLog = []"), adopt = begin.indexOf('runKind == "pending"');
+  assert.ok(reset > adopt && /watchLost = \[\]/.test(begin), "the lists do not start again for a new run (or start again on adoption)");
+  for (const k of ["wristLog", "watchLost", "watchLostSeen"]) {
+    assert.match(body(COACH, "private func saveRun()"), new RegExp('"' + k + '": ' + k), k + " is not saved with the run");
+    assert.match(body(COACH, "private func restoreRun()"), new RegExp("\\b" + k + " = "), k + " is not restored at launch");
+  }
+  const line = body(COACH, "private func statusLine()");
+  assert.match(line, /" \. arrived: "/, "the coach line does not show the lines that arrived");
+  assert.match(line, /" \. watch lost: "[^\n]*not reported/, "the coach line does not show what the watch lost, or cannot tell 'none' from 'never heard'");
+});

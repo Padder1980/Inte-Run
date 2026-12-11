@@ -905,3 +905,22 @@ phone was (pocket, armband, left behind) and whether he wore headphones, and to 
   with the phone's log if he is at the Mac. ⚠️ The coach line alone cannot separate "watch judged the phone
   unreachable" from "cue went to a page while the app counted as active"; a per-run list of the wrist cues that
   arrived (trigger + active) in the coach line would, without the Mac.
+
+## The coach line says where each wrist line went (2026-12-11, his "Yes, build it")
+
+Built so the next quiet watch run explains itself from one Support screenshot, without the Mac:
+- **Watch** (`WorkoutManager.cueTrail`, `trail(_:_:)`): every line `speakOnPhone` could not hand over, as
+  `trigger:why` — `unreach` (`isReachable` false, never sent), `err` (sendMessage's error handler), `noplay` (the phone
+  replied it played nothing). Cleared in `reset()`, capped at 40, sent as `live["cueTrail"]` on EVERY live tick (empty
+  too, so "none" is proof rather than silence).
+- **Phone** (`CoachAudioService.logWristCue`, `setWatchLost`, `shortCue`): `WatchBridge.forwardCue` logs each arrival
+  as `km ok` (played natively), `halfway page` (app counted as active → the page) or `x page?` (native had nothing →
+  last-resort page). `forwardLive` stores the watch's latest list. Both reset in `beginRun` for a NEW run (not on
+  adopting a pending one), saved/restored with the run (`interun_coach_run_v1`).
+- The coach line ends `. arrived: c3 page, start ok, km ok, … . watch lost: km:unreach, … | none | not reported`.
+  "not reported" = no live tick carried a list (an older watch build, or the phone never heard a tick).
+- Reading it: lines in `watch lost` as `unreach` → the watch could not reach the phone (cause 1 of the 6 December
+  chapter). Lines in `arrived` as `page` while the phone was pocketed → cause 2. Neither list holding a line → the watch
+  never decided to say it.
+- Guards: `test/coach-run-log.test.ts` (tests 4 and 5), 7 of 7 re-breaks caught. Compiled for device with the release
+  Xcode (BUILD SUCCEEDED; the only warning, the AVAudioPlayerDelegate conformance on the class line, predates this).

@@ -69,6 +69,15 @@ final class WorkoutManager: NSObject, ObservableObject {
     /// When the wrist last handed the phone a line, so a reminder never lands on top of another one.
     /// The phone plays one clip at a time and answers a second as "already playing" — it is dropped.
     private var lastPhoneCueAt = Date.distantPast
+    /// Every line this run could NOT hand to the phone, and why: "halfway:unreach" (the phone was not reachable, so the
+    /// line was never sent), ":err" (sent, then lost) or ":noplay" (the phone answered that it played nothing). Sent on
+    /// every live tick, so the phone's coach line can say which lines the watch lost (owner, 2026-12-11: his 6 December
+    /// run heard nothing after the count-in, and nothing on the phone could say whether the watch had sent the lines).
+    private var cueTrail: [String] = []
+    private func trail(_ trigger: String, _ why: String) {
+        cueTrail.append(trigger + ":" + why)
+        if cueTrail.count > 40 { cueTrail.removeFirst(cueTrail.count - 40) }
+    }
     /// One-shot: the prescription has run out and `end()` has been called for it. See
     /// `finishPrescribedSession`, and note that this is cleared in `reset()` like every other
     /// per-run flag — the manager outlives a run.
@@ -542,6 +551,7 @@ final class WorkoutManager: NSObject, ObservableObject {
         whySpoken = false
         keepSlotSpoken = -1
         lastPhoneCueAt = .distantPast
+        cueTrail = []
         // ⚠️ A completion flag left set makes run two of an app session start already finished —
         // the documented reason this whole function exists.
         autoCompleted = false
@@ -1211,7 +1221,7 @@ final class WorkoutManager: NSObject, ObservableObject {
         guard WatchSettings.shared.voiceCues else { return true }
         guard WCSession.isSupported() else { return false }
         let s = WCSession.default
-        guard s.activationState == .activated, s.isReachable else { return false }
+        guard s.activationState == .activated, s.isReachable else { trail(trigger, "unreach"); return false }
         var msg: [String: Any] = ["cue": trigger]
         if let text { msg["text"] = text }
         if let extra { for (k, v) in extra { msg[k] = v } }
@@ -1230,10 +1240,10 @@ final class WorkoutManager: NSObject, ObservableObject {
         s.sendMessage(msg, replyHandler: { [weak self] reply in
             let played = (reply["played"] as? Bool) ?? true
             guard !played else { return }
-            Task { @MainActor in self?.voice?.fallback(for: trigger, text: text) }
+            Task { @MainActor in self?.trail(trigger, "noplay"); self?.voice?.fallback(for: trigger, text: text) }
         }, errorHandler: { [weak self] _ in
             // Unreachable after all — the wrist owns it.
-            Task { @MainActor in self?.voice?.fallback(for: trigger, text: text) }
+            Task { @MainActor in self?.trail(trigger, "err"); self?.voice?.fallback(for: trigger, text: text) }
         })
         return true
     }
@@ -1264,6 +1274,8 @@ final class WorkoutManager: NSObject, ObservableObject {
         // free run must say "Free run", not inherit today's plan.
         live["title"] = plan?.title ?? "Free run"
         live["type"] = plan?.type ?? "easy"
+        // The lines this run could not hand over, always sent (empty too) so the phone shows "lost none" as proof.
+        live["cueTrail"] = cueTrail
         session.sendMessage(["live": live], replyHandler: nil, errorHandler: { _ in })
     }
 

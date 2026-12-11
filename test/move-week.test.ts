@@ -569,7 +569,8 @@ test("BLOCKER: the weeks a move touched are marked, Today says where today's ses
   assert.equal(api.weekAdjust(box.PLAN.weeks[2]).tag, "Moved");
   assert.equal(api.weekAdjust(box.PLAN.weeks[0]), null, "an untouched week was marked");
   assert.match(api.weekAdjustNote(box.PLAN.weeks[2]), /Moved in \u00b7 [A-Z][a-z]{2} \d+ [A-Z][a-z]{2}[\s\S]*was moved here from week 2\. Open it to move it back\./);
-  assert.match(api.weekAdjustNote(box.PLAN.weeks[1]), /Moved out[\s\S]*is now on [A-Z][a-z]{2} \d+ [A-Z][a-z]{2}, in week 3\. Open it there to move it back\./);
+  // A move that lands in the next calendar year names the year ("Fri 1 Jan 2027"): found 11 December 2026.
+  assert.match(api.weekAdjustNote(box.PLAN.weeks[1]), /Moved out[\s\S]*is now on [A-Z][a-z]{2} \d+ [A-Z][a-z]{2}(?: \d{4})?, in week 3\. Open it there to move it back\./);
   // Today, on a day a move emptied, names where it went (B2's rule: not "Recovery day").
   const mv = api.xwMovedFrom(addDays(MON(1), 1));
   assert.equal(mv && mv.iso, addDays(MON(2), 4));

@@ -413,11 +413,16 @@ extension WatchBridge: WCSessionDelegate {
         if !active {
             // The kilometre readout first (owner, 2026-11-24); the plain kilometre line if any number is
             // missing from the map, never half a sentence.
-            if let s = split, CoachAudioService.shared.playWatchSplit(km: s[0], split: s[1], avg: s[2]) { return true }
-            if CoachAudioService.shared.playWatchCue(trigger) { return true }
+            if let s = split, CoachAudioService.shared.playWatchSplit(km: s[0], split: s[1], avg: s[2]) {
+                CoachAudioService.shared.logWristCue(trigger, "ok"); return true
+            }
+            if CoachAudioService.shared.playWatchCue(trigger) { CoachAudioService.shared.logWristCue(trigger, "ok"); return true }
             // Nothing to play natively (no cue map yet): fall through and try the page, which may
             // still be alive if the screen is merely off.
         }
+        // ⚠️ WHICH WAY EVERY LINE WENT (owner, 2026-12-11): "page" means the app counted as open and the line went
+        // to the page; "page?" means the phone could not play it natively and tried the page as a last resort.
+        CoachAudioService.shared.logWristCue(trigger, active ? "page" : "page?")
         guard let webView else { return false }
         let safe = { (v: String) in v.replacingOccurrences(of: "\\", with: "\\\\").replacingOccurrences(of: "\"", with: "\\\"") }
         let nums = split.map { "[" + $0.map(String.init).joined(separator: ",") + "]" } ?? "null"
@@ -448,6 +453,8 @@ extension WatchBridge: WCSessionDelegate {
         Task { @MainActor in
             // ⚠️ THE COACH'S COUNTS ARE PER RUN (CoachAudioService.beginRun): a wrist run's id starts them again, once.
             if !ended, let id = live["id"] as? String { CoachAudioService.shared.beginRun(id: id, kind: "watch") }
+            // The lines the WATCH could not hand over, as it last reported them (see WorkoutManager.cueTrail).
+            if let lost = live["cueTrail"] as? [String] { CoachAudioService.shared.setWatchLost(lost) }
             self.driveLiveActivity(live, ended: ended)
             // The notification is a FALLBACK, not a companion. Now that the Live Activity works it
             // says the same thing twice, so it only fires when there is no card — which still

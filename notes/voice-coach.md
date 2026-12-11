@@ -867,3 +867,41 @@ So the next "the coach said too little" report can be read from Support › Your
   warnings in the two files.
 - `test/coach-run-log.test.ts` (3, Swift from source with comments stripped): saved and restored, every counter; reset
   only for a new id and the pending adoption before the reset; the three boundaries wired. **4 of 4 re-breaks caught.**
+
+## His run of 6 December on build 670: the phone got only 3 lines from the watch all run (2026-12-06)
+
+His coach line, read at 12:50, after a watch run started at 10:21: `run watch 6 Dec 10:21 . sched 0 . played 6 . stale 0 .
+missing 0 . failed 0 . wrist 2/3 . interrupts 0 . session duck+mix+interruptSpoken . map 103 . last: cuemap received`.
+He heard nothing after the count-in.
+
+What it says, read against the code:
+- `wrist 2/3`: in the whole run only THREE cues reached `forwardCue` with the app not in front (only those are counted;
+  `playWatchCue` / `playWatchSplit`). Two played, one did not (with no clip or a refused play the wrist speaks
+  `WorkoutVoice.fallback`, which is silent for most triggers). A 5 km run should have sent about five kilometre readouts,
+  halfway, and the start and finish on top.
+- `played 6` = the phone's count-in plus those two lines. `failed 0`, `stale 0`: nothing the phone tried to play failed.
+- `last: cuemap received` is the page pushing the map when he reopened the app; no note after the run's last play.
+- `run watch` means the wrist's live tick DID reach the phone at least once (beginRun adopted the pending run).
+
+So the missing lines were never handed to the phone's native player. Two ways that happens, and the counts cannot
+tell them apart:
+1. **The watch could not reach the phone at that moment** (`speakOnPhone` → `s.isReachable` false → returns false).
+   For `milestone-distance` (the km readout), `halfway`, `technique`, `section-ending` / `session-ending` and
+   `keep-going` every caller is `_ = speakOnPhone(...)`: on false NOTHING is said, by design ("deliberate silence,
+   never a robot"). Only start, pause, resume, complete and step changes fall back to the watch's own voice.
+2. **The app was in front** (`applicationState == .active`): the cue goes to the page by evaluateJavaScript and is
+   not counted.
+
+The phone's unified log has a `watch->phone cue <trigger> active=` line for every cue that arrived. Asked him where the
+phone was (pocket, armband, left behind) and whether he wore headphones, and to which device. Not fixed yet.
+- His answer: **phone in a pocket, AirPods on (connected to the phone).** So the phone was in Bluetooth range all run and
+  its sound went to his ears — the count-in proved that. The lines were lost BEFORE the phone's player: either the watch
+  judged the phone unreachable at each cue (`isReachable` false → silent by design for km/halfway/section cues) or the
+  cue arrived while the app counted as active and went to a page iOS had suspended. Only the phone's log
+  (`watch->phone cue … active=`) separates the two; next step is `sudo log collect` with the phone plugged in.
+- **Wednesday 9 December, same build 670: "all of the voices worked fine"** (his words, 11 December). So the 6 December
+  loss is intermittent, not something 670 broke, and the phone's log for that morning is now past its ~12-hour window.
+  Left open: the next bad run's coach line (kept across relaunches since 670) is the evidence — ask for it the same day,
+  with the phone's log if he is at the Mac. ⚠️ The coach line alone cannot separate "watch judged the phone
+  unreachable" from "cue went to a page while the app counted as active"; a per-run list of the wrist cues that
+  arrived (trigger + active) in the coach line would, without the Mac.

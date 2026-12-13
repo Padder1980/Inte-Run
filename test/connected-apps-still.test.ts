@@ -193,7 +193,7 @@ test("the harness is the app's own path: render ends in wire, wire calls wireCon
   assert.match(nocomment(topLevel("planAction")),
     /if \(id === "apps"\) \{\s*\n\s*state\.tab = "support"; state\.screen = null; state\.support = "connect"; state\.supportFrom = null;\s*\n\s*render\(\);/,
     "the Connected apps tile no longer opens this screen through render()");
-  assert.match(APP, /label: "Apps & devices", value: devices, action: "connect" \}\)/, "the Apps & devices row has gone");
+  assert.match(APP, /label: "Apps and devices", value: devices, action: "connect" \}\)/, "the Apps and devices row has gone");
   assert.match(nocomment(topLevel("wire")), /state\.support = to;\s*\n\s*state\.supportFrom = "profile";\s*\n\s*render\(\);/,
     "the profile rows no longer open their screen through render()");
 });

@@ -89,6 +89,9 @@ const PARKRUN_FILL = (name, nth) => "(() => { const f = document.getElementById(
 const REBUILD_ROAD = "(() => { profile.road = roadFromProposal(roadProposalFor(profile), profile); recompute(); computeToday(); saveProfileStore(); render(); const l = roadLegsNow(profile); return l ? l.map((x) => x.kind + x.weeks).join('>') : 'no road'; })()";
 // R5: the barcode page, opened as the Profile row opens it; an ID saved first; a 5K plan whose race is a parkrun on 5 Dec 2026.
 const PARKRUN_PAGE = "(() => { state.screen = null; state.tab = 'support'; state.support = 'parkrun'; state.supportFrom = 'profile'; render(); return document.getElementById('pbCard') ? 'card' : 'box'; })()";
+// R7: the Profile, and the foot of a page that scrolls inside #view.
+const PROFILE = "document.getElementById('profileBtn').click()";
+const VIEW_BOTTOM = "(() => { const v = document.getElementById('view'); v.scrollTop = v.scrollHeight; return 1; })()";
 const PARKRUN_ID = "(() => { saveParkrunId('A1234567'); return loadParkrunId(); })()";
 const PARKRUN_SAT = { goalDist: "5k", targetS: 1440, raceDate: "2026-12-05", raceEvent: { kind: "parkrun", name: "Hartlepool parkrun", dist: "5k", date: "2026-12-05" } };
 // The Undo toast is taken down at once, so it does not stand over the rows the picture is of.
@@ -184,6 +187,20 @@ export const SCENES = [
   { name: "parkrun-barcode-today", seed: profileSeed(PARKRUN_SAT), steps: [PARKRUN_ID, "(() => { render(); return document.getElementById('pbToday') ? 'row' : 'no row (is --date 2026-12-05?)'; })()"],
     wait: 600, scroll: "(() => { const r = document.getElementById('pbToday'); if (r) r.scrollIntoView({ block: 'center' }); return r ? 1 : 'no row'; })()" },
   { name: "parkrun-barcode-sheet", seed: profileSeed(PARKRUN_SAT), steps: [PARKRUN_ID, "(() => { render(); const r = document.getElementById('pbToday'); if (!r) return 'no row'; r.click(); return 'sheet'; })()"], wait: 600 },
+  // R7 — the Profile as an account page, with and without run history. ⚠️ #view scrolls, not the document, so --full
+  // hangs here: the lower part of the page is its own picture, scrolled in a step.
+  { name: "account-new", seed: profileSeed(), steps: [PROFILE], wait: 400 },
+  { name: "account-new-lower", seed: profileSeed(), steps: [PROFILE], wait: 400, scroll: VIEW_BOTTOM },
+  { name: "account-runs", seed: "sam", runs: true, steps: [PROFILE], wait: 400 },
+  { name: "account-runs-mid", seed: "sam", runs: true, steps: [PROFILE], wait: 400, scroll: "(() => { document.getElementById('view').scrollTop = 520; return 1; })()" },
+  { name: "account-runs-lower", seed: "sam", runs: true, steps: [PROFILE], wait: 400, scroll: VIEW_BOTTOM },
+  { name: "find-race", seed: profileSeed(), steps: [PROFILE, "(() => { document.querySelector('#view [data-pf=\"races\"]').click(); return 1; })()"], wait: 500 },
+  { name: "find-race-sheet", seed: profileSeed(), steps: [PROFILE, "(() => { document.querySelector('#view [data-pf=\"races\"]').click(); return 1; })()",
+    "(() => { const r = document.querySelector('#view [data-rfpick]'); if (!r) return 'no row'; r.click(); return 'sheet'; })()"], wait: 600 },
+  { name: "find-race-wizard", seed: profileSeed(), steps: [PROFILE, "(() => { document.querySelector('#view [data-pf=\"races\"]').click(); return 1; })()",
+    "(() => { const r = document.querySelector('#view [data-rfpick]'); if (!r) return 'no row'; r.click(); return 'sheet'; })()",
+    "(() => { const b = document.querySelector('[data-rfconfirm]'); if (!b) return 'no confirm'; b.click(); return 'confirmed'; })()",
+    "(() => { const at = wizStepIds().indexOf('race'); for (let i = 0; i <= at; i++) { captureSetupFields(); state.wizStep = i; render(); } return at; })()"], wait: 600 },
 ];
 
 // ---- the clock: the page's Date moved to a chosen day, 07:10, and running on from there ------------------------

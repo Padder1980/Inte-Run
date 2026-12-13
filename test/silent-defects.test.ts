@@ -723,12 +723,34 @@ test("⚠️ the profile is a summary you can read, with the form behind it", ()
   // R6 (2026-12-11): the training rows (Goal, Current fitness, Training rhythm, Current context) moved to Manage plan,
   // which the Profile links to. What the Profile keeps is about the person. test/manage-page.test.ts holds the other half:
   // every training answer is reachable from Manage plan.
-  for (const sec of ["You and your plan", "Connections", "Preferences", "Account"]) {
-    assert.ok(fn.includes(sec), "the profile has no " + sec + " section");
+  // R7 (2026-12-11): the Profile is an account page — My stuff, My preferences, Inte-Run, then Delete everything — with
+  // one line to Manage plan and Edit profile (the You topic) by the name. Only rows for things that exist.
+  for (const sec of ["My stuff", "My preferences", "Inte-Run"]) {
+    assert.ok(fn.includes("<span>" + sec + "</span>"), "the profile has no " + sec + " section");
   }
-  for (const row of ["Manage plan", "About you", "Motivation"]) {
+  for (const row of ["Apps and devices", "Shoes", "parkrun barcode", "Best times", "Motivation",
+    "Voice coaching", "Notifications", "Appearance", "Units", "Heart-rate zones", "Privacy and safety", "Your data",
+    "Find a race", "Pace calculator", "Replay the tours", "Help", "Privacy policy and terms"]) {
     assert.ok(fn.includes('label: "' + row + '"'), "no " + row + " row");
   }
+  assert.match(fn, /data-pf="setup:you">Edit profile</, "there is no Edit profile");
+  assert.match(fn, /data-pf="manage"[^>]*>[\s\S]{0,200}Manage plan/, "the Profile does not say where the plan went");
+  assert.match(fn, /data-pf="delete">Delete everything/, "Delete everything is not on the Profile");
+  for (const word of ["Premium", "Subscription", "Refer a friend", "Shop", "Merch"]) {
+    assert.ok(!fn.includes(word), "the Profile offers " + word + ", which does not exist");
+  }
+  // ⚠️ EVERY ROW IS WIRED: each action is one the data-pf handler answers, or a Support page it opens.
+  const wireSrc = fnSrc("wire");
+  const det = fnSrc("supportDetail");
+  const acts = [...new Set([...fn.matchAll(/(?:action: |data-pf=)"([a-z:]+)"/g)].map((m) => m[1]!))];
+  for (const a of acts) {
+    const ok = a.indexOf("setup:") === 0 || wireSrc.includes('to === "' + a + '"') || det.includes('id === "' + a + '"');
+    assert.ok(ok, "the Profile row " + a + " opens nothing");
+  }
+  // The figures are the runner's own, and absent is absent: no runs, no strip; no streak, no streak cell.
+  const st = fnSrc("profStatsHtml");
+  assert.match(st, /if \(!\(t\.runs > 0\)\) return ""/, "the figures strip shows with no runs");
+  assert.match(st, /if \(streak > 0\)/, "the streak shows as 0");
   for (const row of ["Goal", "Current fitness", "Training rhythm", "Current context"]) {
     assert.ok(!fn.includes('label: "' + row + '"'), "the " + row + " row is back on the Profile; it lives in Manage plan");
   }
@@ -738,13 +760,16 @@ test("⚠️ the profile is a summary you can read, with the form behind it", ()
   const topics = [...fn.matchAll(/action: "setup:([a-z]+)"/g)].map((m) => m[1]!);
   // ⚠️ DISTINCT, not a fixed count — the count was 4 and became 5 the moment voice coaching gained a
   // row, and a guard that fails on a legitimate addition is a guard somebody deletes.
-  for (const t of ["you", "why", "voice"]) {
+  // R7: "you" is opened by Edit profile (and the photo and the name), not by a row of its own.
+  for (const t of ["why", "voice"]) {
     assert.ok(topics.includes(t), "no scoped edit for " + t);
   }
+  assert.ok(!topics.includes("you"), "About you is a row again; Edit profile opens it");
+  topics.push("you");
   assert.equal(new Set(topics).size, topics.length, "two rows open the same questions: " + topics.join(","));
   // R6: the whole form is reached from any one question ("Show every question"), no longer from a section Edit link.
   assert.match(fnSrc("applySetupFocus"), /id="setupAll">Show every question/, "nothing opens every question any more");
-  assert.match(fn, /action: "manage"/, "the Profile does not lead to Manage plan");
+  assert.match(fn, /data-pf="manage"/, "the Profile does not lead to Manage plan");
   const map = fnSrc("applySetupFocus");
   const defs = html.slice(html.indexOf("const SETUP_TOPICS"), html.indexOf("function applySetupFocus"));
   for (const t of topics) assert.ok(defs.includes(t + ":"), "no questions defined for topic " + t);

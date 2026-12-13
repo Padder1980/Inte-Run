@@ -2606,9 +2606,25 @@ select:focus-visible, textarea:focus-visible { outline: 2px solid var(--accent);
 .pf-av { flex: none; width: 60px; height: 60px; border-radius: var(--r-pill); overflow: hidden; background: var(--surface-2); display: grid; place-items: center; font-size: var(--t-hero); font-weight: 750; color: var(--accent); }
 .pf-av img { width: 100%; height: 100%; object-fit: cover; }
 .pf-av svg { width: 28px; height: 28px; }
-.pf-idb { min-width: 0; }
+.pf-idb { flex: 1; min-width: 0; }
+/* R7: the account page. Edit profile sits at the end of the name row; the figures strip and the Manage plan line follow
+   at the page's one gap (--s4), and the groups keep .pf-sec's rhythm. */
+.pf-editp { flex: none; min-height: 34px; padding: 0 var(--s3); font-size: var(--t-meta); font-weight: 650; border-radius: var(--r-pill); position: relative; }
+.pf-editp::after { content: ""; position: absolute; inset: -5px 0; }
+.pf-stats { display: flex; margin: 0 0 var(--s4); padding: var(--s3) 0; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-card); }
+.pf-st { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 0 var(--s1); border-left: 1px solid var(--line); }
+.pf-st:first-child { border-left: 0; }
+.pf-st b { font-size: var(--t-card); font-weight: 780; letter-spacing: -.02em; color: var(--ink); white-space: nowrap; }
+.pf-st span { font-size: var(--t-meta); color: var(--ink-soft); white-space: nowrap; }
+.pf-mgline { display: flex; align-items: center; gap: var(--s3); width: 100%; min-height: 56px; padding: var(--s3) var(--s4); text-align: left; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-card); color: inherit; font: inherit; cursor: pointer; }
+.pf-mgt { flex: 1; min-width: 0; font-size: var(--t-body); color: var(--ink-soft); }
+.pf-mgt b { color: var(--ink); font-weight: 700; }
+.pf-delw { margin: var(--s5) 0 var(--s2); }
+.pf-del { display: flex; width: 100%; justify-content: center; min-height: var(--tap); font-size: var(--t-body); }
+.pf-deln { margin: var(--s2) 2px 0; font-size: var(--t-meta); color: var(--ink-soft); text-align: center; }
+.rb-lead { margin: 0 0 var(--s4); font-size: var(--t-body); color: var(--ink-soft); }
 .pf-av { border: 0; cursor: pointer; padding: 0; }
-.pf-name { background: none; border: 0; padding: 0; text-align: left; cursor: pointer; font-size: var(--t-hero); font-weight: 780; letter-spacing: -.02em; color: var(--ink); }
+.pf-name { display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; background: none; border: 0; padding: 0; text-align: left; cursor: pointer; font-size: var(--t-hero); font-weight: 780; letter-spacing: -.02em; color: var(--ink); }
 .pf-sub { font-size: var(--t-meta); color: var(--ink-soft); margin-top: 2px; }
 .pf-sec { display: flex; align-items: baseline; justify-content: space-between; gap: var(--s3); margin: var(--s5) 2px var(--s2); }
 .pf-sec > span:first-child { font-size: var(--t-section); font-weight: 750; letter-spacing: -.02em; color: var(--ink); }
@@ -27699,6 +27715,46 @@ function closeProfileEdit() {
   state.setupFocus = null;
   closeSheet();
 }
+/**
+ * ⚠️⚠️ R7 (PLAN.md Track R, 2026-12-11) — THE PROFILE IS AN ACCOUNT PAGE. The owner, from Runna's: photo, name and Edit
+ * profile; a strip of the runner's own figures; one line to Manage plan (R6 moved every training answer there); then
+ * My stuff, My preferences, Inte-Run, and Delete everything at the foot.
+ * ⚠️ ONLY ROWS FOR THINGS THAT EXIST: no subscription, referral or shop (the owner cut subscriptions; a row for a
+ * tier that does not exist is a promise the app cannot keep). Every row opens a screen the app already had.
+ * ⚠️ THE FIGURES ARE THE PERMANENT HISTORY'S (logTotals, logStreakWeeks — the same numbers as the Logbook), and a
+ * figure that is not there is not shown: no runs, no strip; no streak this week or last, no streak cell. Never a 0.
+ */
+function profStatsHtml() {
+  const t = logTotals();
+  if (!(t.runs > 0)) return "";
+  const streak = logStreakWeeks();
+  const cells = [[t.runs.toLocaleString("en-GB"), t.runs === 1 ? "run" : "runs"]];
+  if (t.km > 0) cells.push([(t.km >= 100 ? Math.round(t.km) : Math.round(t.km * 10) / 10).toLocaleString("en-GB"), "km"]);
+  if (t.sec > 0) {
+    const h = Math.floor(t.sec / 3600), m = Math.round((t.sec % 3600) / 60);
+    cells.push([h ? h.toLocaleString("en-GB") + "h " + m + "m" : m + "m", "time"]);
+  }
+  if (streak > 0) cells.push([String(streak), streak === 1 ? "week streak" : "week streak"]);
+  return '<div class="pf-stats" data-tour="pf-stats">' + cells.map((c) =>
+    '<div class="pf-st"><b class="num">' + esc(c[0]) + '</b><span>' + c[1] + '</span></div>').join("") + '</div>';
+}
+/** How many distances have a best time (Performance › Best times), or "None yet". */
+function profBestsValue() {
+  let n = 0;
+  try { n = RC.runBests(runBestRows()).length; } catch (e) { n = 0; }
+  return n ? n + (n === 1 ? " distance" : " distances") : "None yet";
+}
+function profZonesValue() {
+  const measured = Number(profile.maxHr) || 0;
+  if (measured >= 120 && measured <= 230) return "Max " + measured + " bpm";
+  return profile.age ? "From your age" : "Not set";
+}
+/** Delete everything — ONE flow, from Profile and from Your data (the confirm, then deleteEverything). */
+function confirmDeleteEverything() {
+  confirmSheet("Delete everything?",
+    "Your runs, plan, profile, chats, photos and settings will be deleted from this phone, and Strava disconnected. This can’t be undone.",
+    "Delete everything", deleteEverything);
+}
 function viewProfile() {
   const shoes = loadShoes().filter((x) => !x.retiredIso);
   const act = activeShoe();
@@ -27711,33 +27767,76 @@ function viewProfile() {
       '<button class="pf-av" data-pf="setup:you" aria-label="Change your photo or name">' + avatarInner(profile) + '</button>' +
       '<div class="pf-idb"><button class="pf-name" data-pf="setup:you">' + esc(profile.name || "Your profile") + '</button>' +
       '<div class="pf-sub">' + esc(profPlanStatus()) + '</div></div>' +
+      // R7: name, photo, age and sex (the "you" topic, through the same save and preview).
+      '<button class="ui-btn pf-editp" data-pf="setup:you">Edit profile</button>' +
     '</div>' +
-    // R6 (2026-12-11): THE TRAINING ROWS LEFT FOR MANAGE PLAN (goal, fitness, days, coming back). What stays is about
-    // the person: age and sex (inside "About you", through the same save and preview) and why they run.
-    '<div class="pf-sec"><span>You and your plan</span></div>' +
-    '<div class="card pf-card" data-tour="pf-training">' +
-      profRow({ icon: "plan", colour: "var(--build)", label: "Manage plan", value: "Goal, level, days", action: "manage" }) +
-      profRow({ icon: "person", colour: "var(--steady)", label: "About you", value: profile.age ? "Age " + profile.age : "Name, photo, age", action: "setup:you" }) +
-      profRow({ icon: "flame", colour: "var(--ease)", label: "Motivation", value: profWhy(), action: "setup:why" }) +
-    '</div>' +
-    '<div class="pf-sec"><span>Connections</span></div>' +
-    '<div class="card pf-card" data-tour="pf-connect">' +
-      profRow({ icon: "devices", colour: "var(--base)", label: "Apps & devices", value: devices, action: "connect" }) +
+    profStatsHtml() +
+    // R6 moved every training answer to Manage plan; the Profile says where they went, once.
+    '<button class="pf-mgline" data-pf="manage" data-tour="pf-plan">' +
+      '<span class="pf-ic" style="--pc:var(--build)">' + ICON.plan + '</span>' +
+      '<span class="pf-mgt">Your plan and training settings are in <b>Manage plan</b></span>' +
+      '<span class="sd-chev" aria-hidden="true">›</span></button>' +
+    '<div class="pf-sec"><span>My stuff</span></div>' +
+    '<div class="card pf-card" data-tour="pf-stuff">' +
+      profRow({ icon: "devices", colour: "var(--base)", label: "Apps and devices", value: devices, action: "connect" }) +
       profRow({ icon: "rEasy", colour: "var(--eff-easy)", label: "Shoes", value: shoes.length ? (act ? act.name : shoes.length + " in the rack") : "None yet", action: "shoes" }) +
       // R5: lower case always, even at the start of a row (parkrun's own spelling).
       profRow({ icon: "barcode", colour: "var(--accent)", label: "parkrun barcode", value: loadParkrunId() || "Not added", action: "parkrun" }) +
+      profRow({ icon: "trendUp", colour: "var(--peak)", label: "Best times", value: profBestsValue(), action: "besttimes" }) +
+      profRow({ icon: "flame", colour: "var(--ease)", label: "Motivation", value: profWhy(), action: "setup:why" }) +
     '</div>' +
-    '<div class="pf-sec"><span>Preferences</span></div>' +
+    '<div class="pf-sec"><span>My preferences</span></div>' +
     '<div class="card pf-card" data-tour="pf-prefs">' +
+      profRow({ icon: "vox", colour: "var(--accent)", label: "Voice coaching", value: coachEnabled() ? (((RC.COACHES || {})[COACH.cfg.coach] || {}).name || "On") : "Off", action: "setup:voice" }) +
       profRow({ icon: "bell", colour: "var(--ease)", label: "Notifications", value: remind, action: "reminders" }) +
       profRow({ icon: "theme", colour: "var(--taper)", label: "Appearance", value: themeSet ? (themeSet === "dark" ? "Dark" : "Light") : "System", action: "theme" }) +
-      profRow({ icon: "vox", colour: "var(--accent)", label: "Voice coaching", value: coachEnabled() ? (((RC.COACHES || {})[COACH.cfg.coach] || {}).name || "On") : "Off", action: "setup:voice" }) +
-    '</div>' +
-    '<div class="pf-sec"><span>Account</span></div>' +
-    '<div class="card pf-card" data-tour="pf-account">' +
+      profRow({ icon: "wxSun", colour: "var(--peak)", label: "Units", value: tempUnit() === "f" ? "Fahrenheit" : "Celsius", action: "units" }) +
+      profRow({ icon: "gauge", colour: "var(--rest)", label: "Heart-rate zones", value: profZonesValue(), action: "zones" }) +
+      profRow({ icon: "heart", colour: "var(--rest)", label: "Privacy and safety", value: "", action: "safety" }) +
       profRow({ icon: "share", colour: "var(--steady)", label: "Your data", value: "Back up or move", action: "data" }) +
-      profRow({ icon: "heart", colour: "var(--rest)", label: "Safety & privacy", value: "How we handle it", action: "safety" }) +
-    '</div>';
+    '</div>' +
+    '<div class="pf-sec"><span>Inte-Run</span></div>' +
+    '<div class="card pf-card" data-tour="pf-app">' +
+      profRow({ icon: "rRace", colour: "var(--build)", label: "Find a race", value: "Search races", action: "races" }) +
+      profRow({ icon: "timer", colour: "var(--accent)", label: "Pace calculator", value: "", action: "pace" }) +
+      profRow({ icon: "play", colour: "var(--accent)", label: "Replay the tours", value: "", action: "tours" }) +
+      profRow({ icon: "support", colour: "var(--steady)", label: "Help", value: "Guides and Alfie", action: "help" }) +
+      profRow({ icon: "lock", colour: "var(--steady)", label: "Privacy policy and terms", value: "", action: "legal" }) +
+    '</div>' +
+    '<div class="pf-delw"><button class="ctrl danger pf-del" data-pf="delete">Delete everything…</button>' +
+      '<p class="pf-deln">Deletes your runs, plan and settings from this phone. Export a backup first in Your data.</p></div>';
+}
+/**
+ * R7: Profile › Find a race — the race directory to browse, outside plan setup. A race tapped is confirmed on its sheet
+ * (raceConfirmHtml), and "Train for this race" starts plan setup with it chosen (raceTrainFor). Nothing here changes the
+ * plan the runner is on: the wizard does that only when it is finished, as it does for any new plan.
+ */
+function viewRaceBrowse() {
+  const dists = raceFinderDists();
+  return '<button class="backbtn" id="racesBack">‹ Profile</button>' +
+    '<p class="rb-lead">Races at the distances you can train for. Tap one to see it, and to start a plan for it.</p>' +
+    raceFinderHtml({ page: true, browse: true }, dists);
+}
+function openRaceBrowse() {
+  RACE_FINDER.q = ""; RACE_FINDER.dist = ""; RACE_FINDER.more = false; RACE_FINDER.pr = null;
+  state.screen = "races";
+  render();
+}
+/**
+ * "Train for this race", from Find a race: plan setup starts as any new plan does (startWizard), and the race goes into
+ * its draft — the same three answers a pick on the wizard's own race page writes (s_dist, s_date, s_raceevent) — so its
+ * race page opens on this race, with "Change race" beside it. Answers on the way (age, level) can still take a distance
+ * away; the race page then asks again (wizRaceChosen), as it would for a race picked there.
+ */
+function raceTrainFor(id) {
+  const e = (RC.RACE_DIRECTORY || []).find((r) => r.id === id);
+  if (!e) return;
+  const ev = { id: e.id, name: e.name, dist: e.dist, date: e.date, city: e.city, region: e.region || "", country: e.country };
+  closeSheet();
+  startWizard();
+  if (!draft.__f) draft.__f = {};
+  draft.__f.s_dist = e.dist; draft.__f.s_date = e.date; draft.__f.s_raceevent = JSON.stringify(ev);
+  draft.goalkind = "race";
 }
 /**
  * Support search. The owner ruled BUILD IT rather than a placeholder -- "the articles are markup in
@@ -30112,9 +30211,7 @@ function wireDataView() {
   const pp = $("pvPlace"); if (pp) pp.onclick = () => { placeNamesSet(!placeNamesOn()); render(); };
   const ph = $("pvHealth"); if (ph) ph.onclick = () => { healthSyncSet(!healthSyncOn()); render(); };
   const pd = $("pvDelete");
-  if (pd) pd.onclick = () => confirmSheet("Delete everything?",
-    "Your runs, plan, profile, chats, photos and settings will be deleted from this phone, and Strava disconnected. This can’t be undone.",
-    "Delete everything", deleteEverything);
+  if (pd) pd.onclick = confirmDeleteEverything;
   const im = $("bkImport"), f = $("bkFile");
   if (im && f) {
     im.onclick = () => { f.value = ""; f.click(); };
@@ -32645,9 +32742,10 @@ function raceResultsHtml(q, dist, dists) {
   // R3: in Manage plan's Add a race sheet the list is limited to what fits the plan, and says why the rest do not.
   if (RACE_FINDER.b) return bRaceResultsHtml(q, dist, RACE_FINDER.b);
   const opts = { fromIso: raceFromIso(), dists: dists, dist: dist || "" };
-  const out = RACE_FINDER.page ? "Tap ‘Add it yourself’ below." : "Choose your distance and date below instead.";
+  const out = RACE_FINDER.browse ? "Try a shorter word, or a town." : RACE_FINDER.page ? "Tap ‘Add it yourself’ below." : "Choose your distance and date below instead.";
   // R4: "A parkrun" heads the list (a 5K the runner may choose, the chip allowing it); a search that names a parkrun offers it.
-  const pr = parkrunRowsFor(q, dist, dists, null);
+  // R7: not on Find a race — its panel writes the race straight into plan setup's form, which is not on that screen.
+  const pr = RACE_FINDER.browse ? { html: "", said: false } : parkrunRowsFor(q, dist, dists, null);
   if (!String(q || "").trim()) {
     const all = RC.searchRaces(RC.RACE_DIRECTORY, "", Object.assign({ limit: 400 }, opts));
     const pop = all.filter((e) => e.popular === true);
@@ -32674,6 +32772,8 @@ function raceFinderHtml(cur, dists) {
   // button, because the distance and date are on the NEXT page, not below). Remembered for the list's repaints.
   RACE_FINDER.page = !!cur.page;
   RACE_FINDER.b = bw;
+  // R7: cur.browse — Profile › Find a race: a list to look through, outside plan setup (no parkrun panel, no "add it yourself").
+  RACE_FINDER.browse = !!cur.browse && !bw;
   // ⚠️ R1 (2026-12-03): THE HIDDEN FIELD SITS INSIDE THE QUESTION, so the profile page's "Goal" row owns it
   // (SETUP_TOPICS.goal, applySetupFocus). Outside it, the whole finder was hidden on that row: with a race chosen the
   // sheet showed a target time and nothing else, no race, no distance and no date.
@@ -32709,7 +32809,9 @@ function raceFinderHtml(cur, dists) {
   const fd = dists.indexOf(RACE_FINDER.dist) >= 0 ? RACE_FINDER.dist : "";
   const chips = [["", "All"]].concat(dists.map((d) => [d, RACE_CHIP[d] || d]));
   const page = cur.page || !!bw;
-  const foot = page
+  const foot = RACE_FINDER.browse
+    ? '<p class="rf-note">Don’t see your race? Start a new plan in Manage plan, and add it yourself.</p>'
+    : page
     ? '<div class="rf-manual"><div class="rf-manual-t">Don’t see your race?</div>' +
       '<button type="button" class="ctrl rf-manual-btn" data-rfmanual>Add it yourself</button>' +
       '<p class="rf-note">' + (bw ? "You’ll choose its distance and day yourself." : "You’ll choose its distance and date on the next page.") + '</p></div>'
@@ -32731,7 +32833,7 @@ function raceFinderHtml(cur, dists) {
  * R4: pr — the parkrun panel while it is open ({ shape, name, date, err }: which finder it was opened in, what is typed,
  * the Saturday, and why the last date or tap was refused), else null.
  */
-const RACE_FINDER = { q: "", dist: "", more: false, page: false, b: null, pr: null };
+const RACE_FINDER = { q: "", dist: "", more: false, page: false, b: null, pr: null, browse: false };
 /** The distances this runner's goal card offers — the finder never shows a race the card would refuse. */
 function raceFinderDists() {
   const st = (state.screen === "wizard" ? draft.status : (draft.status || profile.status)) || "regular";
@@ -33018,7 +33120,9 @@ function raceConfirmHtml(e) {
     '<p class="rc-name">Your plan will be called <b>' + esc(RC.racePlanName(e.name)) + '</b>.</p>' +
     '<div class="rc-acts"><button type="button" class="primary" data-rfconfirm="' + esc(e.id) + '">Train for this race</button>' +
     '<button type="button" class="ctrl" data-rfcancel>Not this one</button></div>' +
-    '<p class="rc-note">You can change your race later, from your Profile, under Goal.</p></div>';
+    (state.screen === "races"
+      ? '<p class="rc-note">This starts setting up a new plan, with this race chosen. Your current plan doesn’t change unless you finish.</p></div>'
+      : '<p class="rc-note">You can change your race later, in Manage plan.</p></div>');
 }
 function openRaceConfirm(id) {
   const e = (RC.RACE_DIRECTORY || []).find((r) => r.id === id);
@@ -33121,12 +33225,13 @@ function wireRaceFinder() {
     // R3: in Manage plan's Add a race sheet (the finder drawn with data-rfb) it is the smaller race, and lands in that sheet.
     if (pick && tg.closest("[data-rfb]")) { bRacePick(pick.getAttribute("data-rfpick")); return; }
     if (pick) {
-      const inSetup = state.screen === "wizard";
+      // R7: on Profile › Find a race a race is confirmed first too, and its confirm starts plan setup (raceTrainFor).
+      const inSetup = state.screen === "wizard" || state.screen === "races";
       if (inSetup) openRaceConfirm(pick.getAttribute("data-rfpick")); else racePick(pick.getAttribute("data-rfpick"));
       return;
     }
     const yes = tg.closest("[data-rfconfirm]");
-    if (yes) { raceConfirm(yes.getAttribute("data-rfconfirm")); return; }
+    if (yes) { if (state.screen === "races") raceTrainFor(yes.getAttribute("data-rfconfirm")); else raceConfirm(yes.getAttribute("data-rfconfirm")); return; }
     if (tg.closest("[data-rfcancel]")) { closeSheet(); return; }
     if (tg.closest("[data-rfmanual]")) { if (tg.closest("[data-rfb]")) bRaceManual(); else raceManualGo(); return; }
     if (tg.closest("[data-rfmore]")) {
@@ -49753,11 +49858,11 @@ function tourDefs() {
       { t: "#tourReplay", h: "See the tours again", b: "Tap here any time to see each screen’s tour again." },
     ] },
     profile: { title: "Profile", steps: [
-      { t: "#view .pf-id", h: "You", b: "Tap your picture or your name to change them." },
-      { t: '#view [data-tour="pf-training"]', h: "You and your plan", b: "Your goal, level and training days are in Manage plan. Your age and why you run are here." },
-      { t: '#view [data-tour="pf-connect"]', h: "Apps and shoes", b: "Connect your watch and other apps, and keep track of your shoes." },
-      { t: '#view [data-tour="pf-prefs"]', h: "Your settings", b: "Reminders, light or dark mode, and the voice that coaches you." },
-      { t: '#view [data-tour="pf-account"]', h: "Your data", b: "Back up your runs or move them to a new phone, and see how we keep them safe." },
+      { t: "#view .pf-id", h: "You", b: "Tap Edit profile to change your name, photo or age." },
+      { t: '#view [data-tour="pf-plan"]', h: "Your plan", b: "Your goal, level and training days are in Manage plan." },
+      { t: '#view [data-tour="pf-stuff"]', h: "My stuff", b: "Your watch and apps, shoes, parkrun barcode, best times and why you run." },
+      { t: '#view [data-tour="pf-prefs"]', h: "My preferences", b: "The voice that coaches you, reminders, light or dark, zones, and your data." },
+      { t: '#view [data-tour="pf-app"]', h: "Inte-Run", b: "Find a race, work out a pace, see these tours again, or get help." },
     ] },
     calendar: { title: "Calendar", steps: [
       { t: "#view .cal-hint", h: "Move a session", b: "Hold a session until it lifts, then drag it to another day in the same week." },
@@ -50335,6 +50440,15 @@ function render() {
     wire();
     return;
   }
+  if (state.screen === "races") {
+    $("topTitle").textContent = "Find a race";
+    v.innerHTML = viewRaceBrowse();
+    v.scrollTop = keepScroll;
+    document.querySelectorAll(".navbtn").forEach((b) => b.classList.remove("on"));
+    wire();
+    viewEnter(v, !sameScreen);
+    return;
+  }
   if (state.screen === "profile") {
     $("topTitle").textContent = "Profile";
     v.innerHTML = viewProfile();
@@ -50772,6 +50886,12 @@ function wire() {
     // exactly one implementation of what changing the theme does.
     if (to === "theme") { const t = $("themeBtn"); if (t) t.click(); render(); return; }
     if (to === "reminders") { openRemindersSheet(); return; }
+    // R7: the account page's own ways out, each to a screen that already existed.
+    if (to === "besttimes") { state.screen = null; state.support = null; state.tab = "activities"; state.actTab = "performance"; render(); return; }
+    if (to === "races") { openRaceBrowse(); return; }
+    if (to === "tours") { tourReplayAll(); return; }
+    if (to === "help") { state.screen = null; state.tab = "support"; state.support = null; state.supportFrom = null; render(); return; }
+    if (to === "delete") { confirmDeleteEverything(); return; }
     state.screen = null; state.tab = "support"; state.support = to;
     state.supportFrom = "profile";
     render();
@@ -50996,6 +51116,7 @@ function wire() {
     $("sheetOv").classList.add("on");
   });
   const tRe = $("tourReplay"); if (tRe) tRe.onclick = tourReplayAll;
+  const rcb = $("racesBack"); if (rcb) rcb.onclick = () => { state.screen = "profile"; render(); };
   document.querySelectorAll("[data-hub]").forEach((b) => b.onclick = () => { if (b.dataset.hub === "alfie") { openAlfie(); return; } state.support = b.dataset.hub; state.supportFrom = null; render(); });
   // Support library pages: play any movement, expand any guide.
   wireExDemos();

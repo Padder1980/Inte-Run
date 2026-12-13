@@ -1568,3 +1568,62 @@ the kit list unhidden; the page opened as a sheet).
 
 **Not done, and known.** The Profile's other groups are R7's. The start-date question rides with Days. A plan that has
 not been personalised can still open the page from the Profile (it shows the default plan's answers, as the form did).
+
+## ✅ R7 — THE PROFILE IS AN ACCOUNT PAGE (Track R, built 2026-12-11)
+
+**The owner's ask** (PLAN.md Track R, item 1, second half): "the Profile should look like Runna's (an account page)".
+R6 took the training answers to Manage plan; R7 rebuilt what was left.
+
+**What the runner gets** (`viewProfile`, top to bottom):
+- Photo, name, the plan line (`profPlanStatus`) and **Edit profile** (`.pf-editp`, `data-pf="setup:you"`). The photo and
+  the name still open the same topic. **About you is no longer a row**: Edit profile is its way in.
+- **The figures strip** (`profStatsHtml`): runs · km · time · week streak from `logTotals()` (the permanent history,
+  `state.hist`) and `logStreakWeeks()`. No runs → no strip. A figure that is not there is not shown: no km cell when
+  every run lacks a distance, no streak cell when the streak is 0. Never a 0. (The Logbook's own tile still shows its
+  streak as 0 — not touched.)
+- One line, `.pf-mgline` (`data-pf="manage"`): "Your plan and training settings are in Manage plan".
+- **My stuff** — Apps and devices (`connect`), Shoes, parkrun barcode, Best times (`besttimes` → the Performance tab,
+  value from `RC.runBests(runBestRows())`), Motivation (`setup:why`).
+- **My preferences** — Voice coaching (`setup:voice`), Notifications, Appearance, Units (`units`, Celsius/Fahrenheit),
+  Heart-rate zones (`zones`: a measured max, else "From your age"), Privacy and safety (`safety`), Your data (`data`).
+- **Inte-Run** — Find a race (`races`), Pace calculator (`pace`), Replay the tours (`tours` → `tourReplayAll`), Help
+  (`help` → the Support hub), Privacy policy and terms (`legal`).
+- **Delete everything…** at the foot (`data-pf="delete"`) → `confirmDeleteEverything()`, now the ONE confirm that Your
+  data's `#pvDelete` also calls.
+- Units, zones, pace and legal open their Support pages with `supportFrom = "profile"`, so back says "‹ Profile". They
+  are still in Support's Tools too (`HUB_TOOLS`); two ways in, one page.
+
+**Find a race** (`state.screen = "races"`, `viewRaceBrowse`, render branch above the profile's; back `#racesBack`).
+- The one race finder (`raceFinderHtml`) with `{ page: true, browse: true }`: `RACE_FINDER.browse` turns off the parkrun
+  row (its panel writes straight into plan setup's form, which is not on this screen) and swaps "Add it yourself" for
+  a note pointing at Manage plan › Start a new plan.
+- A tapped race opens its confirm sheet (the click handler treats `"races"` like `"wizard"`); the sheet's last line
+  says "This starts setting up a new plan… Your current plan doesn't change unless you finish."
+- **"Train for this race" → `raceTrainFor(id)`**: `startWizard()` (which renders and seeds the draft), then the race
+  goes into `draft.__f` — `s_dist`, `s_date`, `s_raceevent`, the same three a pick on the wizard's race page writes —
+  and `draft.goalkind = "race"`. ⚠️ AFTER `startWizard()`, never before: `seedSetupDraft` replaces the whole draft.
+  The wizard's race page then shows the race with "Change race" (`wizRaceChosen`). An answer on the way (age, level)
+  that takes the distance away makes the race page ask again — the same rule as a pick there.
+- Leaving plan setup (Back on its first page → Today) changes nothing: the plan is replaced only by finishing.
+- The confirm sheet's old line "change your race later, from your Profile, under Goal" was stale since R6; it now says
+  "in Manage plan".
+
+**Design.** One rhythm: the strip and the Manage plan line sit `--s4` apart, the groups keep `.pf-sec`. The strip's
+figures are `--t-card` (at `--t-section`, "13h 28m" touched its dividers at 375). Edit profile is 34px with a 44px
+`::after`. "Privacy and safety" has no value text (with one it wrapped to two lines). Find a race has no page heading
+(the top bar says it). Screenshots: `node tools/screen-shots.mjs account-new account-new-lower account-runs
+account-runs-mid account-runs-lower find-race find-race-sheet find-race-wizard` (lower parts scrolled in `#view`).
+
+**Tests.** `test/profile-page.test.ts` (new, real browser): the groups, Edit profile, the line, Delete everything, no
+strip with no runs; the figures equal the history's and never read 0 (a gap of weeks drops the streak cell); **every
+`[data-pf]` on the rendered page changes something when tapped, and a Support page it opens is one `supportDetail`
+knows** (an unknown id falls through to the guides and looks live); Delete everything opens its confirm and is NOT
+confirmed; Find a race → a race → Train for this race → plan setup with that race chosen, then out with the plan as it
+was. Restated: `silent-defects` (the sections and rows; every action answered by `wire` or `supportDetail`; no
+Premium/Subscription/Shop; "you" opened by Edit profile, not a row), `connected-apps-still` (the row's new label), the
+Profile tour (five steps: `.pf-id`, `pf-plan`, `pf-stuff`, `pf-prefs`, `pf-app` — not the strip, which a runner with no
+runs does not have). **6 of 6 re-breaks caught** (strip with no runs; a streak of 0 shown; Best times unwired; the
+confirm going to plan setup's own `raceConfirm`; the race not written into the draft; the Voice row dropped).
+
+**Not done, and known.** A parkrun is not offered on Find a race. "Best times" reads "None yet" for the screenshot runner
+(Sam's seeded runs carry no run ids, so `runBests` has nothing) — honest, the Performance tab says the same.

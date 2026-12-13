@@ -1,7 +1,6 @@
 # CLAUDE.md — Inte-Run
 
-**This file loads into every Claude session automatically, so it is kept short on purpose.** It holds only
-the rules nearly every task needs. The full history — every decision, measurement and trap — is in `notes/`,
+**This file loads into every Claude session, so it is kept short.** It holds only the rules nearly every task needs. The full history — every decision, measurement and trap — is in `notes/`,
 word for word. It moved there on 2026-09-28, when this file had grown to 1.29 MB (about 400,000 tokens) and
 was filling the context window by itself.
 
@@ -261,11 +260,10 @@ dormant until he deploys the Worker. **All eleven features are built. D4's kit i
 page `docs/submit/`, the store listing (`APPSTORE.md` §9), screenshots from `tools/store-shots.mjs` into the ignored
 `store-shots/`; the submission itself is his. ⚠️ CARTO's free tiles now all read "API KEY REQUIRED": an archive stops
 without `ios/mapbox-token.txt`. **Track R (approved 2026-12-03):** plan setup, Manage plan and the Profile to the
-Runna standard, from his screen recording — 14 build sessions under Track R in `PLAN.md`, one per session, each with
-its model. R0–**R4** are done (2026-12-03. R1: a save keeps your race; his ruling — race day never moves while a
+Runna standard — 14 build sessions under Track R in `PLAN.md`, one per session. R0–**R4** are done (2026-12-03. R1: a save keeps your race; his ruling — race day never moves while a
 named race is chosen, `raceDayFixed`. R2: a race page, popular first. R3: Add a race searches; a B-race's name is
-display only (`sessionTitleShown`). R4: a parkrun as a race (`kind: "parkrun"`); its UK list ships empty until parkrun
-says yes. R5 (2026-12-04): a parkrun barcode on the Profile, `src/barcode/code128.ts`, store `interun_parkrun_v1`. R6 (2026-12-11): Manage plan is a page (`state.screen = "manage"`) holding the training answers, a question a row (`MANAGE_TOPICS`). Each is the last chapter of `notes/plan-setup-wizard.md` (R2, R4, R5) or `notes/manage-plan.md`). **R7 is next.**
+display only (`sessionTitleShown`). R4: a parkrun as a race (`kind: "parkrun"`; its UK list is empty until parkrun
+says yes). R5: a parkrun barcode (`interun_parkrun_v1`). R6 (2026-12-11): Manage plan is a page holding the training answers (`MANAGE_TOPICS`). R7 (2026-12-11): the Profile is an account page, with Find a race (`state.screen = "races"`). Each is the last chapter of `notes/plan-setup-wizard.md` (R2, R4, R5) or `notes/manage-plan.md`). **R8a is next.**
 `PLAN.md` holds the full list and the Road Map is the live status; update both when a
 stage lands.
 
@@ -286,7 +284,7 @@ stage lands.
 | The plan setup wizard (B15, 2026-11-29): its steps and chapters, the suggested starting level (`recommendLevel`), the big goal (`profile.ambition`), "Why we ask" / "What this means", the previews (`wizPreviewPf`), the race page (R2), a parkrun as a race (R4), `tools/screen-shots.mjs` | `notes/plan-setup-wizard.md` |
 | First-visit screen tours (2026-11-29): `tourDefs` (11 tours), the seen store `interun_tour_seen_v1`, the spotlight overlay (z-index 84), who waits for whom (`tourKick`), Replay the tours, `test/screen-tours.test.ts` | `notes/screen-tours.md` |
 | The weekly review, "Make a week easier", the ease offer, the plan-rebuild moment, coming back after time off (B5), getting back on track after missed runs (B6) | `notes/plan-adaptation.md` |
-| Manage plan: pause, holiday / not 100%, skip one session (B2), a session's time of day (B3), move a session a week (B4) and session ids that name their calendar week, a pause that picks up where you left off (`blockFromIso`), week marking, plan history, Your plans and the plan queue, starting a stored plan (`adoptProf`), after race day (B9), move a workout (calendar drag), the menu's colours, a chosen race kept by every save and race day held while a race is named (R1), the Manage plan page (R6) | `notes/manage-plan.md` |
+| Manage plan: pause, holiday / not 100%, skip one session (B2), a session's time of day (B3), move a session a week (B4) and session ids that name their calendar week, a pause that picks up where you left off (`blockFromIso`), week marking, plan history, Your plans and the plan queue, starting a stored plan (`adoptProf`), after race day (B9), move a workout (calendar drag), the menu's colours, a chosen race kept by every save and race day held while a race is named (R1), the Manage plan page (R6), the Profile as an account page and Find a race (R7) | `notes/manage-plan.md` |
 | The native iPhone app: WebHost, the over-the-air web layer, the keyboard pan, viewport and status bar, installing, TestFlight, the toolchain, Apple Health | `notes/ios-native.md` |
 | The Apple Watch app: payload, companion, mirroring, Live Activities, starting runs from the phone, the watch redesign | `notes/watch.md` |
 | The 2026-08-21 watch batch: the companion screen, pace derivation, cadence, count-in beats, wrist controls | `notes/watch-batch.md` |

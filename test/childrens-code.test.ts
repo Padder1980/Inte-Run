@@ -433,7 +433,9 @@ test("Your data shows each switch with the runner's real default, and every cont
   for (const id of ["pvAlfie", "pvPlace", "pvHealth", "pvDelete"]) {
     assert.ok(new RegExp('\\$\\("' + id + '"\\);\\s*if \\(\\w+\\) \\w+\\.onclick').test(wire), id + " is wired");
   }
-  assert.ok(/confirmSheet\([^]*?deleteEverything\)/.test(wire), "Delete everything asks first, and then really deletes");
+  // R7: one confirm, shared with Profile › Delete everything (confirmDeleteEverything).
+  assert.ok(/\.onclick = confirmDeleteEverything/.test(wire), "Your data's Delete everything does not go through the one confirm");
+  assert.ok(/confirmSheet\([^]*?deleteEverything\)/.test(fnOf("confirmDeleteEverything")), "Delete everything asks first, and then really deletes");
   assert.ok(fnOf("dataView").indexOf("privacyCardHtml()") < fnOf("dataView").indexOf("On this device"), "privacy comes first on the page");
 });
 

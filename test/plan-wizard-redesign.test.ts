@@ -175,7 +175,8 @@ test("every new control is wired: the date and target buttons, the answer cards,
   assert.match(ww, /\$\("wizUseTarget"\)[\s\S]*\.onclick =/);
   assert.match(ww, /\$\("wizUseDate"\)[\s\S]*\.onclick =/);
   const wire = decomment(fnBody("wireWizard"));
-  for (const s of ["wireWizUseTarget()", "wizGoalInfoPaint", "wizPaceMeansPaint", 'bindTimeInput(amt)', "tune.ontoggle"]) assert.ok(wire.includes(s), "wireWizard lost " + s);
+  // R8b: "Fine-tune" left the schedule page for Set for you — its Edit button and its long-run select are wired instead.
+  for (const s of ["wireWizUseTarget()", "wizGoalInfoPaint", "wizPaceMeansPaint", 'bindTimeInput(amt)', '$("wizTuneEdit")', "tuneEdit.onclick =", '$("s_longmax")']) assert.ok(wire.includes(s), "wireWizard lost " + s);
   // Every answer group the wizard draws is a [data-set] group, which bindSegButtons wires — and in the wizard it redraws the
   // step, so the "What this means" panel follows the tap.
   const seg = decomment(fnBody("bindSegButtons"));

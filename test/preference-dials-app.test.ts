@@ -155,9 +155,16 @@ test("BLOCKER: the form saves what is on screen, the stored answer when it is no
   assert.equal(pf.volGrowth, "steady"); assert.equal(pf.hardDays, "challenging"); assert.equal(pf.longMax, 0, "No limit did not clear the limit");
   box.els.s_longmax.value = "90";
   assert.equal(draftFromForm().longMax, 90);
-  // A new plan starts without a limit: the wizard has no long-run question (it needs a built plan to know its choices).
+  // A new plan never inherits the old plan's limit (75 is stored): with no answer on plan setup it starts with none.
+  // ⚠️ RESTATED, NOT RELAXED (R8b, 2026-12-13): plan setup's "Set for you" now offers the SAME long-run question as Manage
+  // plan (buildsQsHtml, its choices asked of the wizard's preview), so the runner's own answer there is saved — and only that.
   box.state.screen = "wizard";
+  delete box.els.s_longmax;
   assert.equal(draftFromForm().longMax, 0, "the wizard carried a long-run limit into a new plan");
+  box.draft.__f.s_longmax = "60";
+  assert.equal(draftFromForm().longMax, 60, "the long-run limit chosen on Set for you is not saved");
+  box.draft.__f.s_longmax = "0";
+  assert.equal(draftFromForm().longMax, 0, "No limit on Set for you did not clear the limit");
   // A runner who never answered gets the defaults.
   const fresh = sandbox();
   formOn(fresh);
@@ -285,8 +292,15 @@ test("BLOCKER: hard days hide exactly where the engine ignores them, and say why
   // ⚠️ RESTATED, NOT RELAXED (the plan setup redesign, 2026-11-29): the wizard's hard-days question moved to "When will you
   // run?", after the days are chosen, and is gated by hardDialWhy itself — the one definition tested above for every
   // status, age and day count — plus no race. A second copy of the rule in the wizard is exactly what this replaced.
-  assert.match(decomment(SRC), /const showHard = !goalNoRaceNow\(\) && !hardDialWhy\(st, draft\.days, wizFieldVal\("s_age"\)\);/,
-    "the wizard asks a young runner about hard days");
+  // ⚠️ RESTATED AGAIN (R8b, 2026-12-13): it moved to "Set for you", and the wizard now draws MANAGE PLAN'S OWN question
+  // (buildsQsHtml → hardQHtml, gated above by hardDialWhy and no race), so there is no wizard copy of the rule at all. Its
+  // row says why it is closed through the same hardDialWhy, with the age the save will store.
+  const wb = decomment(SRC);
+  assert.match(wb, /if \(id === "tuned"\) \{[\s\S]*?buildsQsHtml\(pf\)/, "Set for you does not draw Manage plan's How it builds controls");
+  assert.match(wb, /function buildsQsHtml\(p\) \{\s*return hardQHtml\(p\) \+/, "the shared component lost the hard-days question");
+  assert.match(wb, /const hOff = nr \? "[^"]+" : hardDialWhy\(pf\.status, pf\.daysPerWeek, pf\.age\);/, "the wizard asks a young runner about hard days");
+  b.els.s_age.value = "15";
+  assert.match(b.api.hardQHtml({ ...b.profile, status: "regular", daysPerWeek: 6 }), /id="hardQ" style="display:none"/, "the shared question shows a 15-year-old the hard days");
 });
 
 test("BLOCKER: the growth question needs a mileage to grow from, and never shows on a beginner track", () => {

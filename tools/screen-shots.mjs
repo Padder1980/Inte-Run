@@ -91,6 +91,10 @@ const REBUILD_ROAD = "(() => { profile.road = roadFromProposal(roadProposalFor(p
 const PARKRUN_PAGE = "(() => { state.screen = null; state.tab = 'support'; state.support = 'parkrun'; state.supportFrom = 'profile'; render(); return document.getElementById('pbCard') ? 'card' : 'box'; })()";
 // R7: the Profile, and the foot of a page that scrolls inside #view.
 const PROFILE = "document.getElementById('profileBtn').click()";
+// R8b: a 10K at 40 km a week on five days — a plan that keeps shorter long runs, so Set for you has all three dials to offer.
+const R8B_TEN = "draft.days = '5'; draft.goalkind = 'race'; draft.raceManual = '1'; draft.amb = '10k'; draft.__f.s_dist = '10k'; draft.__f.s_date = '2027-05-16'; draft.__f.s_target = '50:00'; draft.__f.s_volume = '40'; render()";
+// Scroll whatever scrolls the page (the window, #view) to this share of its height.
+const R8B_SCROLL = (f) => "(() => { const els = [document.scrollingElement, document.getElementById('view')].filter(Boolean); els.forEach((e) => { e.scrollTop = (e.scrollHeight - e.clientHeight) * " + f + "; }); return 'scrolled'; })()";
 const R8A_RACE = "draft.days = '4'; draft.goalkind = 'race'; draft.raceManual = '1'; draft.__f.s_dist = 'half'; draft.__f.s_date = '2027-05-16'; draft.__f.s_target = '1:55:00'; render()";
 const VIEW_BOTTOM = "(() => { const v = document.getElementById('view'); v.scrollTop = v.scrollHeight; return 1; })()";
 const PARKRUN_ID = "(() => { saveParkrunId('A1234567'); return loadParkrunId(); })()";
@@ -216,6 +220,16 @@ export const SCENES = [
   { name: "r8a-start-norace", seed: "new", steps: [wizardAt("start", "adult", "draft.goalkind = 'norace'; render()")] },
   { name: "r8a-summary", seed: "new", steps: [wizardAt("summary", "adult", R8A_RACE)] },
   { name: "r8a-close", seed: "new", steps: [wizardAt("plan", "adult", R8A_RACE), "(() => { document.getElementById('wizClose').click(); return 'asked'; })()"], wait: 400 },
+  // R8b: Set for you (a 10K at 40 km a week on five days, so all three dials can be chosen; a habit-builder, for whom none can),
+  // its Edit open, the read-back, a summary whose plan cannot be built, and the ready card after Start my plan.
+  { name: "r8b-tuned", seed: "new", steps: [wizardAt("tuned", "adult", R8B_TEN)] },
+  { name: "r8b-tuned-edit", seed: "new", steps: [wizardAt("tuned", "adult", R8B_TEN), "(() => { document.getElementById('wizTuneEdit').click(); return 'edit'; })()"] },
+  { name: "r8b-tuned-beginner", seed: "new", steps: [wizardAt("tuned", "adult", "draft.status = 'building'; " + R8A_RACE)] },
+  { name: "r8b-summary", seed: "new", steps: [wizardAt("summary", "adult", R8A_RACE + "; draft.strength = '2'; draft.wizRemind = '1'")] },
+  { name: "r8b-summary-mid", seed: "new", steps: [wizardAt("summary", "adult", R8A_RACE + "; draft.strength = '2'; draft.wizRemind = '1'"), R8B_SCROLL(0.5)] },
+  { name: "r8b-summary-end", seed: "new", steps: [wizardAt("summary", "adult", R8A_RACE + "; draft.strength = '2'; draft.wizRemind = '1'"), R8B_SCROLL(1)] },
+  { name: "r8b-summary-fail", seed: "new", steps: [wizardAt("summary", "adult", R8A_RACE + "; draft.__f.s_startdate = '2027-06-01'; render()")] },
+  { name: "r8b-ready", seed: "new", steps: [wizardAt("summary", "adult", R8A_RACE + "; draft.wizRemind = '0'"), "(() => { document.getElementById('wizNext').click(); return 'started'; })()"], wait: 1500 },
 ];
 
 // ---- the clock: the page's Date moved to a chosen day, 07:10, and running on from there ------------------------

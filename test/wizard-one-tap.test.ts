@@ -178,11 +178,17 @@ test("BLOCKER: the start page — weeks from the engine for each start, and the 
   await waitFor("document.querySelector('#view [data-v=\"tomorrow\"].on')", 3000, "Tomorrow to light");
   assert.equal(await ev("document.getElementById('s_startdate').value"), tomorrow, "the field the build reads does not hold tomorrow");
   assert.match(await ev("document.getElementById('wizStartMeans').textContent") as string, new RegExp(await ev("isoWeekday(" + JSON.stringify(tomorrow) + ")") as string));
+  // R8b: "Set for you" comes between the start page and the summary.
+  await ev("document.getElementById('wizNext').click(); 1");
+  await waitFor("wizStepIds()[state.wizStep] === 'tuned'", 5000, "Set for you");
   await ev("document.getElementById('wizNext').click(); 1");
   await waitFor("wizStepIds()[state.wizStep] === 'summary'", 5000, "the summary");
   await ev("document.getElementById('wizNext').click(); 1");
   await waitFor("state.screen !== 'wizard'", 8000, "the plan to start");
   assert.equal(await ev("profile.startDateIso"), tomorrow, "the plan was not saved from the start the runner chose");
+  await waitFor("document.getElementById('pmGo')", 4000, "Your plan is ready");
+  await ev("document.getElementById('pmGo').click(); 1");
+  await waitFor("typeof EXTRAS !== 'undefined' && EXTRAS", 3000, "the extras offer after Go to Today");
   await ev("(() => { try { closeExtras(); } catch (e) {} return 1; })()");
 });
 

@@ -231,12 +231,16 @@ test("BLOCKER: a new runner finds their race — popular races, a tap, the confi
 
   // Through the rest with Next, and Start my plan. (Reminders off: this is about the race.)
   await ev("(() => { draft.wizRemind = '0'; return 1; })()");
-  for (const want of ["plan", "strength", "schedule", "start", "summary"]) {
+  // R8b: "Set for you" (tuned) sits between the start page and the summary.
+  for (const want of ["plan", "strength", "schedule", "start", "tuned", "summary"]) {
     await tap("#wizNext");
     await waitFor("wizStepIds()[state.wizStep] === " + JSON.stringify(want), 5000, "the " + want + " step");
   }
   await tap("#wizNext");
   await waitFor("state.screen !== 'wizard' && profile.personalized === true", 8000, "the plan to start");
+  // R8b: the plan moment ends on "Your plan is ready"; Go to Today closes it.
+  await waitFor("document.getElementById('pmGo')", 4000, "Your plan is ready");
+  await tap("#pmGo");
   const saved = await ev("({ name: profile.raceEvent && profile.raceEvent.name, id: profile.raceEvent && profile.raceEvent.id, date: profile.raceDate, dist: profile.goalDist, noRace: profile.noRace === true, called: planName({ at: '', prof: profile }) })") as Record<string, unknown>;
   assert.equal(saved.name, RACE.name, "the plan was not saved with the race");
   assert.equal(saved.id, RACE.id);

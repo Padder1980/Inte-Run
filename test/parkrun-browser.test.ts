@@ -184,6 +184,9 @@ test("BLOCKER: a new runner picks their parkrun and a Saturday — and the plan 
   assert.equal(await step(), "summary");
   await tap("#wizNext");
   await waitFor("state.screen !== 'wizard' && profile.personalized === true", 8000, "the plan to start");
+  // R8b: the plan moment ends on "Your plan is ready"; Go to Today closes it.
+  await waitFor("document.getElementById('pmGo')", 4000, "Your plan is ready");
+  await tap("#pmGo");
   assert.deepEqual(await ev("profile.raceEvent"), { kind: "parkrun", name: "Hartlepool parkrun", dist: "5k", date: sats[5] }, "the plan was not saved with the parkrun");
   assert.deepEqual(await ev("[profile.goalDist, profile.raceDate, profile.noRace === true]"), ["5k", sats[5], false]);
   assert.deepEqual(await ev("raceDayFixed()"), await ev("profile.raceEvent"), "race day is not held for the parkrun");

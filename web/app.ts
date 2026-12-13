@@ -3330,6 +3330,37 @@ select:focus-visible, textarea:focus-visible { outline: 2px solid var(--accent);
 .wz-fw-m { flex: 0 0 auto; color: var(--ink-faint); font-variant-numeric: tabular-nums; }
 .wz-next-list { margin: 0; padding-left: 20px; font-size: var(--t-meta); line-height: 1.55; color: var(--ink-soft); }
 .wz-next-list li + li { margin-top: 4px; }
+/* ===== R8b (2026-12-13): "Set for you", the read-back, and "Your plan is ready" =====
+   One rhythm: each list is one bordered card with hairlines between its rows; the sections around them own the gaps. */
+.wz-set { list-style: none; margin: 0; padding: 0; border: 1px solid var(--line); border-radius: var(--r-card); background: var(--surface); }
+.wz-set-row { display: flex; flex-direction: column; gap: var(--s1); padding: var(--s3) 14px; }
+.wz-set-row + .wz-set-row { border-top: 1px solid var(--line); }
+.wz-set-top { display: flex; align-items: baseline; justify-content: space-between; gap: var(--s2); }
+.wz-set-k { font-size: var(--t-meta); font-weight: 700; color: var(--ink-soft); }
+.wz-set-v { flex: 0 0 auto; font-size: var(--t-body); font-weight: 800; color: var(--accent); text-align: right; }
+.wz-set-v.off { color: var(--ink-faint); font-weight: 700; }
+.wz-set-why { margin: 0; font-size: var(--t-meta); line-height: 1.5; color: var(--ink); }
+.wz-set-edit { display: block; width: 100%; min-height: var(--tap); font-size: 16px; font-weight: 700; color: var(--accent); }
+/* The rows above already say why a dial is closed: the component's own closed-dial lines would say it twice here. */
+.wz-set-ed #hardWhy, .wz-set-ed #growthWhy { display: none !important; }
+.wz-rb { list-style: none; margin: 0; padding: 0; border: 1px solid var(--line); border-radius: var(--r-ctl); background: var(--surface); }
+.wz-rb li { padding: 10px 12px; font-size: var(--t-meta); line-height: 1.5; color: var(--ink); }
+.wz-rb li + li { border-top: 1px solid var(--line); }
+.wz-sum-fail { text-align: left; padding: 12px 14px; border-radius: var(--r-ctl); font-size: var(--t-meta); line-height: 1.5; color: var(--ink);
+  background: color-mix(in srgb, var(--peak) 10%, var(--surface)); border: 1px solid color-mix(in srgb, var(--peak) 35%, var(--line)); }
+.pm-ready { text-align: left; }
+.pm-eye { font-size: var(--t-label); font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: color-mix(in srgb, var(--accent) 78%, var(--ink)); }
+.pm-name { font-size: var(--t-hero); font-weight: 800; letter-spacing: -.02em; line-height: 1.15; color: var(--ink); margin-top: calc(-1 * var(--s2)); }
+.pm-meta { font-size: var(--t-meta); color: var(--ink-soft); margin-top: calc(-1 * var(--s2)); }
+.pm-est { display: flex; flex-direction: column; gap: var(--s2); padding: var(--s3) 14px; border-radius: var(--r-ctl); background: var(--surface-2); }
+.pm-est-h { font-size: var(--t-label); font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-faint); }
+.pm-est-row { display: flex; justify-content: space-between; gap: var(--s3); }
+.pm-est-g { text-align: right; }
+.pm-est-l { font-size: var(--t-meta); color: var(--ink-soft); }
+.pm-est-n { font-size: var(--t-display); font-weight: 800; letter-spacing: -.02em; color: var(--ink); font-variant-numeric: tabular-nums; }
+.pm-est-g .pm-est-n { color: var(--accent); }
+.pm-est-v { font-size: var(--t-meta); color: var(--ink-soft); }
+.pm-go { margin: 0 !important; }
 
 /* ===== Extras popup — mini-wizard body (coach + why pages) =====
    Widened card and a bounded scroller for the coach picker and the why inputs, so the buttons never
@@ -9523,9 +9554,9 @@ function planMomentStages() {
   return out;
 }
 
-function planMomentHtml(stages) {
+function planMomentHtml(stages, title) {
   return '<div class="pm-card" role="status" aria-live="polite">'
-    + '<div class="pm-h">' + esc("Rebuilding your plan") + "</div>"
+    + '<div class="pm-h">' + esc(title || "Rebuilding your plan") + "</div>"
     + '<ul class="pm-l">'
     + stages.map((s, i) => '<li class="pm-s" data-pm="' + i + '"><span class="pm-i"></span><span>'
         + esc(s.t) + "</span></li>").join("")
@@ -9543,15 +9574,23 @@ function planMomentHtml(stages) {
  * ⚠️ IF THE COMMIT THROWS, THE MOMENT CLOSES AND THE ERROR IS RE-THROWN. The plan was not rebuilt,
  * so an overlay claiming it was would be a lie, and every call site already has a catch for it.
  */
-function planMoment(commit, then) {
+/**
+ * ⚠️ R8b (PLAN.md Track R, 2026-12-13): opts.ready — a NEW plan ends on a "Your plan is ready" card (the html it returns,
+ * holding a #pmGo button), and then() runs only when the runner taps it. The stages before it are the same real ones;
+ * with nothing to wait for the card comes straight away (it shows facts, not work, so it is not a delay). opts.title
+ * names the stages ("Building your plan").
+ */
+function planMoment(commit, then, opts) {
   const stages = planMomentStages();
+  const ready = opts && typeof opts.ready === "function" ? opts.ready : null;
   // ⚠️ NOTHING REAL TO WAIT FOR MEANS NO MOMENT AT ALL. Instant stays instant.
-  if (stages.length < 2) { commit(); then(); return; }
+  if (stages.length < 2 && !ready) { commit(); then(); return; }
   // ⚠️ el() TAKES AN HTML STRING, NOT A TAG AND A CLASS. Written el("div", "pmoment") it returns a
   // TEXT NODE — classList is undefined and the moment threw on its first real use. It shipped that
   // way on 2026-09-08 and the driven test did not catch it, because the test SUPPLIED its own el.
   const ov = el('<div class="pmoment" id="pmoment"></div>');
-  ov.innerHTML = planMomentHtml(stages);
+  const staged = stages.length >= 2;
+  ov.innerHTML = staged ? planMomentHtml(stages, opts && opts.title) : "";
   document.body.appendChild(ov);
   requestAnimationFrame(() => ov.classList.add("on"));
   const mark = (i, cls) => {
@@ -9576,21 +9615,52 @@ function planMoment(commit, then) {
   };
   (async () => {
     try {
-      for (let i = 0; i < stages.length; i++) {
-        mark(i, "now");
-        const t0 = Date.now();
-        if (stages[i].k === "build") commit();
-        else if (stages[i].k === "remind") await waitFor("remind");
-        else if (stages[i].k === "watch") await waitFor("watch");
-        const left = PM_DWELL_MS - (Date.now() - t0);
-        if (left > 0) await sleep(left);
-        mark(i, "did");
+      // ⚠️ THE COMMIT STILL RUNS SYNCHRONOUSLY, before the first await, whichever way the moment is drawn.
+      if (!staged) commit();
+      else {
+        for (let i = 0; i < stages.length; i++) {
+          mark(i, "now");
+          const t0 = Date.now();
+          if (stages[i].k === "build") commit();
+          else if (stages[i].k === "remind") await waitFor("remind");
+          else if (stages[i].k === "watch") await waitFor("watch");
+          const left = PM_DWELL_MS - (Date.now() - t0);
+          if (left > 0) await sleep(left);
+          mark(i, "did");
+        }
+        await sleep(140);
       }
-      await sleep(140);
     } catch (e) { finish(); throw e; }
-    finish();
-    then();
+    let card = "";
+    if (ready) { try { card = ready() || ""; } catch (e) { card = ""; } }
+    if (!card) { finish(); then(); return; }
+    ov.innerHTML = card;
+    const go = ov.querySelector("#pmGo");
+    let done = false;
+    const leave = () => { if (done) return; done = true; finish(); then(); };
+    if (go) { go.onclick = leave; try { go.focus({ preventScroll: true }); } catch (e) {} } else leave();
   })();
+}
+/**
+ * ⚠️⚠️ R8b — "YOUR PLAN IS READY": the card a new plan ends its moment on. The plan's name, its weeks and race day, and the
+ * race-time estimate the Plan page's stickers show — stickerFacts, the ONE set of facts, so the two can never disagree:
+ * the engine's own PLAN.feasibility.currentPredicted beside the runner's own target and verdict, in the sticker's words.
+ * No estimate for a plan with no race or no prediction. "" when there is no plan of the runner's own (nothing to show).
+ */
+function planReadyHtml() {
+  const f = stickerFacts();
+  if (!f) return "";
+  const e = f.est;
+  const v = e && e.verdict ? e.verdict.charAt(0).toUpperCase() + e.verdict.slice(1) : "";
+  return '<div class="pm-card pm-ready" role="dialog" aria-modal="true" aria-labelledby="pmReadyH">' +
+    '<div class="pm-eye">Your plan is ready</div>' +
+    '<div class="pm-name" id="pmReadyH">' + esc(f.name) + '</div>' +
+    '<div class="pm-meta">' + f.total + (f.total === 1 ? " week" : " weeks") + (f.nr ? " · no race, one block at a time" : " · race day " + esc(raceDateLabel(f.raceDate))) + '</div>' +
+    (e ? '<div class="pm-est"><div class="pm-est-h">Race time estimate</div><div class="pm-est-row">' +
+      '<div><div class="pm-est-l">Your fitness today</div><div class="pm-est-n">' + esc(e.now) + '</div></div>' +
+      (e.goal ? '<div class="pm-est-g"><div class="pm-est-l">Your goal</div><div class="pm-est-n">' + esc(e.goal) + '</div></div>' : "") + '</div>' +
+      '<div class="pm-est-v">' + esc((v ? v + " · " : "") + "race day in " + e.left + (e.left === 1 ? " week" : " weeks")) + '</div></div>' : "") +
+    '<button class="primary pm-go" id="pmGo" type="button">Go to Today</button></div>';
 }
 // Weeks display on a Monday–Sunday grid, and day indices are Monday-based (0 = Mon). applyProfile can
 // move the first (partial) week's start to a mid-week date; snap each week's start back to its Monday
@@ -11309,6 +11379,7 @@ function shareOfferBlocked() {
   if ($("splash") || $("welcomeback") || GUIDE || EXTRAS || state.trialPending) return true;
   if (TOUR) return true;   // a first-visit screen tour is up; closeTour asks again
   if ($("extrasOv") && $("extrasOv").classList.contains("on")) return true;
+  if ($("pmoment")) return true;   // R8b: not under the plan moment
   if ($("sheetOv") && $("sheetOv").classList.contains("on")) return true;
   if (STUDIO || $("clubEd") || liveRunning() || (LIVE && LIVE.summary)) return true;
   return false;
@@ -11365,6 +11436,7 @@ function maybeRoadPopup() {
     if ($("splash") || $("welcomeback")) return;
     if (GUIDE || !guideSeen()) return;
     if (EXTRAS || ($("extrasOv") && $("extrasOv").classList.contains("on"))) return;
+    if ($("pmoment")) return;   // R8b: not under the plan moment
     if ($("sheetOv") && $("sheetOv").classList.contains("on")) return;
     if (liveRunning()) return;
     // ⚠️ NOR OVER A TEST WAITING ON TODAY: a 2 km started from the checkpoint renders Today with its card, and this ran on
@@ -31699,11 +31771,11 @@ function viewSetup() {
     // (owner, 2026-09-09). And syncStatus has to REBUILD this control when the status card changes,
     // hence the id, following the #volQ precedent one line down.
     '<div class="q" id="dayQ" style="margin-top:0"><label>How many days a week will you run? <span class="q-hint">we\\u2019ll shape the plan around this</span></label>' + seg("days", dayChoiceOpts(p), daySegVal(p)) + dayCapNote(p) + '</div>' +
-    hardQHtml(p) +
     '<div class="q" id="volQ"><label>Roughly how far do you run in a normal week? <span class="q-hint">km \— so we can build on what you already do</span></label><input class="sel" id="s_volume" type="number" inputmode="numeric" min="0" max="250" step="5" style="max-width:140px" value="' + (p.volKm || "") + '" placeholder="e.g. 40"><div class="q-hint" style="margin-top:5px">Leave it blank if you are not sure \— we\\u2019ll use a sensible default for your goal.</div></div>' +
-    growthQHtml(p) +
     '<div class="q"><label>Which day suits your long run? <span class="q-hint">we\\u2019ll build the week around it</span></label><select class="sel" id="s_longday" style="max-width:200px">' + dayOpts(p.longRunDay) + '</select></div>' +
-    '<div id="longMaxWrap">' + longMaxQHtml(p) + '</div>' +
+    // R8b: the three dials of "How it builds" are ONE component (buildsQsHtml), drawn here for Manage plan and on plan
+    // setup's "Set for you" page — two ways in, the same controls. Each sits under the answer it depends on (days, mileage).
+    buildsQsHtml(p) +
     '<div class="q"><label>When do you want to start? <span class="q-hint">a mid-week start gives a shorter first week</span></label><input class="sel" id="s_startdate" type="date" value="' + (p.startDateIso || todayIso()) + '" min="' + todayIso() + '"></div>' +
     // ⚠️ A COUNT, NOT A Yes/No, AND THE SAME DRAFT KEY. Runna asks for a number up to four and the
     // engine has always built two, so the old flag could not express either end. Keeping the key
@@ -32014,6 +32086,16 @@ function longMaxQHtml(p) {
       ? "These are the lengths your plan can keep. The shortest is " + hm(r.minMinutes) + "."
       : "Your plan can\\u2019t keep a shorter long run at the moment. Choose No limit to clear this.") + '</div></div>';
 }
+/**
+ * ⚠️⚠️ R8b (PLAN.md Track R, 2026-12-13) — "HOW IT BUILDS", ONE COMPONENT WITH TWO WAYS IN: Manage plan's builds topic (the
+ * profile form, scoped by SETUP_TOPICS.builds) and plan setup's "Set for you" page (its Edit). The three dials B8 built —
+ * hard days, mileage growth, the long-run limit — each offered only where the plan can honour it, each with its reason
+ * when it is not. p is the profile these answers make (the saved one, or the wizard's preview, wizPreviewPf).
+ * ⚠️ The long-run wrapper stays #longMaxWrap: syncLongMaxQ rebuilds into it on the profile form.
+ */
+function buildsQsHtml(p) {
+  return hardQHtml(p) + growthQHtml(p) + '<div id="longMaxWrap">' + longMaxQHtml(p) + '</div>';
+}
 /** Does the plan these answers build keep this long-run limit as it is? Asked of the engine: it notes every limit it
  *  had to move ("You asked for long runs…"). */
 function longMaxKept(p, mins) {
@@ -32175,12 +32257,13 @@ function draftFromForm() {
     // not: its weeks are different, and the race is the runner's to add to it again.
     bRace: state.screen !== "wizard" && profile.bRace ? profile.bRace : null,
     // ⚠️ B8 — THE DIALS, each falling back to the stored answer when its control was not on screen (another topic
-    // open), and then to its default. The long-run cap is not in the wizard — it needs a built plan to know what it
-    // can honour (longRunRangeFor) — so a new plan starts without one; its select uses "0" for "no limit", so a
-    // blank still means "not on screen".
+    // open), and then to its default. Its select uses "0" for "no limit", so a blank still means "not on screen".
+    // ⚠️ R8b: THE WIZARD NOW ASKS THE LONG-RUN LIMIT TOO ("Set for you", Edit — the same control as Manage plan's, whose
+    // choices are asked of the plan the wizard's preview builds). A new plan never inherits the old plan's limit: unasked,
+    // it starts with none, as before.
     volGrowth: draft.growth || profile.volGrowth || "progressive",
     hardDays: draft.hard || profile.hardDays || "balanced",
-    longMax: state.screen === "wizard" ? 0
+    longMax: state.screen === "wizard" ? (Number(wizFieldVal("s_longmax")) || 0)
       : wizFieldVal("s_longmax") !== "" ? (Number(wizFieldVal("s_longmax")) || 0) : (Number(profile.longMax) || 0),
     ...(keepsBlock ? { blockFromIso: profile.blockFromIso, pauseWeeks: Number(profile.pauseWeeks) || 0 } : {}),
     name: wizFieldVal("s_name").trim().slice(0, 40),
@@ -33599,7 +33682,7 @@ var WIZ_FIELD_OVERRIDE = null;
 var WIZ_TYPE_T = null;
 // Six named chapters, one bar segment each — a new runner sees where they are and how much is left, not ten dots.
 const WIZ_CHAPTERS = ["Health check", "About you", "Your running", "Your goals", "Your week", "Your plan"];
-const WIZ_STEP_CHAPTER = { safety: 0, you: 1, today: 2, lately: 2, level: 2, fitness: 2, dream: 3, aim: 3, race: 3, goal: 3, plan: 4, strength: 4, schedule: 4, start: 4, summary: 5 };
+const WIZ_STEP_CHAPTER = { safety: 0, you: 1, today: 2, lately: 2, level: 2, fitness: 2, dream: 3, aim: 3, race: 3, goal: 3, plan: 4, strength: 4, schedule: 4, start: 4, tuned: 5, summary: 5 };
 const WIZ_DIST_BTN = { "5k": "5K", "10k": "10K", half: "Half", marathon: "Marathon" };
 const WIZ_DIST_NAME = { "5k": "5K", "10k": "10K", half: "half marathon", marathon: "marathon" };
 const WIZ_DIST_A = { "5k": "a 5K", "10k": "a 10K", half: "a half marathon", marathon: "a marathon" };
@@ -33684,7 +33767,8 @@ function wizStepIds() {
   if (goalKindAsked()) ids.push("aim");
   if (!goalNoRaceNow()) ids.push("race");
   // R8a: the start date is a page of its own, after the week is settled (it was the middle field of "schedule").
-  ids.push("goal", "plan", "strength", "schedule", "start", "summary");
+  // R8b: then "Set for you" (tuned) — the three dials as the app has set them — before the read-back.
+  ids.push("goal", "plan", "strength", "schedule", "start", "tuned", "summary");
   return ids;
 }
 function wizMeta(id, st) {
@@ -33704,7 +33788,8 @@ function wizMeta(id, st) {
     strength: "Strength training in your plan?",
     schedule: "When will you run?",
     start: "When do you want to start?",
-    summary: "Here’s your plan",
+    tuned: "Set for you",
+    summary: "Your plan is nearly ready",
   };
   return { eyebrow: (ch + 1) + " · " + WIZ_CHAPTERS[ch].toUpperCase(), title: titles[id] || "", chapter: ch,
     badge: id === "goal" || id === "plan" || id === "summary" };
@@ -34261,26 +34346,13 @@ function wizBody(id, p, st) {
   if (id === "schedule") {
     const ldRaw = wizFieldVal("s_longday");
     const ld = ldRaw !== "" ? Number(ldRaw) : p.longRunDay;
-    const rmOn = draft.wizRemind != null ? draft.wizRemind : "1";
-    const vol = Number(wizFieldVal("s_volume")) || 0;
-    // B8, the two dials, here because both depend on the days just chosen. Hard days: only where the engine honours them —
-    // hardDialWhy, the ONE definition the profile form uses too (not on a beginner track, under 18, below five days) — and
-    // not with no race (one quality session a week in every block). Growth: only with a stated mileage to grow from.
-    const showHard = !goalNoRaceNow() && !hardDialWhy(st, draft.days, wizFieldVal("s_age"));
-    const showGrowth = !isBeginnerStatus(st) && vol > 0;
-    const tune = showHard || showGrowth
-      ? '<details class="wz-tune"' + (draft.tuneOpen === "1" ? " open" : "") + '><summary>Fine-tune (optional)</summary><div class="wz-tune-b">' +
-        (showHard ? '<div class="q"><label>How many hard days? <span class="q-hint">sessions faster than easy</span></label>' +
-          seg("hard", HARD_OPTS, draft.hard || p.hardDays || "balanced") +
-          '<div class="q-hint wz-q-note">Comfortable keeps one a week until your peak. Challenging adds a second in your base weeks, where your plan can take it.</div></div>' : "") +
-        (showGrowth ? growthQHtml(Object.assign({}, p, { status: st, volKm: vol })) : "") + '</div></details>'
-      : "";
+    const rmOn = wizRemindOn() ? "1" : "0";
+    // R8b: the "Fine-tune" dials that sat here moved to their own page, "Set for you" (tuned), as the app has set them.
     // ⚠️ Reminder time hidden when the toggle is Off (no point asking a time for a reminder that never fires).
     return wzSec('<div class="q"><label>Which day suits your long run?</label><select class="sel" id="s_longday" style="max-width:220px">' + dayOpts(ld) + '</select>' +
         '<div class="q-hint wz-q-note">Your long run takes the longest — pick a day with time to spare. Most people choose the weekend.</div></div>') +
       wzSec('<div class="q"><label>Training-day reminders</label>' + seg("wizRemind", [["1", "On"], ["0", "Off"]], rmOn) + '</div>' +
-        (rmOn === "1" ? '<div class="q"><label>Reminder time</label><input class="sel" id="s_remindtime" type="time" style="max-width:140px" value="' + (wizFieldVal("s_remindtime") || REMIND.time || "08:00") + '"></div>' : '')) +
-      wzSec(tune);
+        (rmOn === "1" ? '<div class="q"><label>Reminder time</label><input class="sel" id="s_remindtime" type="time" style="max-width:140px" value="' + (wizFieldVal("s_remindtime") || REMIND.time || "08:00") + '"></div>' : ''));
   }
   if (id === "start") {
     // ⚠️⚠️ R8a (PLAN.md Track R, 2026-12-13) — WHEN DO YOU WANT TO START? Four cards: Today, Tomorrow, Next Monday, Pick a date.
@@ -34306,52 +34378,63 @@ function wizBody(id, p, st) {
           : '<input type="hidden" id="s_startdate" value="' + iso + '">') +
         wzMeans(means, "wizStartMeans"));
   }
-  if (id === "summary") {
+  if (id === "tuned") {
+    // ⚠️⚠️ R8b (PLAN.md Track R, 2026-12-13) — SET FOR YOU. The three dials of "How it builds" as the app has set them, each
+    // with its reason in words (wizDials). Edit opens the SAME controls Manage plan's "How it builds" uses (buildsQsHtml): one
+    // component, two ways in. A tap redraws the page (bindSegButtons), so each row follows the answer.
+    // ⚠️ THE PROFILE THE SAVE STORES, ROAD AND ALL (wizBuilt): the long-run choices are asked of the plan, and a plan laid
+    // out on its road keeps different lengths from one without (measured: none offered without it, three with it).
     captureSetupFields();
-    let sum = null, roadHtml = "", firstWeek = "", prop = null, pf0 = null;
-    try {
-      pf0 = draftFromForm();
-      prop = roadProposalFor(pf0);
-      // The summary previews the road as shown, short or not; saving a short one waits for the runner's tick.
-      pf0.road = prop ? roadFromProposal(prop, pf0) : null;
-      roadHtml = wizRoadHtml(prop, pf0);
-      const out = applyProfile(pf0); sum = (out.plan && out.plan.summary) ? out.plan.summary : null;
-      firstWeek = wizFirstWeekHtml(out, pf0);
-    } catch (e) {}
-    const dist = wizFieldVal("s_dist") || p.goalDist;
-    const weeks = sum ? (sum.structuredWeeks || sum.totalWeeks) : 0;
-    const peak = sum ? Math.round(sum.peakKm || 0) : 0;
-    // ⚠️ CLAMPED, like every other display of this number. The store may hold an answer the
-    // runner's level cannot use — a legacy profile, a restored plan, or a status changed from a
-    // screen where the days question is hidden — and printing it raw tells them their week is
-    // something it is not.
-    const days = dayAnswerOf({ status: draft.status || profile.status, daysPerWeek: Number(draft.days) }) || 0;
-    const goalLbl = (GOAL_BY_STATUS[st] && GOAL_BY_STATUS[st].time === true) ? RACE_LABEL[dist] : FINISH_LABEL[dist];
-    // ⚠️ §10 PIECE 4: A PLAN WITH NO RACE HAS NO LENGTH AND NO PEAK — its weeks are the two blocks laid out so far. It says
-    // what a block is, and the running a week it builds to (noRaceOutlook, from the engine's own weeks).
-    const nrOut = goalNoRaceNow() ? (() => { try { return noRaceOutlook(draftFromForm()); } catch (e) { return null; } })() : null;
+    const pf = wizBuilt().pf;
+    if (!pf) return wzSec('<p class="wz-lead">We can’t set these until your earlier answers are complete. Go back and check them.</p>');
+    const dials = wizDials(pf);
+    const any = dials.some((d) => d.on);
+    const open = any && draft.tuneEdit === "1";
+    const row = (d) => '<li class="wz-set-row" data-dial="' + d.k + '"><div class="wz-set-top"><span class="wz-set-k">' + d.label + '</span>' +
+      '<span class="wz-set-v' + (d.on ? "" : " off") + '">' + esc(d.val) + '</span></div><p class="wz-set-why">' + esc(d.why) + '</p></li>';
+    return wzSec('<p class="wz-lead">' + (any ? "We’ve set these from your answers. Most runners keep them as they are." : "At your level, your plan sets these for you.") + '</p>' +
+        '<ul class="wz-set">' + dials.map(row).join("") + '</ul>' +
+        (any && !open ? '<button class="ctrl wz-set-edit" id="wizTuneEdit" type="button" aria-expanded="false">Edit</button>' : "")) +
+      (open ? wzSec('<div class="wz-fields wz-set-ed">' + buildsQsHtml(pf) + '</div>' +
+        '<button class="ctrl wz-set-edit" id="wizTuneEdit" type="button" aria-expanded="true">Done</button>') : "");
+  }
+  if (id === "summary") {
+    // ⚠️⚠️ R8b — "YOUR PLAN IS NEARLY READY". The plan's name; weeks · distance · race date; every answer read back as a
+    // sentence made from the answer the save will store (wizReadBack, from draftFromForm's profile — never a second reading
+    // of the page); the first week; the road. Every figure is the engine's or the runner's own.
+    // ⚠️ AND A PLAN THAT CANNOT BE BUILT SAYS SO (Road Map pc-wizard-summary-zero): it showed 0 weeks and 0 km. Absent is
+    // absent, never 0.
+    captureSetupFields();
+    const b = wizBuilt();
+    const pf = b.pf, out = b.out, nr = goalNoRaceNow();
+    const sum = out && out.plan && out.plan.summary ? out.plan.summary : null;
+    const wks = (out && out.plan && out.plan.weeks) || [];
+    const built = !!(pf && sum && wks.length);
     const tile = (n, l) => '<div class="wz-sum-tile"><div class="wz-sum-n">' + n + '</div><div class="wz-sum-l">' + l + '</div></div>';
-    const amb = wizAmbitionOf();
-    const strN = Number(draft.strength) || 0;
-    // Checkpoints only where a road is saved: a 12–17 runner has none, and a short runway saves one only once ticked.
-    const hasRoad = !!prop && (goalNoRaceNow() || !(prop.shortWeeks > 0) || draft.roadShort === "1");
+    const nm = pf ? planName({ goal: pf.goalDist, prof: pf }) : "Your plan";
+    const meta = !pf ? "" : nr ? "No race · one block at a time" : (RACE_LABEL[pf.goalDist] || "") + " · " + isoWeekday(pf.raceDate) + " " + wizDateLabel(pf.raceDate);
+    let tiles = "";
+    if (built && nr) {
+      // ⚠️ §10 PIECE 4: A PLAN WITH NO RACE HAS NO LENGTH AND NO PEAK — what a block is, and the running a week it builds to.
+      const nrOut = (() => { try { return noRaceOutlook(pf); } catch (e) { return null; } })();
+      tiles = tile(pf.status === "new" ? "4–5" : RC.BLOCK_WEEKS, "weeks a block") + tile(dayAnswerOf(pf), "runs a week") +
+        (nrOut && nrOut.holdKm ? tile(nrOut.holdKm, "km a week, built up") : "");
+    } else if (built) {
+      const weeks = sum.structuredWeeks || sum.totalWeeks || wks.length;
+      const total = Math.round(wks.reduce((a, w) => a + (Number(w.distanceKm) || 0), 0));
+      const peak = Math.round(sum.peakKm || 0);
+      tiles = tile(weeks, "weeks") + (total > 0 ? tile(total, "km in total") : "") + (peak > 0 ? tile(peak, "km, biggest week") : "");
+    }
+    const fail = built ? "" : '<div class="wz-sum-fail" role="alert"><b>We can’t build this plan yet.</b> ' +
+      esc(b.err || (nr ? "Go back and check your answers." : "Your race may be too close for these answers. Go back and check the date and your target.")) + '</div>';
+    const rb = pf ? wizReadBack(pf, wizRemindOn() ? (wizFieldVal("s_remindtime") || REMIND.time || "08:00") : "") : [];
     return '<div class="wz-summary">' +
-      '<div class="wz-sum-head"><div class="wz-sum-goal">' + esc(goalNoRaceNow() ? "Keep getting fitter · " + (RACE_LABEL[dist] || "") : (goalLbl || "Your plan")) + '</div>' +
-      '<div class="wz-sum-lvl">Your starting level: <b>' + esc(statusLabelOf(st) || "") + '</b> · Strength: <b>' + (strN > 0 ? strN + " a week" : "off") + '</b></div></div>' +
-      '<div class="wz-sum-grid">' +
-        (goalNoRaceNow()
-          // Walk-run blocks are 5 and 4 weeks (RC.noRaceBlockWeeks); every other block is 4.
-          ? tile(draft.status === "new" ? "4–5" : RC.BLOCK_WEEKS, "weeks a block") + tile(days, "runs a week") + tile(nrOut ? nrOut.holdKm : "—", "km a week, built up")
-          : tile(weeks, "weeks") + tile(days, "runs a week") + tile(peak, "km, biggest week")) +
-      '</div>' + roadHtml +
-      (amb ? '<p class="wz-amb"><span>Then:</span> your big goal — ' + esc(ambitionLabel(amb)) + '</p>' : "") +
-      firstWeek +
-      '<div class="wz-sum-sec"><div class="wz-sum-h">What happens next</div><ol class="wz-next-list">' +
-        '<li>Today shows your next run — tap it to see exactly what to do.</li>' +
-        '<li>Press Start when you’re ready. The run screen shows each part as you go.</li>' +
-        '<li>Afterwards, tell us how it felt. The app uses it to suggest changes, and you decide.</li>' +
-        (hasRoad ? '<li>Every few weeks there’s a checkpoint, and you choose what comes next.</li>' : "") +
-      '</ol></div>' +
+      '<div class="wz-sum-head"><div class="wz-sum-goal">' + esc(nm.charAt(0).toUpperCase() + nm.slice(1)) + '</div>' +
+        (meta ? '<div class="wz-sum-lvl">' + esc(meta) + '</div>' : "") + '</div>' +
+      (tiles ? '<div class="wz-sum-grid">' + tiles + '</div>' : "") + fail +
+      (rb.length ? '<div class="wz-sum-sec"><div class="wz-sum-h">Your answers</div><ul class="wz-rb">' +
+        rb.map((x) => '<li data-rb="' + x.k + '">' + esc(x.t) + '</li>').join("") + '</ul></div>' : "") +
+      (built ? wizFirstWeekHtml(out, pf) + wizRoadHtml(b.prop, pf) : "") +
       '</div>' +
       // ⚠️ B9: SAVE IT FOR LATER, only beside a plan already running — a first plan has nothing to carry on with, and
       // "Start my plan" stays the one primary button. The answers go into Your plans and nothing else changes.
@@ -34361,6 +34444,106 @@ function wizBody(id, p, st) {
         : "");
   }
   return "";
+}
+/**
+ * R8b: the plan the summary shows, built once per set of answers — the profile the save will store (draftFromForm), with the
+ * road AS SHOWN (short or not: saving a short one waits for the runner's tick, wizRoadFor), and the engine's plan for it.
+ * { pf, prop, out } — or { pf: null, err } when the answers cannot make a profile; out is null when the engine cannot build.
+ */
+function wizBuilt() {
+  return wizMemo("built|" + wizMemoKey(), () => {
+    let pf;
+    try { pf = draftFromForm(); } catch (e) { return { pf: null, prop: null, out: null, err: String((e && e.message) || "") }; }
+    let prop = null, out = null;
+    try { prop = roadProposalFor(pf); } catch (e) { prop = null; }
+    pf.road = prop ? roadFromProposal(prop, pf) : null;
+    try { out = applyProfile(pf); } catch (e) { out = null; }
+    return { pf: pf, prop: prop, out: out, err: "" };
+  });
+}
+/** Are training-day reminders on? The schedule page shows On until the runner taps Off — and the save now agrees with it. */
+function wizRemindOn() { return (draft.wizRemind != null ? String(draft.wizRemind) : "1") === "1"; }
+/**
+ * ⚠️⚠️ R8b — THE THREE DIALS AS THE APP HAS SET THEM, each with its reason in words: { k, on, label, val, why }. on: the
+ * plan can honour a choice here, so Edit offers it (the same rules the controls themselves use — growthQHtml, hardDialWhy,
+ * longMaxQHtml). ⚠️ EVERY FIGURE IS THE RUNNER'S ANSWER OR THE ENGINE'S: the mileage they gave, the biggest week of the
+ * plan the save would build, and the long run the engine's own range reports (longRunRangeFor via longMaxRange).
+ */
+function wizDials(pf) {
+  const lab = (opts, v) => { const o = opts.find((x) => x[0] === v); return o ? o[1] : ""; };
+  const hm = (m) => (m >= 60 ? Math.floor(m / 60) + " h" + (m % 60 ? " " + (m % 60) + " min" : "") : m + " min");
+  const SET = "Set by your plan";
+  const nr = pf.noRace === true, beginner = isBeginnerStatus(pf.status), vol = Number(pf.volKm) || 0;
+  const out = [];
+  const g = pf.volGrowth || "progressive";
+  let peak = 0;
+  if (!nr && !beginner && vol > 0) {
+    try { const b = wizBuilt(); peak = b.out && b.out.plan && b.out.plan.summary ? Math.round(b.out.plan.summary.peakKm || 0) : 0; } catch (e) { peak = 0; }
+  }
+  out.push(!beginner && vol > 0
+    ? { k: "growth", on: true, label: "How your running grows", val: lab(GROWTH_OPTS, g),
+      why: (g === "progressive" ? "The usual amount." : "Your choice.") + (peak > 0 ? " Your biggest week is " + peak + " km, from the " + vol + " km you run now." : "") }
+    : { k: "growth", on: false, label: "How your running grows", val: SET,
+      why: beginner ? "Your plan builds up from your first runs, so there’s nothing to set yet."
+        : "You didn’t say how far you run in a week, so your plan uses its own build-up. Add it in Manage plan to choose this." });
+  const hOff = nr ? "With no race, every block has one hard session a week, so there’s nothing to set." : hardDialWhy(pf.status, pf.daysPerWeek, pf.age);
+  const h = pf.hardDays || "balanced";
+  const hWhy = { comfortable: "At most one hard session a week, until your peak weeks.",
+    balanced: "At most one hard session a week in your base weeks, and up to two once your build starts.",
+    challenging: "Up to two hard sessions a week in your base weeks too, where your plan can take them." };
+  out.push(hOff ? { k: "hard", on: false, label: "Hard days", val: SET, why: hOff }
+    : { k: "hard", on: true, label: "Hard days", val: lab(HARD_OPTS, h), why: (h === "balanced" ? "The usual. " : "Your choice. ") + (hWhy[h] || "") });
+  const cur = Number(pf.longMax) || 0;
+  const r = nr ? null : longMaxRange(pf);
+  if (nr) out.push({ k: "long", on: false, label: "Your longest run", val: SET, why: "With no race, your long runs never build to a race plan’s longest, so there’s nothing to set." });
+  else if (!r) out.push({ k: "long", on: false, label: "Your longest run", val: SET,
+    why: RC.youthLimitsFor(RC.ageAnswer(pf.age)) ? "Under 18, your plan keeps its own limits on the long run." : "Your plan sets its own long runs at your level, so there’s nothing to set." });
+  else if (cur > 0) out.push({ k: "long", on: true, label: "Your longest run", val: "Up to " + hm(cur),
+    why: "Your choice." + (longMaxKept(pf, cur) ? "" : " Your plan can’t keep it exactly, and the Plan page will say why.") });
+  else out.push({ k: "long", on: r.choices.length > 0, label: "Your longest run", val: "No limit",
+    why: "Your longest run is about " + hm(r.maxMinutes) + "." + (r.choices.length ? " You can set a limit if your week can’t fit that." : " Your plan can’t keep a shorter one at the moment.") });
+  return out;
+}
+/**
+ * ⚠️⚠️ R8b — EVERY ANSWER READ BACK AS A SENTENCE, made ONLY from the profile the save will store (pf, from draftFromForm)
+ * and the reminder time chosen (rm, "" when off): [{ k, t }], k naming the stored answer it reads. No figure here is
+ * computed: each number is one the runner gave or the engine stored on the profile (the 5 km equivalent of another
+ * distance is the engine's Riegel, stored as recentTimeS and said to be an estimate). test/plan-wizard-redesign.test.ts.
+ */
+function wizReadBack(pf, rm) {
+  const out = [];
+  const add = (k, t) => { if (t) out.push({ k: k, t: t }); };
+  const day = (iso) => isoWeekday(iso) + " " + wizDateLabel(iso);
+  const n = (x, one, many) => x + " " + (Number(x) === 1 ? one : many);
+  const st = statusLabelOf(pf.status);
+  add("status", st ? "Your starting level: " + st + "." : "");
+  if (!pf.noRecent && Number(pf.recentTimeS) > 0) add("recentTimeS", (pf.fitSrc === "predicted" ? "Your paces start from an estimated 5K time of " : "Your paces start from your 5K time of ") +
+    fmtTimeFull(pf.recentTimeS) + (Number(pf.twoKmS) > 0 ? ", with a 2 km test of " + fmtTimeFull(pf.twoKmS) : "") + ".");
+  else if (Number(pf.easyPaceS) > 0) add("easyPaceS", "Your paces start from your easy pace of " + fmtTimeFull(pf.easyPaceS) + " a km.");
+  else if (pf.autoPace) add("autoPace", "Your paces will be set from your first run.");
+  if (Number(pf.volKm) > 0) add("volKm", "You run about " + pf.volKm + " km a week now.");
+  if (pf.noRace === true) add("noRace", "No race for now: your plan builds your fitness for " + (WIZ_DIST_A[pf.goalDist] || "your distance") + ", one block at a time.");
+  else if (pf.raceDate) {
+    const ev = pf.raceEvent && pf.raceEvent.name ? pf.raceEvent : null;
+    add("raceDate", (ev ? "Your race: " + ev.name + ", on " : "Your goal: " + (WIZ_DIST_A[pf.goalDist] || "your race") + " on ") + day(pf.raceDate) + ".");
+    if (targetChosen(pf)) add("targetS", "Your target time: " + fmtTimeFull(pf.targetS) + ".");
+  }
+  const d = dayAnswerOf(pf);
+  if (d) add("daysPerWeek", "You’ll run " + n(d, "day", "days") + " a week, with your long run on " + (DAY_NAMES_FULL[pf.longRunDay] || "the day you chose") + ".");
+  add("strengthDays", Number(pf.strengthDays) > 0 ? "Strength: " + n(pf.strengthDays, "session", "sessions") + " a week." : "No strength sessions: running only.");
+  if (pf.startDateIso) add("startDateIso", "You start on " + day(pf.startDateIso) + ".");
+  add("returning", pf.returning === "injury" ? "You’re coming back after an injury." : pf.returning === "break" ? "You’re coming back after time off." : "");
+  // How it builds: only the dials this plan honours (the same rules as Set for you), in the words of their own options.
+  const lab = (opts, v) => { const o = opts.find((x) => x[0] === v); return o ? o[1].toLowerCase() : ""; };
+  const parts = [];
+  if (!isBeginnerStatus(pf.status) && Number(pf.volKm) > 0) parts.push("your running grows " + lab(GROWTH_OPTS, pf.volGrowth || "progressive"));
+  if (pf.noRace !== true && !hardDialWhy(pf.status, pf.daysPerWeek, pf.age)) parts.push(lab(HARD_OPTS, pf.hardDays || "balanced") + " hard days");
+  const lm = Number(pf.longMax) || 0;
+  if (lm > 0) parts.push("long runs of up to " + (lm >= 60 ? Math.floor(lm / 60) + " h" + (lm % 60 ? " " + (lm % 60) + " min" : "") : lm + " min"));
+  if (parts.length) add("dials", "How it builds: " + parts.join(", ") + ".");
+  add("remind", rm ? "Training-day reminders at " + rm + "." : "No training-day reminders.");
+  if (pf.ambition) add("ambition", "Your big goal, after this plan: " + ambitionLabel(pf.ambition) + ".");
+  return out;
 }
 /**
  * R8a: the start cards — Today, Tomorrow, Next Monday (the Monday after today, a week on when today is a Monday), Pick a
@@ -34970,12 +35153,17 @@ function wizardFinish() {
     render(); return;
   }
   const keptTicks = todayTicks();
+  // ⚠️⚠️ R8b: THE SAME COMMIT, RUN BY THE PLAN MOMENT (planMoment runs it synchronously, as-is), which ends on "Your plan is
+  // ready" with the race-time estimate (planReadyHtml); Today is drawn under it, and the extras offer waits for its tap.
+  planMoment(() => {
   profile = pf; adoptPlan(out, { newPlan: true }); computeToday();
   state.planWeek = planDefaultWeek(); state.selWeek = CURRENT_WEEK; state.selDay = TODAY_DOW;
   seedDone(); restoreTicks(keptTicks); saveProfileStore(); renderAvatar();
   // Apply the reminder choice from the schedule step.
   try {
-    if (draft.wizRemind === "1") { REMIND.enabled = true; REMIND.decided = true; const t = wizFieldVal("s_remindtime"); if (t) REMIND.time = t; saveReminders(); }
+    // ⚠️ R8b: wizRemindOn, the rule the page shows ("On" until tapped Off). This read === "1", so a runner who left the
+    // switch as it was shown got no reminders.
+    if (wizRemindOn()) { REMIND.enabled = true; REMIND.decided = true; const t = wizFieldVal("s_remindtime"); if (t) REMIND.time = t; saveReminders(); }
   } catch (e) {}
   // Apply the 2 km time-trial the runner scheduled on the fitness step. Stored as its own record so
   // Today can surface a card on that date (see scheduledTrialOn); the card opens the existing
@@ -34987,9 +35175,11 @@ function wizardFinish() {
   state.screen = null; state.tab = "today"; state.selWeek = CURRENT_WEEK; state.selDay = TODAY_DOW;
   render();
   try { updateBell(); initReminders(); syncWatch(); if (typeof NATIVE_NOTIFY !== "undefined" && NATIVE_NOTIFY) nativeNotify("status"); } catch (e) {}
-  // The one-shot extras popup: coach + motivation, do now or later. Deferred a beat so the Today
-  // repaint lands first — the popup then dims a real Today rather than a blank canvas.
-  setTimeout(openExtrasOffer, 60);
+  }, () => {
+    // The one-shot extras popup: coach + motivation, do now or later. Deferred a beat so the Today
+    // repaint lands first — the popup then dims a real Today rather than a blank canvas.
+    setTimeout(openExtrasOffer, 60);
+  }, { title: "Building your plan", ready: planReadyHtml });
 }
 function wireWizard() {
   const next = $("wizNext"); if (next) next.onclick = wizNext;
@@ -35034,8 +35224,12 @@ function wireWizard() {
   // box's change, never a keystroke.
   const sd = $("s_startdate");
   if (sd && sd.type === "date" && $("wizStartMeans")) sd.addEventListener("change", () => { captureSetupFields(); render(); });
-  // Fine-tune stays open across a redraw once the runner has opened it.
-  const tune = document.querySelector(".wz-tune"); if (tune) tune.ontoggle = () => { draft.tuneOpen = tune.open ? "1" : ""; };
+  // R8b: Set for you — Edit opens the How it builds controls (buildsQsHtml), Done folds them; a long-run limit picked redraws
+  // the page so its row follows (a select's change, never a keystroke). The seg dials redraw through bindSegButtons.
+  const tuneEdit = $("wizTuneEdit");
+  if (tuneEdit) tuneEdit.onclick = () => { captureSetupFields(); draft.tuneEdit = draft.tuneEdit === "1" ? "" : "1"; render(); };
+  const lmx = $("s_longmax");
+  if (lmx && document.querySelector(".wz-set-ed")) lmx.addEventListener("change", () => { captureSetupFields(); render(); });
 }
 
 // The after-Start popup: "want to set up your voice coach and motivation now, or later?" — same visual
@@ -49938,9 +50132,11 @@ function maybeAutoGuide() {
   // auto-guide underneath means two popups stacked (the "Understanding your sessions" walkthrough on
   // top of the coach/motivation offer). closeExtras re-runs this once it's dismissed.
   if (EXTRAS || ($("extrasOv") && $("extrasOv").classList.contains("on"))) return;
+  // R8b: and while a plan moment is up ("Your plan is ready" waits for a tap; its then() opens the extras, whose close asks again).
+  if ($("pmoment")) return;
   const s = selectedSession();
   const title = s && guideStepCount(s.title) >= 2 ? s.title : GUIDE_EXAMPLE;
-  setTimeout(() => { if (!guideSeen() && !GUIDE && !tourUp() && state.tab === "today" && !state.screen && !$("welcomeback") && !EXTRAS) openSessionGuide(title, {}); }, 550);
+  setTimeout(() => { if (!guideSeen() && !GUIDE && !tourUp() && state.tab === "today" && !state.screen && !$("welcomeback") && !EXTRAS && !$("pmoment")) openSessionGuide(title, {}); }, 550);
 }
 
 // ============ FIRST-VISIT SCREEN TOURS =====================================================================

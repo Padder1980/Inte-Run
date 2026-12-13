@@ -560,3 +560,67 @@ Screenshots: `node tools/screen-shots.mjs` scenes `r8a-*` (safety, today, today-
 start-pick, start-norace, summary, close); `R8A_RACE` in the tool gives the scenes a half on a typed date — and `days`, or the
 summary shows 0 weeks (a skipped "plan" page; unreachable for a runner, but the summary's 0 tiles for a failed build are a
 pre-existing "absent shown as 0" — Road Map step `pc-wizard-summary-zero`).
+
+## ✅ R8b — SET FOR YOU, THE READ-BACK, AND "YOUR PLAN IS READY" (Track R, built 2026-12-13)
+
+**The ask** (PLAN.md Track R, R8b): a "Set for you" page — the three dials as the app has chosen them, each with its reason
+in words, Edit opening the SAME controls Manage plan uses (one component, two ways in); the summary becomes "Your plan is
+nearly ready" (plan name, weeks · distance · race date, every answer read back as a sentence, the first week, the road);
+after Start my plan the existing plan moment with the finish-time estimate the stickers show (`stickerFacts`), then Today.
+
+**Set for you** (`tuned`, chapter 6 "Your plan", between `start` and `summary`; the schedule page's folded "Fine-tune" is gone):
+- Rows from `wizDials(pf)` → `{ k, on, label, val, why }` for growth, hard, long. `on` = the plan can honour a choice there, by
+  the controls' own rules (growth: not a beginner, a stated mileage; hard: `hardDialWhy` + no race; long: `longMaxRange` has
+  choices or a limit is set). A closed dial reads "Set by your plan" with the same reason the control shows.
+- Reasons: "The usual amount." / "The usual." for the default, "Your choice." otherwise (decided by the VALUE, so a second
+  plan's growth carried from the last profile — `draftFromForm` falls back to `profile.volGrowth` — is called a choice, which it
+  was). ⚠️ No "eased because you are coming back from injury": the engine does not move a dial for that (the dials are fixed
+  defaults; `returning` acts inside `qualityByPhase` and the road), so that sentence would have been invented. Figures: the
+  runner's mileage, the engine's biggest week (`summary.peakKm` of the plan the save builds) and the engine's longest long run
+  (`longRunRangeFor`'s `maxMinutes`).
+- **One component, two ways in: `buildsQsHtml(p)`** = `hardQHtml` + `growthQHtml` + `#longMaxWrap`(`longMaxQHtml`). The profile
+  form draws it (Manage plan's `builds` topic scopes to it) and Edit draws it with the wizard's profile. The form's order
+  changed to days · mileage · long-run day · the three dials (each below the answer it depends on). In the wizard the
+  component's own closed-dial lines (`#hardWhy`, `#growthWhy`) are hidden by CSS — the rows already say them.
+- ⚠️ **The page reads `wizBuilt().pf`, the profile the save stores WITH ITS ROAD**, not `wizPreviewPf()`. The long-run choices
+  are asked of the plan, and a half at 25 km a week offered none without the road; a 10K at 40 km a week offered 83/90/105.
+- ⚠️ **The wizard now saves a long-run limit** (`draftFromForm`: `longMax` in the wizard = `s_longmax` or 0). A new plan still
+  never inherits the old plan's limit (guarded, restated in `test/preference-dials-app.test.ts`).
+- Edit/Done toggle `draft.tuneEdit`; a seg tap redraws through `bindSegButtons`; the select redraws on change (`wireWizard`).
+  ⚠️ Picking "Challenging" changes the plan, so the long-run choices change with it.
+
+**Your plan is nearly ready** (`summary`): `wizBuilt()` (memoised per answers: `draftFromForm` → road AS SHOWN, short or not →
+`applyProfile`; `{ pf, prop, out, err }`). Head: `planName` + "Half marathon · Sunday 16 May 2027". Tiles: weeks
+(`structuredWeeks`), km in total (sum of the engine's weeks), km biggest week. Then "Your answers" = `wizReadBack(pf, rm)`,
+then `wizFirstWeekHtml`, then `wizRoadHtml` (the spec's order; the short-runway tick is in the road, and the error names it).
+"What happens next" went — the screen tours teach.
+- **`wizReadBack(pf, rm)`** → `[{ k, t }]`, `k` the stored field it reads (`dials` and `remind` excepted). Made from `pf` only:
+  level, the 5K time (or "an estimated 5K" when `fitSrc` is predicted), easy pace, weekly km, the race (its name, or "a half
+  marathon") and day, the target if chosen, days and long-run day (`dayAnswerOf`, `DAY_NAMES_FULL`), strength, start day,
+  coming back, How it builds (the dials this plan honours, in their options' words), reminders, the big goal.
+- **pc-wizard-summary-zero fixed:** no tiles unless the plan is built; `.wz-sum-fail` (role alert) says "We can’t build this
+  plan yet." with `draftFromForm`'s own reason, or a generic one when the engine refuses.
+- **Found and fixed: reminders.** The schedule page drew "On" when `draft.wizRemind` was unset, and `wizardFinish` enabled them
+  only on `=== "1"`, so a runner who left it as shown got none. `wizRemindOn()` is now the one rule (page, read-back, save).
+
+**Your plan is ready:** `planMoment(commit, then, { title, ready })`. With `ready`, the moment always shows: the real stages
+first when there are two or more (titled "Building your plan"), then `ready()`'s card; `then()` runs on its `#pmGo` tap.
+⚠️ The commit is still synchronous (before the first await) either way — tests read `profile` straight after Start.
+`planReadyHtml()` reads `stickerFacts()` only: name, weeks, race day, and the estimate block (`est.now`, `est.goal`, verdict ·
+"race day in N weeks" — the sticker's own words). `wizardFinish` runs its whole old commit (render of Today included) inside
+the moment; `then` opens the extras offer. ⚠️ **Today's pop-ups wait for it:** `maybeAutoGuide` (and its 550 ms timer),
+`maybeRoadPopup` and `shareOfferBlocked` return while `#pmoment` exists; tours are already blocked by any full-screen fixed
+layer (`tourOtherPopup`). `closeExtras` asks them again.
+
+**Guards:** `test/wizard-ready.test.ts` (real browser, 375×812): the three controls drawn once each, by `buildsQsHtml`, called by
+both doors; the rows and reasons with every figure accounted for; Edit = the same questions and answers as Manage plan's door
+on the saved plan; Challenging and a limit picked are saved; every read-back sentence names a stored answer, its figures are
+that profile's, a changed answer changes its sentence, and the sentences shown ARE `wizReadBack(the saved profile)`; reminders
+left as shown are saved on; an unbuilt plan (start after race day; `applyProfile` made to throw) shows no figures; the ready card's
+estimate = `stickerFacts().est`, nothing opens under it, Go to Today is 44 px and on top, then the extras. **10 of 10 re-breaks
+caught** (a read-back figure + 5; the target sentence dropped; tiles for an unbuilt plan; Edit drawing its own hard-days copy;
+the wizard's long-run limit dropped; the card's estimate swapped; no ready card; the guide's two `#pmoment` checks removed —
+removing only one is NOT caught, the 550 ms timer's own check still holds; reminders back to `=== "1"`; a row's peak + 1). Restated (not relaxed): `preference-dials-app` (the wizard's long-run limit; the hard-days rule now via the
+shared component), `plan-wizard-redesign` (wireWizard's new controls), and the walks in `wizard-one-tap`, `race-page-browser`,
+`parkrun-browser` (the `tuned` page, and Go to Today). Screenshots: scenes `r8b-*` in `tools/screen-shots.mjs` (`R8B_TEN`, a 10K
+at 40 km on five days, so all three dials can be chosen).

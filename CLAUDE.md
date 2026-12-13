@@ -252,17 +252,15 @@ track (`interun_realign_v1`). The same day a pause began picking up where you le
 (2026-10-05):** the training dials (`volGrowth`, `hardDays`, `longMax`; the long-run picker offers only
 `RC.longRunRangeFor().choices`, each asked of the engine). **B9 is built (2026-10-05):** plans saved for later and Up
 next (`interun_queue_v1`), one start path for every stored plan (`adoptProf` → `recompute({ newPlan: true })`), and
-after race day Today asks what next (`interun_handover_v1`). **B10 is built (2026-10-05):** a run's briefing and insight, rule-based from fact packs
-(`briefingFacts`, `insightFacts`). **B11 is built (2026-10-05):** Expand with Alfie — the same packs,
+after race day Today asks what next (`interun_handover_v1`). **B10 is built (2026-10-05):** a run's briefing and insight (`briefingFacts`, `insightFacts`). **B11 is built (2026-10-05):** Expand with Alfie — the same packs,
 written up by the AI through the Worker (`mode`, `rl:brief:` budget), shown only if every number is one it sent;
 dormant until he deploys the Worker. **All eleven features are built. D4's kit is ready (2026-10-06):** the checklist
 page `docs/submit/`, the store listing (`APPSTORE.md` §9), screenshots from `tools/store-shots.mjs` into the ignored
 `store-shots/`; the submission itself is his. ⚠️ CARTO's free tiles now all read "API KEY REQUIRED": an archive stops
 without `ios/mapbox-token.txt`. **Track R (approved 2026-12-03):** plan setup, Manage plan and the Profile to the
 Runna standard — 14 build sessions under Track R in `PLAN.md`, one per session. R0–**R4** are done (2026-12-03. R1: a save keeps your race; his ruling — race day never moves while a
-named race is chosen, `raceDayFixed`. R2: a race page, popular first. R3: Add a race searches; a B-race's name is
-display only (`sessionTitleShown`). R4: a parkrun as a race (`kind: "parkrun"`; its UK list is empty until parkrun
-says yes). R5: a parkrun barcode (`interun_parkrun_v1`). R6 (2026-12-11): Manage plan is a page holding the training answers (`MANAGE_TOPICS`). R7 (2026-12-11): the Profile is an account page, with Find a race (`state.screen = "races"`). R8a (2026-12-13): plan setup is one tap per page, plus a start page (`wizStartWeeks`). Each is the last chapter of `notes/plan-setup-wizard.md` (R2, R4, R5, R8a) or `notes/manage-plan.md`). **R8b is next.**
+named race is chosen, `raceDayFixed`. R2: a race page. R3: Add a race searches; a B-race's name is
+display only (`sessionTitleShown`). R4: a parkrun as a race (`kind: "parkrun"`). R5: a parkrun barcode (`interun_parkrun_v1`). R6: Manage plan is a page (`MANAGE_TOPICS`). R7: the Profile is an account page, with Find a race (`state.screen = "races"`). R8a (2026-12-13): plan setup is one tap per page, plus a start page (`wizStartWeeks`). R8b (2026-12-13): "Set for you" (`wizDials`, `buildsQsHtml` shared with Manage plan), the read-back (`wizReadBack`), "Your plan is ready" (`planReadyHtml`). Each is the last chapter of `notes/plan-setup-wizard.md` (R2, R4, R5, R8a, R8b) or `notes/manage-plan.md`). **R9a is next.**
 `PLAN.md` holds the full list and the Road Map is the live status; update both when a
 stage lands.
 

@@ -231,7 +231,7 @@ test("BLOCKER: a new runner finds their race — popular races, a tap, the confi
 
   // Through the rest with Next, and Start my plan. (Reminders off: this is about the race.)
   await ev("(() => { draft.wizRemind = '0'; return 1; })()");
-  for (const want of ["plan", "strength", "schedule", "summary"]) {
+  for (const want of ["plan", "strength", "schedule", "start", "summary"]) {
     await tap("#wizNext");
     await waitFor("wizStepIds()[state.wizStep] === " + JSON.stringify(want), 5000, "the " + want + " step");
   }

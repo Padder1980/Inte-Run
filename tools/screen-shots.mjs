@@ -91,6 +91,7 @@ const REBUILD_ROAD = "(() => { profile.road = roadFromProposal(roadProposalFor(p
 const PARKRUN_PAGE = "(() => { state.screen = null; state.tab = 'support'; state.support = 'parkrun'; state.supportFrom = 'profile'; render(); return document.getElementById('pbCard') ? 'card' : 'box'; })()";
 // R7: the Profile, and the foot of a page that scrolls inside #view.
 const PROFILE = "document.getElementById('profileBtn').click()";
+const R8A_RACE = "draft.days = '4'; draft.goalkind = 'race'; draft.raceManual = '1'; draft.__f.s_dist = 'half'; draft.__f.s_date = '2027-05-16'; draft.__f.s_target = '1:55:00'; render()";
 const VIEW_BOTTOM = "(() => { const v = document.getElementById('view'); v.scrollTop = v.scrollHeight; return 1; })()";
 const PARKRUN_ID = "(() => { saveParkrunId('A1234567'); return loadParkrunId(); })()";
 const PARKRUN_SAT = { goalDist: "5k", targetS: 1440, raceDate: "2026-12-05", raceEvent: { kind: "parkrun", name: "Hartlepool parkrun", dist: "5k", date: "2026-12-05" } };
@@ -201,6 +202,20 @@ export const SCENES = [
     "(() => { const r = document.querySelector('#view [data-rfpick]'); if (!r) return 'no row'; r.click(); return 'sheet'; })()",
     "(() => { const b = document.querySelector('[data-rfconfirm]'); if (!b) return 'no confirm'; b.click(); return 'confirmed'; })()",
     "(() => { const at = wizStepIds().indexOf('race'); for (let i = 0; i <= at; i++) { captureSetupFields(); state.wizStep = i; render(); } return at; })()"], wait: 600 },
+  // R8a — one tap per page: Back and close at the top, one Continue, "Why we ask" behind a "?", the start page.
+  // R8A_RACE: a half on a date typed by hand (Add it yourself), so the later pages have a plan to show.
+  { name: "r8a-safety", seed: "new", steps: [wizardAt("safety")] },
+  { name: "r8a-today", seed: "new", steps: [wizardAt("today")] },
+  { name: "r8a-today-why", seed: "new", steps: [wizardAt("today"), "(() => { const d = document.querySelector('.wz-why-d'); if (!d) return 'no ?'; d.open = true; return 'open'; })()"] },
+  { name: "r8a-level", seed: "new", steps: [wizardAt("level")] },
+  { name: "r8a-goal", seed: "new", steps: [wizardAt("goal")] },
+  { name: "r8a-plan", seed: "new", steps: [wizardAt("plan", "adult", R8A_RACE)] },
+  { name: "r8a-schedule", seed: "new", steps: [wizardAt("schedule", "adult", R8A_RACE)] },
+  { name: "r8a-start", seed: "new", steps: [wizardAt("start", "adult", R8A_RACE)] },
+  { name: "r8a-start-pick", seed: "new", steps: [wizardAt("start", "adult", R8A_RACE + "; draft.startPick = 'pick'; draft.__f.s_startdate = isoAdd(todayIso(), 10).toISOString().slice(0, 10); render()")] },
+  { name: "r8a-start-norace", seed: "new", steps: [wizardAt("start", "adult", "draft.goalkind = 'norace'; render()")] },
+  { name: "r8a-summary", seed: "new", steps: [wizardAt("summary", "adult", R8A_RACE)] },
+  { name: "r8a-close", seed: "new", steps: [wizardAt("plan", "adult", R8A_RACE), "(() => { document.getElementById('wizClose').click(); return 'asked'; })()"], wait: 400 },
 ];
 
 // ---- the clock: the page's Date moved to a chosen day, 07:10, and running on from there ------------------------

@@ -3197,7 +3197,7 @@ select:focus-visible, textarea:focus-visible { outline: 2px solid var(--accent);
 /* flex-grow pins the footer to the bottom on short steps; flex-shrink:0 is load-bearing — with shrink
    on, a tall step (e.g. the status cards) squashed this box and its cards overflowed past the footer.
    The bottom padding is the room the last field needs to scroll clear of the sticky footer. */
-.wz-step { flex: 1 0 auto; padding: 0 4px 92px; }
+.wz-step { flex: 1 0 auto; padding: 0 4px 132px; }
 .wz-lead { font-size: var(--t-body); line-height: 1.5; color: var(--ink-soft); margin: 0 0 12px; }
 .wz-lead b { color: var(--ink); }
 .wz-plans { display: flex; flex-direction: column; gap: 8px; }
@@ -3226,11 +3226,30 @@ select:focus-visible, textarea:focus-visible { outline: 2px solid var(--accent);
 .wz-note b { color: var(--ink); }
 .wz-err { margin: 14px 4px 0; padding: 11px 13px; font-size: var(--t-meta); line-height: 1.5; font-weight: 600; color: var(--rest);
   background: color-mix(in srgb, var(--rest) 9%, var(--surface-2)); border: 1px solid color-mix(in srgb, var(--rest) 35%, var(--line)); border-radius: var(--r-ctl); }
-.wz-foot { position: sticky; bottom: 0; display: flex; gap: 10px; align-items: center; margin-top: 22px; padding: 14px 2px calc(14px + env(safe-area-inset-bottom, 0px));
-  background: linear-gradient(to top, var(--bg) 68%, transparent); }
-.wz-back { flex: 0 0 auto; font: inherit; font-size: var(--t-body); font-weight: 700; color: var(--ink-soft); background: var(--surface-2); border: 1px solid var(--line); border-radius: var(--r-ctl); padding: 14px 20px; cursor: pointer; min-height: var(--tap); }
-.wz-back:active { transform: translateY(1px); }
-.wz-next { flex: 1 1 auto; margin: 0 !important; }
+/* R8a: ONE full-width Continue, the reassurance line above it. Back and close live in .wz-top. */
+.wz-foot { position: sticky; bottom: 0; display: flex; flex-direction: column; gap: var(--s2); align-items: stretch; margin-top: 22px; padding: 32px 2px calc(14px + env(safe-area-inset-bottom, 0px));
+  background: linear-gradient(to top, var(--bg) calc(100% - 28px), transparent); }
+.wz-reassure { margin: 0; text-align: center; font-size: var(--t-meta); line-height: 1.4; color: var(--ink-soft); }
+.wz-next { width: 100%; margin: 0 !important; }
+/* R8a: the top row — Back (a chevron) · the chapter bar · close. Both icons are 44px targets; the first page's Back keeps its
+   place (so the bar never jumps between pages) but is invisible and out of reach. */
+.wz-top { display: flex; align-items: center; gap: var(--s2); margin: 0 0 var(--s2); }
+.wz-top .wz-chap { flex: 1 1 auto; min-width: 0; margin: 0; }
+.wz-icon { flex: 0 0 auto; width: var(--tap); height: var(--tap); display: grid; place-items: center; padding: 0; border: 0; border-radius: 50%;
+  background: transparent; color: var(--ink); cursor: pointer; font: inherit; }
+.wz-icon svg { width: 24px; height: 24px; }
+.wz-icon:active { background: var(--surface-2); }
+.wz-icon-off { visibility: hidden; pointer-events: none; }
+/* R8a: "Why we ask" past its first sentence — the rest behind a "?", the whole line the tap target. */
+.wz-why-d > summary { position: relative; list-style: none; display: flex; align-items: flex-start; gap: var(--s2); cursor: pointer; }
+/* The tap target is at least 44px tall without making the line taller (CLAUDE.md: grow it with ::after, not the box). */
+.wz-why-d > summary::after { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: max(100%, var(--tap)); transform: translateY(-50%); }
+.wz-why-d > summary::-webkit-details-marker { display: none; }
+.wz-why-d > summary .wz-why { flex: 1 1 auto; min-width: 0; }
+.wz-q { flex: 0 0 auto; width: 22px; height: 22px; margin-top: 1px; display: grid; place-items: center; border-radius: 50%;
+  font-size: var(--t-label); font-weight: 800; color: var(--ink-soft); border: 1.5px solid var(--line); }
+.wz-why-d[open] .wz-q { color: var(--accent); border-color: var(--accent); }
+.wz-why-more { padding-top: var(--s1); }
 /* The Plan page's strength switch (strengthToggleHtml): a quiet row under the action tiles, the switch at the end. */
 .str-tog { display: flex; align-items: center; gap: var(--s3); margin-top: var(--s3); padding: var(--s3) 14px; border-radius: var(--r-ctl);
   background: var(--surface-2); border: 1px solid var(--line); text-align: left; }
@@ -3242,8 +3261,8 @@ select:focus-visible, textarea:focus-visible { outline: 2px solid var(--accent);
    answered a panel saying what the answer does to the plan. ⚠️ The question, its answers and Next fit a 375×812 phone
    without scrolling; the panel may sit below them (the owner's decision 4) — the footer is sticky, so Next never scrolls away. */
 .wz-chap { display: flex; gap: 5px; margin: 2px 6px 12px; }
-/* The goal badge hangs 13px below the hero: the bar steps down under it rather than behind it. */
-.wz-hero:has(.wz-badge) + .wz-chap { margin-top: 22px; }
+/* The goal badge hangs 13px below the hero: the step steps down under it rather than behind it (R8a: the bar moved to the top). */
+.wz-hero:has(.wz-badge) { margin-bottom: 28px; }
 /* …and a two-line question keeps clear of the badge hanging off the hero's foot. */
 .wz-hero:has(.wz-badge) { padding-bottom: 24px; }
 .wz-chap-seg { flex: 1; height: 5px; border-radius: var(--r-pill); background: var(--line); transition: background .18s ease; }
@@ -33580,7 +33599,7 @@ var WIZ_FIELD_OVERRIDE = null;
 var WIZ_TYPE_T = null;
 // Six named chapters, one bar segment each — a new runner sees where they are and how much is left, not ten dots.
 const WIZ_CHAPTERS = ["Health check", "About you", "Your running", "Your goals", "Your week", "Your plan"];
-const WIZ_STEP_CHAPTER = { safety: 0, you: 1, today: 2, lately: 2, level: 2, fitness: 2, dream: 3, aim: 3, race: 3, goal: 3, plan: 4, strength: 4, schedule: 4, summary: 5 };
+const WIZ_STEP_CHAPTER = { safety: 0, you: 1, today: 2, lately: 2, level: 2, fitness: 2, dream: 3, aim: 3, race: 3, goal: 3, plan: 4, strength: 4, schedule: 4, start: 4, summary: 5 };
 const WIZ_DIST_BTN = { "5k": "5K", "10k": "10K", half: "Half", marathon: "Marathon" };
 const WIZ_DIST_NAME = { "5k": "5K", "10k": "10K", half: "half marathon", marathon: "marathon" };
 const WIZ_DIST_A = { "5k": "a 5K", "10k": "a 10K", half: "a half marathon", marathon: "a marathon" };
@@ -33664,7 +33683,8 @@ function wizStepIds() {
   ids.push("dream");
   if (goalKindAsked()) ids.push("aim");
   if (!goalNoRaceNow()) ids.push("race");
-  ids.push("goal", "plan", "strength", "schedule", "summary");
+  // R8a: the start date is a page of its own, after the week is settled (it was the middle field of "schedule").
+  ids.push("goal", "plan", "strength", "schedule", "start", "summary");
   return ids;
 }
 function wizMeta(id, st) {
@@ -33683,6 +33703,7 @@ function wizMeta(id, st) {
     plan: "How many days a week can you run?",
     strength: "Strength training in your plan?",
     schedule: "When will you run?",
+    start: "When do you want to start?",
     summary: "Here’s your plan",
   };
   return { eyebrow: (ch + 1) + " · " + WIZ_CHAPTERS[ch].toUpperCase(), title: titles[id] || "", chapter: ch,
@@ -33708,8 +33729,20 @@ function wizChapterBar(ch) {
     '" aria-valuetext="Part ' + (ch + 1) + ' of ' + n + ': ' + WIZ_CHAPTERS[ch] + '">' +
     WIZ_CHAPTERS.map((_, k) => '<span class="wz-chap-seg' + (k < ch ? " done" : k === ch ? " on" : "") + '"></span>').join("") + '</div>';
 }
-/** "Why we ask:" — one line under the question, always visible. */
-function wzWhy(t) { return '<p class="wz-why"><b>Why we ask:</b> ' + t + '</p>'; }
+/**
+ * "Why we ask:" — ONE quiet sentence under the question, always visible (B15, kept on purpose by R8a). ⚠️ R8a (PLAN.md
+ * Track R, 2026-12-13): anything longer goes behind a "?" — the first sentence stays on the page, the rest opens under it.
+ * Split here, in the one builder every step's reason goes through (wzWhy, wzSub), so no step can show a paragraph again.
+ * A details/summary: it opens without a handler, and the whole line is the tap target (never a 20px dot to aim at).
+ */
+function wzWhy(t) {
+  const s = String(t || "");
+  const at = s.indexOf(". ");
+  if (at < 0 || at >= s.length - 2) return '<p class="wz-why"><b>Why we ask:</b> ' + s + '</p>';
+  return '<details class="wz-why-d"><summary><span class="wz-why"><b>Why we ask:</b> ' + s.slice(0, at + 1) + '</span>' +
+    '<span class="wz-q" aria-hidden="true">?</span><span class="sr-only">More about why we ask</span></summary>' +
+    '<p class="wz-why wz-why-more">' + s.slice(at + 2) + '</p></details>';
+}
 /** "What this means for your plan" — shown once there is an answer; any number in it comes from the engine. */
 function wzMeans(t, id) {
   return '<div class="wz-means"' + (id ? ' id="' + id + '"' : "") + ' role="status" aria-live="polite"' + (t ? "" : " hidden") + '>' +
@@ -34047,11 +34080,11 @@ function wizSafetyGate() {
 function wzSec(inner, cls) { return inner ? '<section class="wz-sec' + (cls ? " " + cls : "") + '">' + inner + '</section>' : ""; }
 /** A section's own question: its title, and the one line on why it is asked. */
 function wzSub(title, why) {
-  return '<div class="wz-sub"><div class="wz-sub-t">' + title + '</div>' + (why ? '<p class="wz-why"><b>Why we ask:</b> ' + why + '</p>' : "") + '</div>';
+  return '<div class="wz-sub"><div class="wz-sub-t">' + title + '</div>' + (why ? wzWhy(why) : "") + '</div>';
 }
 function wizBody(id, p, st) {
   if (id === "safety") return wzSec((profile.personalized ? '<p class="wz-lead">A new plan. Your last answers are filled in — change anything that’s different.</p>' : "") +
-    '<p class="wz-why"><b>Why we ask:</b> a few symptoms need a doctor before any training plan. If none apply, tap None of these.</p>') +
+    wzWhy("a few symptoms need a doctor before any training plan. If none apply, tap None of these.")) +
     // The screener keeps its own designed spacing (wz-sec-raw): it is the clinical step, unchanged.
     '<section class="wz-sec wz-sec-raw">' + wizSafetyHtml() + '</section>';
   if (id === "you") {
@@ -34245,11 +34278,33 @@ function wizBody(id, p, st) {
     // ⚠️ Reminder time hidden when the toggle is Off (no point asking a time for a reminder that never fires).
     return wzSec('<div class="q"><label>Which day suits your long run?</label><select class="sel" id="s_longday" style="max-width:220px">' + dayOpts(ld) + '</select>' +
         '<div class="q-hint wz-q-note">Your long run takes the longest — pick a day with time to spare. Most people choose the weekend.</div></div>') +
-      wzSec('<div class="q"><label>When do you want to start?</label><input class="sel" id="s_startdate" type="date" value="' + (wizFieldVal("s_startdate") || todayIso()) + '" min="' + todayIso() + '">' +
-        '<div class="q-hint wz-q-note">Week 1 is gentle. Starting today is fine.</div></div>') +
       wzSec('<div class="q"><label>Training-day reminders</label>' + seg("wizRemind", [["1", "On"], ["0", "Off"]], rmOn) + '</div>' +
         (rmOn === "1" ? '<div class="q"><label>Reminder time</label><input class="sel" id="s_remindtime" type="time" style="max-width:140px" value="' + (wizFieldVal("s_remindtime") || REMIND.time || "08:00") + '"></div>' : '')) +
       wzSec(tune);
+  }
+  if (id === "start") {
+    // ⚠️⚠️ R8a (PLAN.md Track R, 2026-12-13) — WHEN DO YOU WANT TO START? Four cards: Today, Tomorrow, Next Monday, Pick a date.
+    // Each card's weeks to race day are the REAL preview's (wizStartWeeks → wizPreviewPf → applyProfile, with the road the
+    // plan would be saved with), never sums on a calendar; a start the engine cannot build says nothing rather than a guess.
+    // The answer is still the one field s_startdate (draftFromForm → formStartIso), so the build path is unchanged.
+    const opts = wizStartOpts(), pick = wizStartPick(), iso = wizStartIso();
+    const noRace = goalNoRaceNow();
+    const cards = opts.map((o) => {
+      const w = o.v !== "pick" || pick === "pick" ? wizStartWeeks(o.v === "pick" ? iso : o.iso) : 0;
+      const sub = o.v === "pick" && pick !== "pick" ? "Choose any day from today" :
+        wizStartDay(o.v === "pick" ? iso : o.iso) + (w && !noRace ? " · " + w + " week" + (w === 1 ? "" : "s") + " to race day" : "");
+      return [o.v, o.t, sub];
+    });
+    const short = wizFirstWeekDays(iso);
+    const means = (noRace ? "Your first block starts on " : "Your plan starts on ") + wizStartDay(iso) + ". " +
+      (short < 7 ? "Week 1 is short (" + short + " day" + (short === 1 ? "" : "s") + "), so every week after it runs Monday to Sunday. It’s gentle." : "Week 1 is gentle.");
+    return wzSec(wzWhy("your first week begins on this day.") +
+        wzOpts("startPick", cards, pick) +
+        // The field the build reads: a date box for "Pick a date", otherwise the chosen card's date, carried hidden.
+        (pick === "pick"
+          ? '<div class="q"><label for="s_startdate">Your start date</label><input class="sel" id="s_startdate" type="date" value="' + iso + '" min="' + todayIso() + '"></div>'
+          : '<input type="hidden" id="s_startdate" value="' + iso + '">') +
+        wzMeans(means, "wizStartMeans"));
   }
   if (id === "summary") {
     captureSetupFields();
@@ -34306,6 +34361,65 @@ function wizBody(id, p, st) {
         : "");
   }
   return "";
+}
+/**
+ * R8a: the start cards — Today, Tomorrow, Next Monday (the Monday after today, a week on when today is a Monday), Pick a
+ * date. When tomorrow IS that Monday (a Sunday), one card would be the other's twin, so "Next Monday" stands down.
+ */
+function wizStartOpts() {
+  const t = todayIso();
+  const tom = isoAdd(t, 1).toISOString().slice(0, 10);
+  const mon = isoAdd(weekMondayOf(t), 7).toISOString().slice(0, 10);
+  const o = [{ v: "today", t: "Today", iso: t }, { v: "tomorrow", t: "Tomorrow", iso: tom }];
+  if (mon !== tom) o.push({ v: "monday", t: "Next Monday", iso: mon });
+  o.push({ v: "pick", t: "Pick a date", iso: "" });
+  return o;
+}
+/** Which start card is lit: the runner's tap, else the card the remembered date matches, else Today (the old default). */
+function wizStartPick() {
+  const opts = wizStartOpts();
+  if (draft.startPick && opts.some((o) => o.v === draft.startPick)) return draft.startPick;
+  const cur = (draft.__f && draft.__f.s_startdate) || "";
+  const hit = cur && opts.find((o) => o.iso === cur);
+  return hit ? hit.v : cur && cur > todayIso() ? "pick" : "today";
+}
+/**
+ * The start date the page stands on. A card's own date, or for "Pick a date" the date in the box (else tomorrow).
+ * ⚠️ IT IS WRITTEN INTO THE CAPTURED ANSWERS TOO: restoreSetupFields puts draft.__f back after every render, so a card
+ * tapped after the box held another date would show one start and build from the other.
+ */
+function wizStartIso() {
+  const pick = wizStartPick(), opts = wizStartOpts();
+  const t = todayIso();
+  let iso;
+  if (pick === "pick") {
+    const cur = (draft.__f && draft.__f.s_startdate) || "";
+    iso = cur || opts[1].iso;
+  } else iso = (opts.find((o) => o.v === pick) || opts[0]).iso;
+  if (!draft.__f) draft.__f = {};
+  draft.__f.s_startdate = iso;
+  return iso >= t ? iso : (pick === "pick" ? iso : t);
+}
+/** A start day as the runner reads it: "Monday 14 Dec" (the weekday, then runDateLabelIso). */
+function wizStartDay(iso) { return isoWeekday(iso) + " " + wizDateLabel(iso); }
+/** Days in week 1 from a start: the start day to its Sunday (the plan's weeks line up with Monday). */
+function wizFirstWeekDays(iso) {
+  const dow = (new Date(iso + "T00:00:00Z").getUTCDay() + 6) % 7;   // Monday 0 … Sunday 6
+  return 7 - dow;
+}
+/** Weeks to race day from this start: the length of the plan the engine builds from it (with its road), or 0. */
+function wizStartWeeks(iso) {
+  if (!iso || goalNoRaceNow()) return 0;
+  return wizMemo("start|" + iso + "|" + wizMemoKey(), () => {
+    const pf = wizPreviewPf(Object.assign({ s_startdate: iso }, wizTargetFallback()));
+    if (!pf) return 0;
+    try {
+      pf.road = wizRoadFor(pf);
+      const out = applyProfile(pf);
+      const sum = (out.plan && out.plan.summary) || {};
+      return Number(sum.totalWeeks) || ((out.plan && out.plan.weeks) || []).length || 0;
+    } catch (e) { return 0; }
+  });
 }
 /** Is strength in the plan the wizard is building? The draft's own count when it has one, else the stored plan's. */
 function wizStrengthOn() { return draft.strength != null ? Number(draft.strength) > 0 : strengthDaysOf(profile) > 0; }
@@ -34633,6 +34747,11 @@ function wizStepError(id) {
     return null;
   }
   if (id === "plan") return draft.days ? null : "Choose a plan to continue.";
+  // R8a: a date picked by hand must be today or later (the box's min stops most; a typed or remembered one may not be).
+  if (id === "start") {
+    const d = wizStartIso();
+    return d && d >= todayIso() ? null : "Pick today or a later date to start.";
+  }
   // ⚠️ B14, decision 4: WHEN THE RUNWAY IS SHORT THE APP PICKS NOTHING — the runner ticks the shorter race block, or goes
   // back to change the date or the target.
   if (id === "summary") {
@@ -34649,16 +34768,37 @@ function viewWizard() {
   const id = ids[i], p = profile, st = draft.status || "";
   const meta = wizMeta(id, st);
   const err = state.wizErr ? '<div class="wz-err" role="alert">' + esc(state.wizErr) + '</div>' : "";
+  // ⚠️⚠️ R8a (PLAN.md Track R, 2026-12-13) — ONE TAP PER PAGE. Back is a chevron at the top-left beside the progress bar,
+  // with a close at the top-right; the foot holds ONE full-width Continue and the reassurance line above it. Two buttons
+  // side by side at the bottom made every page a choice between them. The first page has nothing to go back to, so its
+  // chevron keeps its place (the bar never jumps) but is hidden from sight, touch and screen readers; the close leaves.
   return '<div class="wizard">' +
+    '<div class="wz-top">' +
+      '<button class="wz-icon' + (i === 0 ? " wz-icon-off" : "") + '" id="wizBack" type="button" aria-label="Back"' +
+        (i === 0 ? ' tabindex="-1" aria-hidden="true"' : "") + '>' + ICON.chevLeft + '</button>' +
+      wizChapterBar(meta.chapter) +
+      '<button class="wz-icon" id="wizClose" type="button" aria-label="Close plan setup">' +
+        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button>' +
+    '</div>' +
     wizHero(meta.eyebrow, meta.title, meta.badge ? wizGoalBadge() : "") +
-    wizChapterBar(meta.chapter) +
     // ⚠️ The error and the step body share ONE scroller with bottom padding, so the sticky footer never
     // covers the last field. wz-step is flex:1, which pins the footer to the bottom on short steps too.
     '<div class="wz-step"><div class="wz-body">' + wizBody(id, p, st) + '</div>' + err + '</div>' +
     '<div class="wz-foot">' +
-      '<button class="wz-back" id="wizBack" type="button">' + (i === 0 ? "Exit" : "Back") + '</button>' +
-      '<button class="wz-next primary" id="wizNext" type="button">' + (id === "summary" ? "Start my plan" : "Next") + '</button>' +
+      '<p class="wz-reassure">' + wizReassure(id) + '</p>' +
+      '<button class="wz-next primary" id="wizNext" type="button">' + (id === "summary" ? "Start my plan" : "Continue") + '</button>' +
     '</div></div>';
+}
+/**
+ * The one line above Continue: what pressing it does NOT do. Every word true: nothing is built until Start my plan, a plan
+ * already running carries on until then (wizardFinish is the one commit point), and every training answer can be changed
+ * afterwards in Manage plan (R6) — the safety answers are not stored as a setting, so that page says something else.
+ */
+function wizReassure(id) {
+  if (id === "safety") return "Your plan isn’t built until the last step.";
+  if (id === "summary") return profile.personalized && PLAN && PLAN.weeks && PLAN.weeks.length
+    ? "Your current plan carries on until you press Start my plan." : "You can change any of this later in Manage plan.";
+  return "You can change this later in Manage plan.";
 }
 function wizNext() {
   const ids = wizStepIds();
@@ -34690,9 +34830,23 @@ function wizAdvance() {
 function wizBack() {
   captureSetupFields();
   state.wizErr = null;
-  if ((state.wizStep || 0) <= 0) { state.screen = null; state.tab = "today"; render(); return; }
+  if ((state.wizStep || 0) <= 0) { wizLeave(); return; }
   state.wizStep = (state.wizStep || 0) - 1;
   render();
+}
+/** Out of plan setup, to Today, with nothing changed: the plan (or the example plan) is exactly as it was. */
+function wizLeave() { state.wizErr = null; state.screen = null; state.tab = "today"; render(); }
+/**
+ * R8a: the close at the top-right. On the first page nothing has been answered, so it leaves at once; past it, the answers
+ * so far would be lost, so it asks first — and says the plan they are on carries on (it does: only Start my plan commits).
+ */
+function wizClose() {
+  captureSetupFields();
+  if ((state.wizStep || 0) <= 0) { wizLeave(); return; }
+  const running = profile.personalized && PLAN && PLAN.weeks && PLAN.weeks.length;
+  confirmSheet("Leave plan setup?",
+    "Your answers so far won’t be kept." + (running ? " The plan you’re on carries on as it is." : ""),
+    "Leave plan setup", wizLeave);
 }
 // After adoptPlan() has committed the new plan, find the nearest trial day where neither the day
 // before nor the day after has a hard-effort session. Tries ±1..3 days, preferring the closest,
@@ -34841,6 +34995,7 @@ function wireWizard() {
   const next = $("wizNext"); if (next) next.onclick = wizNext;
   const later = $("wizSaveLater"); if (later) later.onclick = wizardSaveLater;
   const back = $("wizBack"); if (back) back.onclick = wizBack;
+  const close = $("wizClose"); if (close) close.onclick = wizClose;
   // The safety step. Ticking a symptom clears "None of these" and the other way round, so the two can
   // never both be true; every change repaints the screener's answer under the questions.
   const safeBoxes = document.querySelectorAll('[data-chk="' + WIZ_SAFETY_CHK + '"]');
@@ -34875,6 +35030,10 @@ function wireWizard() {
   if (rt && $("wizPaceMeans")) rt.addEventListener("input", () => { clearTimeout(WIZ_TYPE_T); WIZ_TYPE_T = setTimeout(wizPaceMeansPaint, 450); });
   // The big goal's dream time: digits become a time as they are typed, like every other time box.
   const amt = $("s_ambtime"); if (amt) bindTimeInput(amt);
+  // R8a: a date picked in the start page's box redraws the page, so its card and "What this means" follow it. A date
+  // box's change, never a keystroke.
+  const sd = $("s_startdate");
+  if (sd && sd.type === "date" && $("wizStartMeans")) sd.addEventListener("change", () => { captureSetupFields(); render(); });
   // Fine-tune stays open across a redraw once the runner has opened it.
   const tune = document.querySelector(".wz-tune"); if (tune) tune.ontoggle = () => { draft.tuneOpen = tune.open ? "1" : ""; };
 }

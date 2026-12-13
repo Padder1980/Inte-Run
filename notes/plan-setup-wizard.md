@@ -499,3 +499,64 @@ reached by a string the other clause also covered — and the test was tightened
 ⚠️ **The class prefix is `pk-`, not `pb-`:** `pb-` already belongs to the pause/breaks sheet (`.pb-note`, `.pb-row`, …),
 and the first build's `.pb-note` collided with it — caught by the "no new CSS class is declared twice" ratchet. The
 element ids stay `pb*` (`#pbId`, `#pbSave`, `#pbToday`, …); no other screen uses them.
+
+## ✅ R8a — PLAN SETUP, ONE TAP PER PAGE (Track R, built 2026-12-13)
+
+**The ask** (PLAN.md Track R, R8a, from his recording of Runna's setup): Back as a chevron at the top-left beside the progress
+bar, with a close; ONE full-width Continue at the foot with a reassurance line above it; "Why we ask" kept as one quiet line
+(B15, on purpose) with anything longer behind a "?"; and a new start page — "When do you want to start?": Today / Tomorrow /
+Next Monday / Pick a date, each with the weeks to race day from the real preview — moved out of `schedule`.
+
+**The frame** (`viewWizard`): `.wz-top` = `#wizBack` (a `.wz-icon` with `ICON.chevLeft`) · `wizChapterBar` · `#wizClose` (an
+inline ×), ABOVE the hero; the bar no longer sits under the hero (`.wz-hero:has(.wz-badge)` now gets `margin-bottom: 28px`
+for the hanging badge instead). `.wz-foot` = `.wz-reassure` (`wizReassure(id)`) over the one `#wizNext` ("Continue", "Start my
+plan" on the summary). The old "Back"/"Exit" text button and `.wz-back` are gone.
+- ⚠️ **The first page's Back keeps its place** (`.wz-icon-off`: `visibility: hidden`, `pointer-events: none`, `aria-hidden`,
+  `tabindex="-1"`), so the bar does not jump between page 1 and page 2. It is still wired (every rendered button is), and
+  `wizBack` on page 0 still leaves (`wizLeave`) — `test/profile-page.test.ts` relies on that.
+- **Close** (`wizClose`): page 0 leaves at once; later pages ask in `confirmSheet` ("Leave plan setup?" — "Your answers so far
+  won’t be kept." + "The plan you’re on carries on as it is." when one runs). Leaving changes nothing: `wizardFinish` is still
+  the one commit point. The draft is NOT cleared on leaving (it never was); `startWizard` clears it.
+- **The reassurance line** says only what is true: "Your plan isn’t built until the last step." (safety — the screener answers
+  are not a setting, so "change this later" would be false there); "Your current plan carries on until you press Start my plan."
+  (summary, with a plan running); otherwise "You can change this later in Manage plan." (R6 made that true for every training
+  answer). ⚠️ No "stays on this phone" sentence: those are registered claims (`CLAIMS`, `test/privacy-copy.test.ts`).
+- The footer is taller (line + button), so `.wz-step` bottom padding went 92 → 132 px, and the foot's fade sits ABOVE its line
+  (`padding-top: 32px`, solid from `calc(100% - 28px)`): with a 24 px fade the safety page's last note showed through the line.
+
+**"Why we ask" behind a "?"** (`wzWhy`): split at the first ". " — the first sentence stays visible in a `<summary>`, the rest
+is in the `<details>` (`.wz-why-d`, `.wz-q`, `.wz-why-more`). `wzSub` and the safety line now go through `wzWhy` too, so EVERY
+reason is one sentence by construction. A details/summary needs no handler; the whole line is the tap target, grown to 44 px
+with `summary::after` (a `min-height` made one-line reasons 24 px taller). ⚠️ An answer tap re-renders the step, so an open
+"?" closes again — accepted. ⚠️ Chrome lays out closed details content (`::details-content`), so a guard must ask
+`checkVisibility()`, not measure a height (the first version of the guard measured 21 px on a closed "?").
+- ⚠️ Other lines BORROW the `.wz-why` style and are not reasons (the goal page's earliest date, the level note, the first-week
+  note) — they are engine facts and may be two sentences. The guard reads only lines starting "Why we ask:".
+
+**The start page** (`start`, chapter 4 "Your week", between `schedule` and `summary`): `wizStartOpts()` (Today, Tomorrow, the
+Monday after today — a week on when today is Monday — and Pick a date; on a Sunday "Next Monday" IS tomorrow and stands
+down), `wizStartPick()` (the tap, else the card the remembered date matches, else Today — the old default), `wizStartIso()`,
+`wizStartWeeks(iso)` (memoised: `wizPreviewPf({ s_startdate })` + `wizTargetFallback()` → `wizRoadFor` → `applyProfile` →
+`summary.totalWeeks`), `wizStartDay(iso)` ("Monday 14 Dec"), `wizFirstWeekDays(iso)`. The answer is still the ONE field
+`s_startdate` (hidden for a card, a date box for Pick a date), so `draftFromForm` → `formStartIso` is unchanged.
+- ⚠️ **`wizStartIso` writes `draft.__f.s_startdate`** — `restoreSetupFields` puts the captured answers back after every render,
+  and a card tapped after the box held another date showed one start and built from the other. Same trap as `wizRecTimeVal`.
+- "N weeks to race day" is the engine's plan length for that start (the save's own path, road included); a start the engine
+  cannot build shows the date alone; a plan with no race shows the date alone (there is no race day). Today and Tomorrow can
+  differ by a week (a Sunday start is a one-day week 1): measured 23 vs 22 weeks for a half on 16 May 2027, from Sunday 13 Dec.
+- "What this means": the start day and, for a mid-week start, "Week 1 is short (N days), so every week after it runs Monday to
+  Sunday." — checked against the engine first: `applyPartialFirstWeek` deletes week 1's sessions before the start day.
+- `wizStepError("start")`: today or later. A date box change redraws the page (`wireWizard`, a change, never a keystroke).
+- The schedule page lost its start field; `onboarding-wizard`'s "fits" guards are unchanged.
+
+**Guards:** `test/wizard-one-tap.test.ts` (real browser, 375×812, every page derived from `wizStepIds`): one button in the foot,
+full width, under the reassurance line; Back · bar · close above the hero, both ≥ 44 px, the first page's Back hidden and
+silent; every reason one sentence; nothing wider than 375; the "?" opens; each start card's weeks = the engine's for that start;
+Tomorrow → Continue → Start my plan saves `profile.startDateIso` = tomorrow; Pick a date redraws, survives Back, a past date is
+refused; close asks, Cancel stays, leaving changes nothing, page 0's close just leaves; Back goes back one page. **9 of 9
+re-breaks caught** (a Back button back in the foot; no split; weeks + 1; no capture write; past date allowed; close without
+asking; page-1 Back shown; no date-box wiring; no start page). `test/race-page-browser.test.ts` walks "start" now.
+Screenshots: `node tools/screen-shots.mjs` scenes `r8a-*` (safety, today, today-why, level, goal, plan, schedule, start,
+start-pick, start-norace, summary, close); `R8A_RACE` in the tool gives the scenes a half on a typed date — and `days`, or the
+summary shows 0 weeks (a skipped "plan" page; unreachable for a runner, but the summary's 0 tiles for a failed build are a
+pre-existing "absent shown as 0" — Road Map step `pc-wizard-summary-zero`).

@@ -242,7 +242,7 @@ road" and the chart; under its own `h2.sec` "Your race", like every other block 
   plan › Race, date and target (`openProfileEdit("goal")`, the same function).
 - **App Store pictures: no new scene.** `3-plan` is the top of the Plan page and the card sits below the fold; the six
   pictures are the app's main screens and a seventh for one card would not earn its place. His call if he wants one.
-- **Found, not fixed (Road Map `pc-plan-note-weeks-away`):** the Plan page's "Your race is **N weeks** away" note reads
+- **Found here, FIXED later the same day (the last chapter of this file; Road Map `pc-plan-note-weeks-away`):** the Plan page's "Your race is **N weeks** away" note reads
   `PLAN.summary.totalWeeks`, which the engine counts from the plan's start Monday, so it is right only in week 1 — and the
   card under it now shows the true count.
 
@@ -253,3 +253,34 @@ after race day / a named race whose own day has gone; "Race day is today"; a par
 markup in it is text on the card, in its aria-label and in the sheet; a real race from `RC.RACE_DIRECTORY` with its place;
 the tour step. 19 of 19 re-breaks caught. Screenshots: `r10-plan`, `r10-plan-named`, `r10-sheet` in
 `tools/screen-shots.mjs`.
+
+## The Plan page's "Your race is … away" note counts from today (2026-12-14, the same day as R10)
+
+**The bug (found while building the race card, older than it):** `viewPlan` drew
+`Your race is <b>{summary.totalWeeks} weeks</b> away — this is your {structuredWeeks}-week structured build. Until it
+begins…` whenever `totalWeeks - structuredWeeks >= 2`. `totalWeeks` is the engine's count from the Monday the plan
+**started** to race week (`generate-plan.ts`, `weeksBetween(startWeekMonday, raceMonday) + 1`), and since 2026-10-04 the
+start stays where it began — so the figure never moved. A half 25 weeks off said "25 weeks away" on day one, and still
+said it, with "until it begins", in the block's tenth week.
+
+**The fix (`planLeadFacts`, `planLeadNoteHtml`, beside `planRaceFacts`):**
+- **Who sees it is unchanged:** a plan with two or more weeks before its block, counted from the start as before, and
+  never a plan with no race.
+- **What it says is today's:** the time to race day from `raceAwayLabel` — the race sheet's own words ("24 weeks and 5
+  days"), so the note, the sheet and the card's days agree — and the Monday the block begins:
+  `weekMondayOf(race) - (structuredWeeks - 1) weeks`, the engine's own `week1Monday`. The test holds that Monday to
+  `PLAN.weeks[firstShownWeek()].startIso`, so it is the plan's real first week and not a sum agreeing with itself.
+- **Gone once the block has begun** (`begins > todayIso()`), including on the block's first Monday.
+- The race day is the named race's own (`raceDayFixed`) or `profile.raceDate`, the same choice `planRaceFacts` makes. The
+  note has an id now, `#planLead`.
+- ⚠️ **Why not "N weeks" as before:** the engine's count includes both this week and race week, so a race exactly 20
+  weeks off reads "21 weeks" — a week more than the sheet beside it says. One wording for one fact.
+- Wording added: "…structured build, **which begins on Mon 18 Jan 2027**." Nothing else in the sentence changed.
+
+**Not touched:** the engine's own note in `PLAN.notes` ("You have ~N weeks before the structured plan begins (date)") —
+the Plan page's filter does not show it. A road plan never shows this note (its `totalWeeks` is its own week count).
+
+**Guards:** `test/plan-lead-note.test.ts` (real browser, every figure counted in Node): a plan made today; the same plan
+made three weeks ago says the same; no note once the block has begun or in its first week, a note the week before; one
+week before the block is still not enough; no race, a blank or non-date race day → nothing; a named race, weeks and days,
+on the plan card's edges with nothing sticking out. 9 of 9 re-breaks caught. Screenshot: `plan-lead-note`.

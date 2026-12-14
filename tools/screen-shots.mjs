@@ -258,6 +258,10 @@ export const SCENES = [
   { name: "r10-plan", seed: profileSeed(), steps: [R10_PLAN] },
   { name: "r10-plan-named", seed: profileSeed(), steps: [R10_NAMED, R10_PLAN] },
   { name: "r10-sheet", seed: profileSeed(), steps: [R10_NAMED, R10_PLAN, "(() => { document.getElementById('planRaceOpen').click(); return 'sheet'; })()"], wait: 600 },
+  // 2026-12-14 — the Plan page's "Your race is … away" note counts from today. A half 25 weeks off (five more than its
+  // 20-week block), on a plan made three weeks ago: the note must give today's count, not 28, and name the block's Monday.
+  { name: "plan-lead-note", seed: profileSeed({ startDateIso: new Date(Date.now() - 21 * 864e5).toISOString().slice(0, 10), raceDate: new Date(Date.now() + (25 * 7 - 2) * 864e5).toISOString().slice(0, 10) }),
+    steps: ["(() => { closeSheet(); state.screen = null; state.tab = 'plan'; render(); const n = document.getElementById('planLead'); if (n) n.scrollIntoView({ block: 'center' }); return n ? n.textContent : 'no note'; })()"] },
   { name: "r8b-ready", seed: "new", steps: [wizardAt("summary", "adult", R8A_RACE + "; draft.wizRemind = '0'"), "(() => { document.getElementById('wizNext').click(); return 'started'; })()"], wait: 1500 },
 ];
 

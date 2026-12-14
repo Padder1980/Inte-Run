@@ -20907,8 +20907,8 @@ function viewPlan() {
     const aria = "Week " + w.index + ", " + phaseNames[w.phase] + " phase" + (w.isDeload ? ", deload week" : "") + (isRace ? ", RACE WEEK" : "") + ", " + w.distanceKm.toFixed(1) + " kilometres";
     return '<button class="bar-btn' + (phaseStart ? " phase-start" : "") + (isRace ? " race-week" : "") + '" data-phase="' + w.phase + '" data-wk="' + w.index + '" aria-label="' + aria + '" aria-pressed="' + (w.index===state.planWeek) + '"><div class="bar' + (w.isDeload?" deload":"") + '" style="height:' + h + '%;--phase:' + (isRace ? "var(--rest)" : PHASE[w.phase]) + '"></div><div class="bl">' + (isRace ? "\uD83C\uDFC1" : w.index) + '</div></button>';
   }).join("");
-  const lead = s.totalWeeks - s.structuredWeeks;
-  const note = lead >= 2 && !g.noRace ? '<div class="plan-note">Your race is <b>' + s.totalWeeks + ' weeks</b> away — this is your <b>' + s.structuredWeeks + '-week</b> structured build. Until it begins, keep running easy and consistent to bank the base.</div>' : "";
+  // The note counts from today, and goes once the block has begun (planLeadFacts).
+  const note = planLeadNoteHtml();
   let srcMsg = "";
   if (profile.status === "new") srcMsg = "Built for a <b>total beginner</b> — walk\\u2013run to start, sharpening as you log runs.";
   else if (profile.status === "building" || profile.noRecent) srcMsg = "Built to <b>grow your consistency</b> — it sharpens as you log runs or record a 2 km trial.";
@@ -20976,6 +20976,34 @@ function planRaceFacts() {
     place: ev ? racePlaceLabel(ev) : "", days: days };
 }
 function planRaceDaysLabel(days) { return days === 0 ? "Race day is today" : days + (days === 1 ? " day to go" : " days to go"); }
+/**
+ * THE PLAN PAGE'S "YOUR RACE IS … AWAY" NOTE COUNTS FROM TODAY (2026-12-14, found while building the race card). It is
+ * shown when a race is further off than the longest block its distance gets: the engine then lays only the block, and
+ * the weeks before it are the runner's own easy running. The note read summary.totalWeeks — which the engine counts from
+ * the Monday the plan STARTED — so "23 weeks away" was right in the plan's first week and wrong on every day after, and
+ * it went on saying "until it begins" after the block had begun.
+ * ⚠️ WHO SEES IT IS UNCHANGED: a plan made with two or more weeks before its block (lead, counted from the start, as
+ * before). WHAT IT SAYS is now today's: the time to race day in the race sheet's own words (raceAwayLabel), and the
+ * Monday the block begins. Once that Monday has come the note has nothing true left to say, so it is not drawn.
+ * The block's first Monday is the race's Monday less the block's other weeks — the engine's own sum (week1Monday).
+ */
+function planLeadFacts() {
+  const s = PLAN.summary;
+  if (!profile || PLAN.goal.noRace || isNoRace(profile)) return null;
+  if (!(s.totalWeeks - s.structuredWeeks >= 2)) return null;
+  const ev = raceDayFixed();
+  const date = ev ? ev.date : profile.raceDate;
+  if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(String(date))) return null;
+  const begins = isoAdd(weekMondayOf(date), -(s.structuredWeeks - 1) * 7).toISOString().slice(0, 10);
+  const away = raceAwayLabel(date);
+  if (!away || !(begins > todayIso())) return null;
+  return { away: away, build: s.structuredWeeks, begins: begins };
+}
+function planLeadNoteHtml() {
+  const f = planLeadFacts();
+  return f ? '<div class="plan-note" id="planLead">Your race is <b>' + f.away + '</b> away — this is your <b>' + f.build +
+    '-week</b> structured build, which begins on <b>' + raceDateLabel(f.begins) + '</b>. Until it begins, keep running easy and consistent to bank the base.</div>' : "";
+}
 function planRaceCardHtml() {
   const f = planRaceFacts();
   if (!f) return "";

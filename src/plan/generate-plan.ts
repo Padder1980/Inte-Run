@@ -36,7 +36,7 @@ import { PARKRUN_MIN_LONGEST_KM } from "./checkpoint.ts";
 import { RACE_DISTANCES_M } from "../domain/units.ts";
 import { easeWeek } from "../adapt/missed-sessions.ts";
 import { runningDaysFor, runningDayChoices } from "../domain/running-days.ts";
-import { BEG_STRENGTH_REL, EASY_REL, MOB_PREF_REL, QUALITY_REL, dayLayoutFor, dayRel, longRunDayOf, runDayAllowed } from "../domain/available-days.ts";
+import { BEG_STRENGTH_REL, EASY_REL, MOB_PREF_REL, QUALITY_REL, athleteDaysAt, dayLayoutFor, dayRel, longRunDayOf, runDayAllowed } from "../domain/available-days.ts";
 import { youthLimitsFor } from "../domain/youth.ts";
 import { strengthSessionsFor } from "../domain/strength-days.ts";
 import { taperFor } from "../science/taper.ts";
@@ -2502,6 +2502,8 @@ function buildWeek(
   // 3, 5, 1, 6 — seven distinct days, which is exactly 1 + 2 + 4.
   // ⚠️ R9a: EVERY RUN'S WEEKDAY IS ASKED OF ONE LAYOUT (dayLayoutFor). With no ticked days it is the fixed steps above and
   // `runs` is runningDaysFor, so this week is the one it always was; with ticks, the week runs on at most the ticked days.
+  // R9c: and the ticks are THIS WEEK'S (athleteDaysAt) — a change of days starts from a Monday, so earlier weeks keep theirs.
+  if (ctx.athlete.availableDaysBefore) ctx = { ...ctx, athlete: athleteDaysAt(ctx.athlete, startDateIso) };
   const layout = dayLayoutFor(ctx.athlete, runningDaysFor(ctx.athlete));
   const runningDays = layout.runs;
   const longDay = layout.long;
@@ -2866,7 +2868,7 @@ function buildWeek(
  * Strength and mobility are cleared from race day and the day before too: nobody lifts the day
  * before a goal race.
  */
-function applyRaceDay(weeks: PlannedWeek[], goal: Goal, paces: TrainingPaces, runOk: (dow: number) => boolean = () => true): void {
+function applyRaceDay(weeks: PlannedWeek[], goal: Goal, paces: TrainingPaces, runOk: (dow: number, iso?: string) => boolean = () => true): void {
   const last = weeks[weeks.length - 1];
   if (!last) return;
   const raceDow = dayOfWeekMondayZero(goal.raceDateIso);
@@ -2906,7 +2908,7 @@ function applyRaceDay(weeks: PlannedWeek[], goal: Goal, paces: TrainingPaces, ru
   });
   // ⚠️ R9a: THE SHAKEOUT IS A RUN, SO ONLY ON A DAY THE RUNNER CAN RUN. Strength is in HARD_BEFORE_RACE and may sit on any
   // day, so a lift cleared from an unticked eve would otherwise have become a run there. With no ticks, runOk is always yes.
-  if (clearedEve && eve && runOk(eve.dow) && !kept.some((s) => s.dayOfWeek === eve.dow)) {
+  if (clearedEve && eve && runOk(eve.dow, last.startDateIso) && !kept.some((s) => s.dayOfWeek === eve.dow)) {
     kept.push(shakeoutSession(paces, last.startDateIso, eve.dow));
   }
 
@@ -2945,7 +2947,7 @@ function applyRaceDay(weeks: PlannedWeek[], goal: Goal, paces: TrainingPaces, ru
       // The first hard session on the eve becomes the shakeout; any others (strength beside a long
       // run) simply go, so the day holds one easy jog rather than a jog plus a lift.
       // R9a: on a day the runner cannot run, it simply goes (no run there).
-      if (replaced || !runOk(eve.dow)) return [];
+      if (replaced || !runOk(eve.dow, w.startDateIso)) return [];
       replaced = true;
       return [shakeoutSession(paces, w.startDateIso, eve.dow)];
     });
@@ -3052,7 +3054,7 @@ export function secondaryRaceWindow(
  * change only takes work away.
  */
 function applySecondaryRace(weeks: PlannedWeek[], goal: Goal, paces: TrainingPaces, sr: SecondaryRace,
-  runOk: (dow: number) => boolean = () => true): void {
+  runOk: (dow: number, iso?: string) => boolean = () => true): void {
   // 2026-12-04: a 5K on a day easyRaceDays allows (a road's Rebuild weeks) is run easy, never raced (applyEasyRace).
   if (applyEasyRace(weeks, goal, paces, sr)) return;
   const win = secondaryRaceWindow(weeks, goal);
@@ -3104,7 +3106,7 @@ function applySecondaryRace(weeks: PlannedWeek[], goal: Goal, paces: TrainingPac
     // in full — the one paper-only trim the survey found among sessions the engine builds (see shortenSession).
     kept.push(s.type === "long" || AEROBIC_RUN_TYPES.has(s.type) ? shortenSession(s, mult) : s);
   }
-  if (clearedEve && runOk(raceDow - 1) && !kept.some((s) => s.dayOfWeek === raceDow - 1)) {
+  if (clearedEve && runOk(raceDow - 1, rw.startDateIso) && !kept.some((s) => s.dayOfWeek === raceDow - 1)) {
     kept.push(shakeoutSession(paces, rw.startDateIso, raceDow - 1));
   }
   const center = paces.predictedRaceTimes[sr.distance] / (RACE_DISTANCES_M[sr.distance] / 1000);
@@ -3125,7 +3127,7 @@ function applySecondaryRace(weeks: PlannedWeek[], goal: Goal, paces: TrainingPac
     let replaced = false;
     before.sessions = before.sessions.flatMap((s) => {
       if (s.dayOfWeek !== 6 || !HARD_BEFORE_RACE.has(s.type)) return [s];
-      if (replaced || !runOk(6)) return [];
+      if (replaced || !runOk(6, before.startDateIso)) return [];
       replaced = true;
       return [shakeoutSession(paces, before.startDateIso, 6)];
     });
@@ -3140,7 +3142,7 @@ function applySecondaryRace(weeks: PlannedWeek[], goal: Goal, paces: TrainingPac
     const dow = dayOfWeekMondayZero(iso);
     w.sessions = w.sessions.filter((s) => s.dayOfWeek !== dow);
     // R9a: the recovery jog is a run — only on a day the runner can run; otherwise the day stays empty (rest).
-    if (n === 2 && runOk(dow)) w.sessions.push(gen(recoveryRun(paces, 25), w, dow, "recovery"));
+    if (n === 2 && runOk(dow, w.startDateIso)) w.sessions.push(gen(recoveryRun(paces, 25), w, dow, "recovery"));
     touched.add(w);
   }
   const after = weeks[ri + 1];
@@ -3564,6 +3566,8 @@ function buildBeginnerWeek(
   const f = rampWeeks <= 1 ? 0.5 : Math.min(1, Math.max(0, ctx.begFrac ?? 1));
   const ease = wp.isDeload || wp.phase === "taper";
   // R9a: the one layout, as buildWeek asks it (with no ticks: the fixed steps, and runningDaysFor's own count).
+  // R9c: on this week's own ticks, as buildWeek.
+  if (ctx.athlete.availableDaysBefore) ctx = { ...ctx, athlete: athleteDaysAt(ctx.athlete, startDateIso) };
   const layout = dayLayoutFor(ctx.athlete, runningDaysFor(ctx.athlete));
   const runningDays = layout.runs;
   const longDay = layout.long;

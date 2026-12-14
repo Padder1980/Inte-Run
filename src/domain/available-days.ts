@@ -40,10 +40,33 @@ export function availableDaysOf(a: Pick<Athlete, "availableDays"> | null | undef
   return out.length === 0 || out.length === 7 ? null : out;
 }
 
-/** May a run (other than a race on its own date) go on this weekday? Always yes with no ticks. */
-export function runDayAllowed(a: Pick<Athlete, "availableDays">): (dow: number) => boolean {
-  const t = availableDaysOf(a);
-  return t ? (dow) => t.includes(dow) : () => true;
+/**
+ * R9c — THE TICKS THAT APPLY TO ONE WEEK. A change of days starts from a Monday: `availableDaysBefore` holds what the
+ * ticks were before each change, oldest first, and a week before that Monday is laid out on them. `iso` is any date in
+ * the week (a date is before a Monday exactly when its week is). Only well-formed entries count; with none, the
+ * athlete is handed back untouched, so a plan with no change of days is the plan it always was.
+ */
+export function athleteDaysAt<T extends Pick<Athlete, "availableDays" | "availableDaysBefore">>(a: T, iso: string | undefined): T {
+  const list = a.availableDaysBefore;
+  if (!Array.isArray(list) || !list.length || !iso) return a;
+  const ok = list.filter((e) => e && typeof e.beforeIso === "string" && /^\d{4}-\d{2}-\d{2}$/.test(e.beforeIso))
+    .sort((x, y) => (x.beforeIso < y.beforeIso ? -1 : x.beforeIso > y.beforeIso ? 1 : 0));
+  const hit = ok.find((e) => iso < e.beforeIso);
+  if (!hit) return a;
+  const days = availableDaysOf({ availableDays: hit.days ?? undefined });
+  const { availableDays: _now, ...rest } = a;
+  return (days ? { ...rest, availableDays: days } : rest) as T;
+}
+
+/**
+ * May a run (other than a race on its own date) go on this weekday? Always yes with no ticks. `iso` is a date in the
+ * week asked about (R9c: the ticks that applied to that week); without it, today's ticks.
+ */
+export function runDayAllowed(a: Pick<Athlete, "availableDays" | "availableDaysBefore">): (dow: number, iso?: string) => boolean {
+  return (dow, iso) => {
+    const t = availableDaysOf(athleteDaysAt(a, iso));
+    return t ? t.includes(dow) : true;
+  };
 }
 
 /** Circular distance between two weekdays: 0–3. */

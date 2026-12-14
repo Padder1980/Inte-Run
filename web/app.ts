@@ -442,6 +442,7 @@ body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--s
 .sd-day:active { transform: translateY(1px); }
 .sd-day.on { background: var(--ink); color: var(--surface); border-color: transparent; }
 .sd-day:disabled { cursor: default; }
+.sd-day.sd-day-off { border-style: dashed; color: var(--ink-faint); box-shadow: none; }
 .sd-move-n { font-size: 11.5px; color: var(--ink-faint); margin-top: 8px; }
 /* B4 — Move to another week: two buttons under the day picker (earlier on the left, later on the right, even
    when it is alone), then the other week's seven days, each with its date because the week is not this one.
@@ -2541,6 +2542,11 @@ select:focus-visible, textarea:focus-visible { outline: 2px solid var(--accent);
 .pi-v s { color: var(--ink-faint); text-decoration-thickness: 1px; }
 .pi-v b { font-weight: 750; }
 .pi-warn { padding: var(--s3); background: var(--surface-2); border-left: 3px solid var(--ease); border-radius: 0; font-size: var(--t-body); line-height: 1.5; color: var(--ink-soft); }
+.pi-note { padding: var(--s3) 0 0; font-size: var(--t-meta); line-height: 1.5; color: var(--ink-soft); }
+.pi-note + .pi-warn { margin-top: var(--s3); }
+.avail-days button { min-width: 44px; min-height: var(--tap); padding-left: 10px; padding-right: 10px; }
+.avail-note { margin-top: var(--s2); }
+.avail-note.avail-bad { color: var(--rest); font-weight: 600; }
 .pi-none { padding: var(--s3) 0 var(--s4); font-size: var(--t-body); line-height: 1.55; color: var(--ink-soft); }
 .pi-acts { display: flex; gap: var(--s3); margin-top: var(--s4); }
 .pi-acts .mini-btn { flex: 1; min-height: var(--tap); }
@@ -7874,6 +7880,12 @@ function applyProfile(pf) {
   // a sorted list, or null for "any day" (no key, an empty list, all seven, junk). No screen sets it yet (R9b, R9c).
   const availD = RC.availableDaysOf({ availableDays: pf.availDays });
   if (availD) ath.availableDays = availD;
+  // R9c: and what the ticks were before each change of days — a change starts from a Monday, so the engine lays every
+  // earlier week on the days it had (Athlete.availableDaysBefore; days null = any day).
+  // ⚠️ INLINE, NO HELPER: the guards lift applyProfile into sandboxes of its own (the R9a lesson). The engine ignores a
+  // malformed entry (athleteDaysAt), so the list is handed on as stored.
+  if (Array.isArray(pf.availDaysWas) && pf.availDaysWas.length) ath.availableDaysBefore = pf.availDaysWas
+    .filter((e) => e && typeof e.beforeIso === "string").map((e) => ({ beforeIso: e.beforeIso, days: Array.isArray(e.days) ? e.days : null }));
   if (pf.twoKmS > 0) ath.twoKmTrialSeconds = pf.twoKmS;
   // ⚠️ THE TRIAL IS NO LONGER FED IN AS A SEPARATE VO2 BAND, and that is deliberate rather than an
   // omission. The 1 km version anchored the interval band via MAS while the 5 km anchored everything
@@ -7966,6 +7978,53 @@ let XWEEK = {};
  * the notification scheduler and to the wrist, where it becomes what the watch runs from when it
  * stands alone. Nothing would throw and nothing would look different. Only applyProfile here.
  */
+/**
+ * R9c — THE CHANGES OF DAYS THIS PLAN HAS HAD (profile.availDaysWas), oldest first: [{ beforeIso, days }] — before the
+ * Monday beforeIso the runner's ticks were days (null: any day). Only well-formed entries, so junk is never sent on.
+ */
+function availDaysChain(pf) {
+  const raw = pf && Array.isArray(pf.availDaysWas) ? pf.availDaysWas : [];
+  return raw.filter((e) => e && typeof e.beforeIso === "string" && /^\\d{4}-\\d{2}-\\d{2}$/.test(e.beforeIso))
+    .map((e) => ({ beforeIso: e.beforeIso, days: RC.availableDaysOf({ availableDays: e.days }) }))
+    .sort((a, b) => (a.beforeIso < b.beforeIso ? -1 : a.beforeIso > b.beforeIso ? 1 : 0));
+}
+/** R9c: the ticks that apply to the week holding iso (the chain's, for a week before a change) — a sorted list, or null for any day. */
+function ticksForIso(iso) {
+  const hit = availDaysChain(profile).find((e) => iso < e.beforeIso);
+  return hit ? hit.days : RC.availableDaysOf({ availableDays: profile.availDays });
+}
+/** The Monday a change of days made today starts from: the next one (the week in hand is never re-laid). */
+function availDaysFromIso() { return isoAdd(weekMondayOf(todayIso()), 7).toISOString().slice(0, 10); }
+/**
+ * R9c — THE CHAIN AFTER A SAVE THAT LEAVES THE TICKS AT now (a sorted list, or null for any day). Unchanged ticks keep the
+ * chain. A change adds "before next Monday, the days were ‹the stored ones›" — once per Monday: a second change in the
+ * same week keeps the first entry (the weeks before that Monday had THOSE days), and changing back to them drops it.
+ */
+function availDaysChainAfter(prof, now) {
+  const chain = availDaysChain(prof);
+  const was = RC.availableDaysOf({ availableDays: prof && prof.availDays });
+  const same = (a, b) => JSON.stringify(a || null) === JSON.stringify(b || null);
+  if (same(was, now)) return chain;
+  const mon = availDaysFromIso();
+  const last = chain[chain.length - 1];
+  if (last && last.beforeIso === mon) return same(last.days, now) ? chain.slice(0, -1) : chain;
+  return chain.concat([{ beforeIso: mon, days: was }]);
+}
+/** "Mon, Wed, Fri and Sun" — weekday numbers (0 = Monday), in the week's order. */
+function dayListShort(days) {
+  const nm = days.slice().sort((a, b) => a - b).map((d) => DAY_NAMES_FULL[d].slice(0, 3));
+  return nm.length > 1 ? nm.slice(0, -1).join(", ") + " and " + nm[nm.length - 1] : (nm[0] || "");
+}
+/** The weekdays a full week's runs fall on for this profile — the engine's own layout (RC.availableDaysVerdict), or null with no ticks. */
+function runDaysOfProfile(pf) {
+  const ticks = RC.availableDaysOf({ availableDays: pf && pf.availDays });
+  if (!ticks) return null;
+  const beginner = experienceFor(pf) === "beginner";
+  const v = RC.availableDaysVerdict({ availableDays: ticks, longRunDay: pf.longRunDay != null ? Number(pf.longRunDay) : 6 }, dayAnswerOf(pf), beginner);
+  const L = v.layout;
+  const others = beginner ? L.begEasy.slice(0, L.runs - 1) : L.quality.concat(L.easy);
+  return { days: [L.long].concat(others).sort((a, b) => a - b), verdict: v };
+}
 function profileImpact(pf) {
   let out;
   try { out = applyProfile(pf); } catch (e) { return null; }
@@ -8039,7 +8098,23 @@ function profileImpact(pf) {
   const raceName = (p) => (p && p.raceEvent && p.raceEvent.name ? String(p.raceEvent.name) : "");
   const raceWas = typeof profile !== "undefined" ? raceName(profile) : raceName(pf);
   if (raceWas !== raceName(pf)) rows.push({ label: "Your race", was: raceWas || "None chosen", now: raceName(pf) || "None chosen", up: false });
-  return { out: out, rows: rows, lost: lost, steppedBack: steppedBack, none: !rows.length && !lost && !steppedBack.length };
+  // ⚠️⚠️ R9c — AND THE DAYS THE RUNS FALL ON. No count above can see a run change weekday. The row names the weekdays
+  // (the engine's own layout), says from which Monday, and anything awkward about the new days is said before saving.
+  const daysNotes = [];
+  let daysFrom = "";
+  if (typeof profile !== "undefined") {
+    const tw = RC.availableDaysOf({ availableDays: profile.availDays }), tn = RC.availableDaysOf({ availableDays: pf.availDays });
+    if (JSON.stringify(tw) !== JSON.stringify(tn)) {
+      const a0 = runDaysOfProfile(profile), b0 = runDaysOfProfile(pf);
+      daysFrom = availDaysFromIso();
+      rows.push({ label: "Your running days", was: a0 ? dayListShort(a0.days) : "Any day", now: b0 ? dayListShort(b0.days) : "Any day", up: false });
+      if (b0) {
+        const pairs = b0.verdict.issues.filter((x) => x.code === "hard-back-to-back").map((x) => DAY_NAMES_FULL[x.days[0]] + " and " + DAY_NAMES_FULL[x.days[1]]);
+        if (pairs.length) daysNotes.push("Harder days back to back: " + pairs.join("; ") + ". Your plan is built as you ticked it, but a rest day between harder runs is easier on your legs.");
+      }
+    }
+  }
+  return { out: out, rows: rows, lost: lost, steppedBack: steppedBack, daysFrom: daysFrom, daysNotes: daysNotes, none: !rows.length && !lost && !steppedBack.length };
 }
 function profileImpactHtml(imp) {
   if (!imp) return "";
@@ -8058,7 +8133,11 @@ function profileImpactHtml(imp) {
       '</b> to a different day will go back to where the plan put them.</div>'
     : "";
   const back = (imp.steppedBack || []).map((n) => '<div class="pi-warn">' + esc(n) + '</div>').join("");
-  return '<div class="pi-rows">' + rows + '</div>' + back + lost;
+  // R9c: a change of days starts from a Monday, and says so; the weeks before it stay exactly as they are.
+  const daysFrom = imp.daysFrom
+    ? '<div class="pi-note" id="piDaysFrom">Your new days start on <b>' + esc(isoWeekday(imp.daysFrom) + " " + runDateLabelIso(imp.daysFrom)) + '</b>. This week stays as it is.</div>' : "";
+  const daysNotes = (imp.daysNotes || []).map((n) => '<div class="pi-warn">' + esc(n) + '</div>').join("");
+  return '<div class="pi-rows">' + rows + '</div>' + daysFrom + daysNotes + back + lost;
 }
 let PROFILE_CONFIRMED = false;
 /**
@@ -11655,7 +11734,8 @@ function roadDayOffer(cp, v) {
     const r = roadOf(profile);
     if (!r || r.noRace === true || experienceFor(profile) !== "beginner") return null;
     return RC.raceBlockDayOffer({
-      met: v.met, daysPerWeek: dayAnswerOf(profile), maxDays: RC.RACE_BLOCK_BEGINNER_MAX,
+      // ⚠️ R9c: AND NEVER ABOVE THE DAYS THE RUNNER TICKED (no ticks: seven). Inline — the guards lift this function alone.
+      met: v.met, daysPerWeek: dayAnswerOf(profile), maxDays: Math.min(RC.RACE_BLOCK_BEGINNER_MAX, (RC.availableDaysOf({ availableDays: profile.availDays }) || [0, 1, 2, 3, 4, 5, 6]).length),
       raceWeeks: cp.legs.filter((l) => l.kind === "race").reduce((n, l) => n + l.weeks, 0),
       unwell: !!(state.subj && (state.subj.illness !== "none" || state.subj.soreness === "high")),
       easingSuggested: !!(state.trainFlag && state.trainFlag.suggestion && state.trainFlag.suggestion.direction === "slower"),
@@ -17252,9 +17332,15 @@ function sessionSheetHtml(sess, week) {
   }
   // Reschedule row — pick any day; a run already there swaps with this one.
   const cur = effDay(sess);
-  const dayPicker = DAY_ORDER.map((dn, i) => '<button class="sd-day' + (i === cur ? " on" : "") + '" data-moveto="' + i + '"' + (i === cur ? " disabled" : "") + '>' + dn + '</button>').join("");
+  // R9c: for a RUN, the days the runner did not tick are marked (that week's own ticks) — and can still be picked: the
+  // runner's own move is theirs to make (PLAN.md R9c). Strength and stretching are not held to the ticks, so no marks.
+  const sdTicks = PRIMARY_TYPES[sess.type] ? ticksForIso((String(sess.id || "").match(/^\\d{4}-\\d{2}-\\d{2}/) || [todayIso()])[0]) : null;
+  const sdOff = (i) => !!sdTicks && sdTicks.indexOf(i) < 0;
+  const dayPicker = DAY_ORDER.map((dn, i) => '<button class="sd-day' + (i === cur ? " on" : "") + (sdOff(i) ? " sd-day-off" : "") + '" data-moveto="' + i + '"' + (i === cur ? " disabled" : "") +
+    (sdOff(i) ? ' aria-label="' + DAY_NAMES_FULL[i] + ', not one of your running days"' : "") + '>' + dn + '</button>').join("");
   const moveBlock = sess.type === "rest" ? "" :
-    '<div class="sd-move"><div class="sd-move-h">Move to another day</div><div class="sd-days">' + dayPicker + '</div><div class="sd-move-n">Pick a day. If a run is already there, the two will swap.</div></div>';
+    '<div class="sd-move"><div class="sd-move-h">Move to another day</div><div class="sd-days">' + dayPicker + '</div><div class="sd-move-n">Pick a day. If a run is already there, the two will swap.' +
+    (sdTicks && sdTicks.length < 7 ? ' <span id="sdOffNote">Days with a dashed edge aren’t your running days — you can still move a run there.</span>' : "") + '</div></div>';
   // ⚠️ PERSISTENT, NOT INLINE. The brief: "Keep Start persistent. The current top CTA scrolls away
   // while reading a long session." It keeps the id sdStart so the existing handler is untouched.
   // ⚠️⚠️ TWO DIFFERENT STARTS, AND THE STRENGTH ONE MUST NEVER REACH THE RUNNING PATH. #sdStart opens
@@ -19912,6 +19998,8 @@ function adoptProf(prof, o) {
   // lacks, so a plan stored before ticks existed would otherwise start on the ticks of the plan being replaced.
   const storedDays = RC.availableDaysOf({ availableDays: prof.availDays });
   if (storedDays) profile.availDays = storedDays; else delete profile.availDays;
+  // R9c: a plan started from stored answers is a new run of it — no week of it has been run on other days.
+  delete profile.availDaysWas;
   profile.raceDate = profile.noRace ? "" : o.raceDate;
   // ⚠️⚠️ R1 (2026-12-03) — THE RACE IS THE STORED PLAN'S OWN, AND ONLY ON ITS OWN DAY. The loop above skips a field the
   // stored plan lacks, so a plan stored before races had names started under the name of the race being replaced
@@ -31381,6 +31469,61 @@ function daySegVal(pf) {
  * ⚠️ AND THE CARD NAME IS READ OUT OF STATUS_OPTS, not typed. A rename would otherwise orphan the
  * sentence, and this file records the label misroute lesson on that exact array.
  */
+/**
+ * R9c — THE TICK LIST IN THE PROFILE FORM (Manage plan › Days and long-run day). The ticks are form state
+ * (draft.availDays once touched, else the stored ones — draftFromForm's own fallback). No ticks is "any day", as it
+ * always was for a runner who never answered; some ticks must cover the runs a week and include the long-run day
+ * (availDaysProblem — the save refuses otherwise, in the same words).
+ */
+function formTicks() {
+  const raw = Array.isArray(draft.availDays) ? draft.availDays : (Array.isArray(profile.availDays) ? profile.availDays : []);
+  const out = [];
+  raw.forEach((d) => { const n = Number(d); if (Number.isInteger(n) && n >= 0 && n <= 6 && out.indexOf(n) < 0) out.push(n); });
+  return out.sort((a, b) => a - b);
+}
+/** What is wrong with these ticks for this many runs and this long-run day, in words — or "". All seven or none is any day. */
+function availDaysProblem(ticks, need, longDay) {
+  const t = RC.availableDaysOf({ availableDays: ticks });
+  if (!t) return "";
+  if (t.length < need) return "You run " + need + " days a week, so tick at least " + need + " days — you’ve ticked " + t.length + ". Or choose fewer runs a week.";
+  if (t.indexOf(longDay) < 0) return "Your long-run day (" + DAY_NAMES_FULL[longDay] + ") isn’t one of the days you ticked. Tick it, or pick another long-run day.";
+  return "";
+}
+function availQInner() {
+  const ticks = formTicks();
+  const ldEl = $("s_longday");
+  const ld = ldEl && ldEl.value !== "" ? Number(ldEl.value) : (profile.longRunDay != null ? Number(profile.longRunDay) : 6);
+  const need = RC.clampDayAnswer(dayTrackFor(profile), Number(draft.days) || Number(profile.daysPerWeek) || 0);
+  const why = availDaysProblem(ticks, need, ld);
+  const running = profile.personalized && PLAN && PLAN.weeks && PLAN.weeks.length;
+  const note = why ? '<div class="q-hint avail-note avail-bad" role="alert">' + esc(why) + '</div>'
+    : '<div class="q-hint avail-note">' + (ticks.length === 0 || ticks.length === 7 ? "Any day: your plan chooses the days around your long run."
+      : "Your runs keep to these days. Strength and stretching can still land on others.") +
+      (running ? " A change starts next Monday; this week stays as it is." : "") + '</div>';
+  return '<div class="seg avail-days" id="availDaysBox" role="group" aria-label="Days you can run">' + DAY_NAMES_FULL.map((nm, d) => {
+    const on = ticks.indexOf(d) >= 0;
+    return '<button type="button" data-availday="' + d + '" class="' + (on ? "on" : "") + '" aria-pressed="' + on + '" aria-label="' + nm + '">' + nm.slice(0, 3) + '</button>';
+  }).join("") + '</div>' + note;
+}
+/** Wire the tick list: a tap toggles one day and repaints the question in place (never the whole form). */
+function wireAvailDays() {
+  const q = $("availQ"); if (!q) return;
+  const paint = () => {
+    const lab = q.querySelector("label");
+    q.innerHTML = (lab ? lab.outerHTML : "") + availQInner();
+    wireAvailDays();
+  };
+  q.querySelectorAll("[data-availday]").forEach((b) => b.onclick = () => {
+    const d = Number(b.dataset.availday), t = formTicks();
+    draft.availDays = t.indexOf(d) >= 0 ? t.filter((x) => x !== d) : t.concat([d]).sort((x, y) => x - y);
+    paint();
+  });
+  // The long-run day and the runs a week decide what the note says: repaint it when either changes.
+  const ld = $("s_longday");
+  if (ld && !ld.__avail) { ld.__avail = true; ld.addEventListener("change", () => { const qq = $("availQ"); if (qq) { const lab = qq.querySelector("label"); qq.innerHTML = (lab ? lab.outerHTML : "") + availQInner(); wireAvailDays(); } }); }
+  const dq = $("dayQ");
+  if (dq && !dq.__avail) { dq.__avail = true; dq.addEventListener("click", () => setTimeout(() => { const qq = $("availQ"); if (qq) { const lab = qq.querySelector("label"); qq.innerHTML = (lab ? lab.outerHTML : "") + availQInner(); wireAvailDays(); } }, 0)); }
+}
 function dayCapNote(pf) {
   const t = dayTrackFor(pf);
   if (t.experience !== "beginner") return '<div class="day-cap-note"></div>';
@@ -31801,6 +31944,8 @@ function viewSetup() {
     '<div class="q" id="dayQ" style="margin-top:0"><label>How many days a week will you run? <span class="q-hint">we\\u2019ll shape the plan around this</span></label>' + seg("days", dayChoiceOpts(p), daySegVal(p)) + dayCapNote(p) + '</div>' +
     '<div class="q" id="volQ"><label>Roughly how far do you run in a normal week? <span class="q-hint">km \— so we can build on what you already do</span></label><input class="sel" id="s_volume" type="number" inputmode="numeric" min="0" max="250" step="5" style="max-width:140px" value="' + (p.volKm || "") + '" placeholder="e.g. 40"><div class="q-hint" style="margin-top:5px">Leave it blank if you are not sure \— we\\u2019ll use a sensible default for your goal.</div></div>' +
     '<div class="q"><label>Which day suits your long run? <span class="q-hint">we\\u2019ll build the week around it</span></label><select class="sel" id="s_longday" style="max-width:200px">' + dayOpts(p.longRunDay) + '</select></div>' +
+    // R9c: the days the runner can run — the same answer plan setup asks (R9b), changeable mid-plan from next Monday.
+    '<div class="q" id="availQ"><label>Which days can you run? <span class="q-hint">tick every day you could</span></label>' + availQInner() + '</div>' +
     // R8b: the three dials of "How it builds" are ONE component (buildsQsHtml), drawn here for Manage plan and on plan
     // setup's "Set for you" page — two ways in, the same controls. Each sits under the answer it depends on (days, mileage).
     buildsQsHtml(p) +
@@ -31881,7 +32026,7 @@ const SETUP_TOPICS = {
   why: ["su_why_inspire", "su_why_reason", "su_why_goal", "su_why_anchor"],
   // R1: and the race itself (its hidden field, inside the finder's question): the row showed a chosen race nowhere.
   goal: ["s_raceevent", "s_dist", "s_target", "s_date"],
-  days: ["days", "s_longday", "s_startdate"],
+  days: ["days", "s_longday", "availDaysBox", "s_startdate"],
   builds: ["growth", "hard", "s_longmax"],
   strength: ["strength", "strmin", "strlevel", "strgoal", "s_strkit"],
   back: ["returning"],
@@ -32296,8 +32441,13 @@ function draftFromForm() {
     // ⚠️ R9a — AND THE DAYS THE RUNNER CAN RUN, for the same whole-object reason: no screen asks it yet, so a save of any
     // other answer (the wizard's new plan included — these are the runner's days, not the old plan's) keeps the stored ticks.
     // A draft answer wins once a screen gives one (R9b). Absent stays absent: no key is written for "any day".
+    // ⚠️ R9c — AND A CHANGE OF DAYS ON A RUNNING PLAN STARTS NEXT MONDAY: the chain of what the ticks were
+    // (availDaysChainAfter) rides with them, so the engine lays every earlier week on the days it had. A new plan (the
+    // wizard) has no earlier weeks and carries none.
     ...(() => { const d = RC.availableDaysOf({ availableDays: Array.isArray(draft.availDays) ? draft.availDays : profile.availDays });
-      return d ? { availDays: d } : {}; })(),
+      // ⚠️ typeof-guarded, as wizFieldVal's override is: the guards lift draftFromForm into sandboxes of its own.
+      const chain = state.screen === "wizard" || typeof availDaysChainAfter !== "function" ? [] : availDaysChainAfter(profile, d);
+      return Object.assign(d ? { availDays: d } : {}, chain.length ? { availDaysWas: chain } : {}); })(),
     ...(keepsBlock ? { blockFromIso: profile.blockFromIso, pauseWeeks: Number(profile.pauseWeeks) || 0 } : {}),
     name: wizFieldVal("s_name").trim().slice(0, 40),
     avatar: draft.avatar != null ? draft.avatar : (profile.avatar || ""),
@@ -32379,6 +32529,14 @@ function draftFromForm() {
       const prop = roadProposalFor(Object.assign({}, out, { road: null }));
       out.road = prop ? roadFromProposal(prop, out) : null;
     }
+  }
+  // ⚠️ R9c — TICKED DAYS MUST COVER THE RUNS A WEEK AND HOLD THE LONG-RUN DAY (a save from the form; plan setup's own
+  // page refuses it step by step). Fewer ticks than runs is built as ticked by the engine, but then a week holds fewer
+  // runs and the plan's easy running is shared out differently across the WHOLE block, so weeks already run would move
+  // (measured, test/available-days-change.test.ts) — and "days never exceed ticks" is the rule every writer keeps.
+  if (state.screen !== "wizard" && out.availDays && typeof availDaysProblem === "function") {
+    const why = availDaysProblem(out.availDays, dayAnswerOf(out), Number(out.longRunDay));
+    if (why) throw new Error(why);
   }
   return out;
 }
@@ -49729,7 +49887,8 @@ function addDayEvidence(phase) {
       // block is built on the main track (the engine's raceTrackAthlete), so its weeks are judged as the main track's — up to
       // the five their picker offers there (maxDays). Every other week of theirs is still the beginner track, and refused.
       experience: experienceFor(profile) === "beginner" && dayRaceBlockNow() ? "recreational" : experienceFor(profile),
-      maxDays: Math.max.apply(null, RC.runningDayChoices(dayTrackFor(profile))),
+      // ⚠️ R9c: AND NEVER ABOVE THE DAYS THE RUNNER TICKED (no ticks: seven). Inline — the guards lift this function alone.
+      maxDays: Math.min(Math.max.apply(null, RC.runningDayChoices(dayTrackFor(profile))), (RC.availableDaysOf({ availableDays: profile.availDays }) || [0, 1, 2, 3, 4, 5, 6]).length),
       returningFromInjury: !!profile.returning,
       unwell: !!(state.subj && (state.subj.illness !== "none" || state.subj.soreness === "high")),
       // pc-days-raceblock: not after a run they said hurt — the owner's rule for this offer ("nothing hurt"), for the runner it is
@@ -49869,6 +50028,8 @@ function applyAddDay() {
   const r = currentWeeklyReview();
   const sug = r && r.suggestion;
   if (!sug || sug.kind !== "add-a-day") return;
+  // R9c: belt and braces — the offer is already capped (addDayEvidence's maxDays), and a day is never added past the ticks.
+  if ((RC.availableDaysOf({ availableDays: profile.availDays }) || [0, 1, 2, 3, 4, 5, 6]).length < sug.to) return;
   const ticks = todayTicks();
   // ⚠️ pc-days-raceblock: A HABIT-BUILDER'S DAY IN THEIR RACE BLOCK STARTS SHORT, from next Monday — recorded on the road, so
   // the engine phases it in and keeps every week before it as it was (the week in hand included).
@@ -51831,6 +51992,7 @@ function wire() {
   if (avatarFile) avatarFile.onchange = () => processAvatarFile(avatarFile.files && avatarFile.files[0]);
   const setupBanner = $("setupBanner"); if (setupBanner) setupBanner.onclick = () => { state.screen = profile.personalized ? "setup" : "wizard"; render(); };
   const wxSeg = document.querySelector("[data-weatherseg]"); if (wxSeg) wxSeg.querySelectorAll("button").forEach((b) => b.onclick = () => { state.weather = b.dataset.weather; render(); });
+  wireAvailDays();
   const save = $("saveProfile"); if (save) save.onclick = () => {
     // Blank easy pace on a "building" profile: ask once before saving.
     // ⚠️ ONCE PER SAVE. The preview's "Rebuild my plan" clicks this button again (openProfilePreview),

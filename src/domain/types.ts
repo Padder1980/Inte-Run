@@ -134,6 +134,12 @@ export type Athlete = {
    * (src/domain/available-days.ts). Strength and mobility may still sit on other days.
    */
   availableDays?: number[];
+  /**
+   * R9c — THE TICKS AS THEY WERE BEFORE A CHANGE, oldest first: a week that starts before the Monday `beforeIso` is laid
+   * out on `days` (null or absent: any day), not on `availableDays`. A change of days mid-plan starts from a Monday, so a
+   * week already run is never re-laid (its session ids name their weekday). Absent, every week uses `availableDays`.
+   */
+  availableDaysBefore?: { beforeIso: string; days?: number[] | null }[];
   unit?: UnitSystem;
 };
 

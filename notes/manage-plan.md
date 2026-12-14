@@ -1627,3 +1627,65 @@ confirm going to plan setup's own `raceConfirm`; the race not written into the d
 
 **Not done, and known.** A parkrun is not offered on Find a race. "Best times" reads "None yet" for the screenshot runner
 (Sam's seeded runs carry no run ids, so `runBests` has nothing) — honest, the Performance tab says the same.
+
+## ✅ R9c — CHANGING YOUR DAYS MID-PLAN (Track R, built 2026-12-14)
+
+**The ask** (PLAN.md Track R, R9c): Manage plan › Days and long-run day gains the tick list; a change takes effect from next
+Monday so weeks already run are never re-laid (session ids name their weekday); the preview gains a "Your running days" row
+with weekday names, the verdict and the runner's own moves that fall away; the writers that add a day without the form may
+never raise days above ticks; the move sheet labels unticked days and still lets a run move there. Started on Opus 5.5 in the
+session that built R9a and R9b, and finished on Fable 5.2 (the model the table names) after he switched it mid-stage.
+
+**The engine: a week is laid out on ITS OWN ticks.** `Athlete.availableDaysBefore?: { beforeIso, days? }[]` — before the
+Monday `beforeIso` the ticks were `days` (null/absent: any day), oldest first. `athleteDaysAt(a, iso)`
+(`src/domain/available-days.ts`) hands back the athlete with the ticks of the week holding `iso` (a date is before a Monday
+exactly when its week is, so no Monday arithmetic); with no well-formed entry it returns the SAME object, so a plan with no
+change is untouched. `buildWeek` and `buildBeginnerWeek` swap `ctx.athlete` for it on their first line (so the layout, the
+strength placement and `avoidBig` all read that week's ticks); `runDayAllowed(a)` is now `(dow, iso?)` and the five race-eve
+and B-race call sites pass the week's own start date.
+- ⚠️ **MEASURED, AND IT SET A RULE: the invariant holds only while the ticks cover the plan's runs.** With ticks ≥ the day
+  answer: 0 of 1,410 pairs of tick sets changed any week before the Monday, and every week from it IS the plan on the new
+  ticks. With FEWER ticks than runs a week holds fewer runs, the plan's easy running is shared out differently across the
+  whole block, and an earlier week's easy or long run moved a few minutes (144 of 2,268 pairs). So the app never saves that
+  state (below), and `test/available-days-change.test.ts` says so in its header. ⚠️ The bound is the day ANSWER
+  (`daysPerWeek`), not `runningDaysFor`: a habit-builder's race block runs on more days than their foundation.
+- A change of `longRunDay` or of the runs a week still re-lays every week, as it always has (not R9c's; Road Map
+  `pc-days-relay-longday`).
+
+**The app.**
+- `profile.availDaysWas` = that chain, written by `draftFromForm` through `availDaysChainAfter(profile, d)`: unchanged ticks
+  keep it; a change adds `{ beforeIso: next Monday (availDaysFromIso), days: the stored ticks or null }` — once per Monday (a
+  second change the same week keeps the first entry; changing back to those days drops it, and the plan is byte for byte the
+  plan it was). The wizard (a new plan) carries none; `adoptProf` deletes it (a stored plan started again has no weeks run on
+  other days). NOT in `PLAN_PROF_FIELDS` — `availDays` already is. `applyProfile` hands it on INLINE.
+  ⚠️ **Three functions are lifted alone by other tests** (`applyProfile`, `draftFromForm`, `addDayEvidence`/`roadDayOffer`), so
+  nothing they need may be a new helper: `applyProfile` and the two caps are inline, and `draftFromForm` typeof-guards
+  `availDaysChainAfter` and `availDaysProblem` (the `wizFieldVal` precedent). The first verify failed 70 tests on this.
+- **The tick list** (`#availQ`, `availQInner`, `wireAvailDays`; topic `days` via the id `availDaysBox`): seven 44 px chips
+  Mon–Sun in the profile form, under the long-run select. Form state is `draft.availDays` once touched, else the stored ticks
+  (`formTicks`, `draftFromForm`'s own fallback). A tap repaints the question in place, never the form. **No ticks = any day**,
+  as for every runner who never answered; some ticks must cover the runs a week and hold the long-run day
+  (`availDaysProblem`): the note under the chips turns into the problem (role alert), and `draftFromForm` THROWS the same
+  words for any save outside the wizard, so `#setupErr` shows them and no preview opens. The note also says "A change starts
+  next Monday; this week stays as it is." ⚠️ The long-run select still lists all seven days; picking an unticked one is
+  refused in words rather than silently moved.
+- **The preview** (`profileImpact`): when the ticks differ, a row "Your running days" — was/now as short weekday names of the
+  days a full week's runs fall on (`runDaysOfProfile` → `RC.availableDaysVerdict`'s layout; "Any day" with no ticks) — then
+  `#piDaysFrom` "Your new days start on Monday 21 Dec. This week stays as it is.", and a `.pi-warn` if two harder days are
+  back to back. The runner's own moves that fall away are the existing `imp.lost` line (session ids change with the weekday,
+  so it counts them without new code).
+- **Days never exceed ticks:** `addDayEvidence().maxDays` and `roadDayOffer`'s `maxDays` are `Math.min(…, ticks or 7)`, and
+  `applyAddDay` returns if the day would pass the ticks. The form's own raise of the days is refused by `availDaysProblem`.
+- **The move row** (`sessionSheetHtml`): for a RUN, days outside that week's ticks (`ticksForIso(the id's week)` — the
+  chain's for a week before a change) get `.sd-day-off` (dashed), an aria-label "Wednesday, not one of your running days",
+  and `#sdOffNote`; they are NOT disabled. Strength and stretching carry no marks (decision 8).
+
+**Guards:** `test/available-days-change.test.ts` (engine: `athleteDaysAt`/`runDayAllowed` table; before the Monday every week
+deep-equals the old-ticks plan and from it the new-ticks plan, over ticks→ticks, any→ticks, ticks→any; two changes chain; no
+entry is the old plan). `test/manage-days.test.ts` (real browser, a runner two weeks in): the tick list and both refusals;
+the preview row and Monday line; the stored ticks and chain; NO WEEK BEFORE THE MONDAY CHANGES and every later run on a
+ticked day; a second change keeps one entry and changing back restores the plan exactly; the review's cap; the move marks.
+`test/available-days-app.test.ts` gained the chain through the real `applyProfile` and the wiring of the three caps and
+`adoptProf`. ⚠️ The browser test first saves the form unchanged: the seeded runner is a legacy profile whose first form save
+also stores strength answers and re-places strength (older, known behaviour), and its seed needs a race 15 weeks out — the
+default (20 weeks) builds a block whose first week is next week, leaving no week to protect.

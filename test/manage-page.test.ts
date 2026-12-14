@@ -153,9 +153,10 @@ test("BLOCKER: a training row opens ONE question over the page, and saving it co
   assert.equal(await ev("state.screen"), "manage", "the question replaced the page instead of opening over it");
   // The sheet is drawn above the page: the point in the middle of it belongs to the sheet.
   assert.equal(await ev("(() => { const n = document.elementFromPoint(187, 600); return !!(n && n.closest('#sheetOv')); })()"), true, "the question opened behind the page");
-  // Only its own questions: the days, the long-run day and the start date. Not the dials, strength or the goal.
+  // Only its own questions: the days, the long-run day, which days (R9c) and the start date. Not the dials, strength or the goal.
   const shown = await ev("[...document.querySelectorAll('#sheetBody .q')].filter((q) => q.getClientRects().length).map((q) => q.id || (q.querySelector('label') || {}).textContent)") as string[];
-  assert.equal(shown.length, 3, "the days sheet shows " + shown.length + " questions: " + shown.join(" | "));
+  assert.equal(shown.length, 4, "the days sheet shows " + shown.length + " questions: " + shown.join(" | "));
+  assert.ok(shown.includes("availQ"), "the days sheet has no tick list: " + shown.join(" | "));
   assert.equal(await ev("[...document.querySelectorAll('#sheetBody .sec-head')].filter((n) => n.getClientRects().length).length"), 0, "the form's own section title shows above the one question");
   await ev("document.querySelector('#sheetBody [data-set=\"days\"] [data-v=\"6\"]').click()");
   await ev("document.getElementById('saveProfile').click()");

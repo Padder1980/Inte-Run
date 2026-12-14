@@ -88,3 +88,32 @@ test("BLOCKER: the save keeps the ticks, a stored plan sets or clears them, and 
   const apply = decomment(fnBody("applyProfile"));
   assert.match(apply, /const availD = RC\.availableDaysOf\(\{ availableDays: pf\.availDays \}\);\s*if \(availD\) ath\.availableDays = availD;/);
 });
+
+test("BLOCKER (R9c): a change of days reaches the engine with what the days were, a stored plan starts with none, and no offer adds a day past the ticks", () => {
+  const api = sandbox();
+  // applyProfile hands the chain on (days null = any day), and only when there is one.
+  const none = api.applyProfile({ ...PROFILE, availDays: [1, 3, 5, 6] });
+  assert.equal("availableDaysBefore" in none.ath, false, "a plan with no change of days sent a chain");
+  // The plan it builds: any day before the first change (M1), Mon/Wed/Fri/Sun until the second (M2), then Tue/Thu/Sat/Sun.
+  const whole = api.applyProfile({ ...PROFILE });
+  const monOf = (i: number) => { const d = whole.raw.weeks[i].startDateIso; return addDays(d, -dowOf(d)); };
+  const M1 = monOf(3), M2 = monOf(8);
+  const out = api.applyProfile({ ...PROFILE, availDays: [1, 3, 5, 6], availDaysWas: [{ beforeIso: M1, days: null }, { beforeIso: M2, days: [0, 2, 4, 6] }] });
+  assert.deepEqual(out.ath.availableDaysBefore, [{ beforeIso: M1, days: null }, { beforeIso: M2, days: [0, 2, 4, 6] }]);
+  const RUN = new Set(["easy", "long", "recovery", "threshold", "vo2", "strides", "race-specific"]);
+  let mid = 0, late = 0;
+  out.raw.weeks.forEach((w: any, i: number) => {
+    const mon = addDays(w.startDateIso, -dowOf(w.startDateIso));
+    if (mon < M1) { assert.deepEqual(w, whole.raw.weeks[i], "a week before the first change is not the any-day plan's: " + w.startDateIso); return; }
+    const ticks = mon < M2 ? [0, 2, 4, 6] : [1, 3, 5, 6];
+    for (const s of w.sessions) { if (!RUN.has(s.type)) continue; mon < M2 ? mid++ : late++; assert.ok(ticks.includes(s.dayOfWeek), `${s.type} on day ${s.dayOfWeek} in the week of ${mon}`); }
+  });
+  assert.ok(mid >= 12 && late > 30, `too few runs to mean anything (${mid}, ${late})`);
+  // The wiring, read from the build with comments out.
+  assert.match(decomment(fnBody("adoptProf")), /delete profile\.availDaysWas;/, "starting a stored plan keeps the old plan's changes of days");
+  assert.match(decomment(fnBody("draftFromForm")), /availDaysChainAfter\(profile, d\)/, "the save no longer records what the days were");
+  const cap = /Math\.min\([^;]*\(RC\.availableDaysOf\(\{ availableDays: profile\.availDays \}\) \|\| \[0, 1, 2, 3, 4, 5, 6\]\)\.length\)/;
+  assert.match(decomment(fnBody("addDayEvidence")), cap, "the weekly review may offer a day past the ticks");
+  assert.match(decomment(fnBody("roadDayOffer")), cap, "the checkpoint may offer a day past the ticks");
+  assert.match(decomment(fnBody("applyAddDay")), /\(RC\.availableDaysOf\(\{ availableDays: profile\.availDays \}\) \|\| \[0, 1, 2, 3, 4, 5, 6\]\)\.length < sug\.to\) return;/, "applyAddDay may add a day past the ticks");
+});

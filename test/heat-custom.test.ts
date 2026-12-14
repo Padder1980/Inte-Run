@@ -27,6 +27,7 @@ import { fileURLToPath } from "node:url";
 import { generatePlan, HARD_BEFORE_RACE, sessionIdFor } from "../src/plan/generate-plan.ts";
 import { sessionVolumeMeters, weekVolumeMeters } from "../src/domain/steps.ts";
 import { weekView } from "../src/view/plan-summary.ts";
+import { availableDaysOf } from "../src/domain/available-days.ts";
 import { MAX_STRUCTURED_WEEKS } from "../src/plan/periodization.ts";
 import { deriveTrainingPaces } from "../src/science/paces.ts";
 import { assessConditions } from "../src/environment/weather.ts";
@@ -170,6 +171,8 @@ const RC: any = {
   assessConditions, adaptSessionForHeat, buildWarmup, buildWorkout, listWorkouts, fuellingFor,
   // B4: the session sheet's "Move to another week" row asks the engine for these.
   HARD_BEFORE_RACE, sessionIdFor, sessionVolumeMeters, weekVolumeMeters, weekView,
+  // R9c: the move row marks the days the runner did not tick (ticksForIso asks the engine's own reader).
+  availableDaysOf,
 };
 
 type Env = {

@@ -757,3 +757,12 @@ guards were NOT caught until Monday races were added to the sweep.
 **Left for R9b / R9c:** the screens; `availableDaysVerdict`'s words; `assessFeasibility`'s days factor still reads
 `daysPerWeek` (a runner who ticks fewer days than they asked is projected on the days asked — R9b's "Pick at least N"
 keeps ticks ≥ days); the writers that add a day (`applyAddDay`, the checkpoint offer) must never raise days above ticks.
+
+## ✅ R9c — A WEEK IS LAID OUT ON ITS OWN TICKS (2026-12-14)
+
+`Athlete.availableDaysBefore?: { beforeIso, days? }[]` (oldest first): before the Monday `beforeIso` the ticked days were
+`days` (null or absent: any day). `athleteDaysAt(a, iso)` in `src/domain/available-days.ts` gives the athlete as that week
+sees them; `buildWeek` and `buildBeginnerWeek` swap `ctx.athlete` for it first, and `runDayAllowed(a)` is `(dow, iso?)`.
+With no entry the plan is byte for byte the plan it was. ⚠️ The "no earlier week changes" invariant holds only while the
+ticks cover the runs a week (0 of 1,410 measured pairs changed; with fewer ticks than runs, 144 of 2,268 did). The app half,
+the measurements and the guards are the last chapter of `notes/manage-plan.md`; `test/available-days-change.test.ts`.

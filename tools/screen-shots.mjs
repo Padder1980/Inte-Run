@@ -94,6 +94,10 @@ const PROFILE = "document.getElementById('profileBtn').click()";
 // R8b: a 10K at 40 km a week on five days — a plan that keeps shorter long runs, so Set for you has all three dials to offer.
 const R8B_TEN = "draft.days = '5'; draft.goalkind = 'race'; draft.raceManual = '1'; draft.amb = '10k'; draft.__f.s_dist = '10k'; draft.__f.s_date = '2027-05-16'; draft.__f.s_target = '50:00'; draft.__f.s_volume = '40'; render()";
 // Scroll whatever scrolls the page (the window, #view) to this share of its height.
+// R9c: a regular runner on five days, two weeks into a 15-week plan (so there are weeks before next Monday).
+const R9C = { daysPerWeek: 5, volKm: 40, raceDate: new Date(Date.now() + 15 * 7 * 864e5).toISOString().slice(0, 10) };
+const R9C_OPEN = "(() => { state.tab = 'plan'; render(); planAction('manage'); openProfileEdit('days'); return 'days'; })()";
+const R9C_TICK = (days) => "(() => { " + JSON.stringify(days) + ".forEach((d) => document.querySelector('[data-availday=\"' + d + '\"]').click()); const q = document.getElementById('availQ'); if (q) q.scrollIntoView({ block: 'center' }); return 'ticked'; })()";
 const R8B_SCROLL = (f) => "(() => { const els = [document.scrollingElement, document.getElementById('view')].filter(Boolean); els.forEach((e) => { e.scrollTop = (e.scrollHeight - e.clientHeight) * " + f + "; }); return 'scrolled'; })()";
 const R8A_RACE = "draft.days = '4'; draft.goalkind = 'race'; draft.raceManual = '1'; draft.__f.s_dist = 'half'; draft.__f.s_date = '2027-05-16'; draft.__f.s_target = '1:55:00'; render()";
 const VIEW_BOTTOM = "(() => { const v = document.getElementById('view'); v.scrollTop = v.scrollHeight; return 1; })()";
@@ -239,6 +243,13 @@ export const SCENES = [
   { name: "r9b-days-error", seed: "new", steps: [wizardAt("days", "adult", R8A_RACE + "; draft.availDays = [1, 3]; render()"), "(() => { document.getElementById('wizNext').click(); return 'tried'; })()"] },
   { name: "r9b-schedule", seed: "new", steps: [wizardAt("schedule", "adult", R8A_RACE)] },
   { name: "r9b-summary", seed: "new", steps: [wizardAt("summary", "adult", R8A_RACE + "; draft.availDays = [1, 3, 5, 6]; draft.wizRemind = '0'"), R8B_SCROLL(0.5)] },
+  // R9c: changing your days mid-plan — the tick list in Manage plan (any day, ticked, too few), the preview, the move row.
+  { name: "r9c-days", seed: profileSeed(R9C), steps: [R9C_OPEN] },
+  { name: "r9c-days-ticked", seed: profileSeed(R9C), steps: [R9C_OPEN, R9C_TICK([0, 1, 3, 5, 6])] },
+  { name: "r9c-days-few", seed: profileSeed(R9C), steps: [R9C_OPEN, R9C_TICK([1, 3, 5])] },
+  { name: "r9c-preview", seed: profileSeed(R9C), steps: [R9C_OPEN, R9C_TICK([0, 1, 3, 5, 6]), "(() => { document.getElementById('saveProfile').click(); return 'preview'; })()"], wait: 900 },
+  { name: "r9c-preview-tight", seed: profileSeed(R9C), steps: [R9C_OPEN, R9C_TICK([0, 1, 4, 5, 6]), "(() => { document.getElementById('saveProfile').click(); return 'preview'; })()"], wait: 900 },
+  { name: "r9c-move", seed: profileSeed(Object.assign({ availDays: [0, 1, 3, 5, 6] }, R9C)), steps: ["(() => { const wi = PLAN.weeks.findIndex((w) => w.startIso === weekMondayOf(todayIso())); const run = PLAN.weeks[wi].sessions.find((x) => PRIMARY_TYPES[x.type]); openSessionSheet(rawSessionById(wi + 1, run.id), wi + 1); const m = document.querySelector('#sheetBody .sd-move'); if (m) m.scrollIntoView({ block: 'center' }); return 'move'; })()"], wait: 600 },
   { name: "r8b-ready", seed: "new", steps: [wizardAt("summary", "adult", R8A_RACE + "; draft.wizRemind = '0'"), "(() => { document.getElementById('wizNext').click(); return 'started'; })()"], wait: 1500 },
 ];
 

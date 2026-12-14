@@ -624,3 +624,56 @@ removing only one is NOT caught, the 550 ms timer's own check still holds; remin
 shared component), `plan-wizard-redesign` (wireWizard's new controls), and the walks in `wizard-one-tap`, `race-page-browser`,
 `parkrun-browser` (the `tuned` page, and Go to Today). Screenshots: scenes `r8b-*` in `tools/screen-shots.mjs` (`R8B_TEN`, a 10K
 at 40 km on five days, so all three dials can be chosen).
+
+## ✅ R9b — WHICH DAYS CAN YOU RUN? (Track R, built 2026-12-14)
+
+**The ask** (PLAN.md Track R, R9b): a wizard step `days` after `plan` — "Which days can you run?", a tick list, "Pick at
+least N", then the long-run day as chips of the ticked days only (moved out of `schedule`); the read-back names the days;
+`wizMemoKey` gains the key. Built by Opus 5.5, as the table names. The engine half is R9a (`notes/plan-engine-models.md`,
+last chapter); Manage plan's half is R9c.
+
+**The page** (`days`, chapter 5 "Your week", between `plan` and `strength`):
+- Seven rows Monday→Sunday (`.wz-day`, `data-wizavail`, `aria-pressed`, a tick box), several on at once; a tap toggles
+  `draft.availDays` (sorted numbers, 0 = Monday) and redraws (a tap, never a keystroke). **A first plan starts with nothing
+  ticked**; a later plan starts on the stored ticks (`wizTicks()` = the draft's answer, else `profile.availDays`, else
+  none — the same fallback `draftFromForm` makes, so the page shows what the save would keep).
+- "Pick at least **N** days · k picked" (`#wizDaysCount`). **N = `wizDaysNeeded()`** = `dayAnswerOf(wizPreviewPf())` (the
+  engine's own reading of the runs-a-week answer), capped by `RC.youthLimitsFor(age).maxRunDays` — 3 at 14, even when a stale
+  `draft.days` says 5 (the plan page's choices are already capped; this is belt and braces, and guarded).
+- **The long-run day** is chips (`.seg.wz-longs`, `data-wizlong`, 44 px) of the ticked days only, short names. The answer is
+  still the ONE field `s_longday` (a hidden input on this page), so `draftFromForm` is unchanged. ⚠️ The chip tap writes
+  `draft.__f.s_longday` as well as the input — `restoreSetupFields` puts captured answers back after every render (the
+  `wizStartIso` trap; re-broken and caught). A stored long-run day that is not ticked lights no chip, and Continue refuses.
+- **Errors** (`wizStepError("days")`): "Tick at least N days — you’ve picked k." · "Pick the day for your long run." ⚠️ The
+  page is long, so ITS error is drawn under the count line (`.wz-err-top`, in `wizBody`), and `viewWizard` skips its own
+  bottom error for this page only — at the bottom it was below the fold, under seven rows.
+- **What this means** (`wizDaysMeans`) is the engine's `RC.availableDaysVerdict` for these ticks, never a local rule: "Most
+  weeks you’ll run on …, with your long run on …" (the layout's long + quality + easy, or long + begEasy for the beginner
+  track — `experienceFor(pf) === "beginner"`, the engine's own test); "You ticked 6 days; your plan uses the 4 that space your
+  runs best." when ticks > runs; where the harder run(s) go ("…, and on X in weeks with two" — the layout's quality[0] is used
+  first); back-to-back harder days in ONE sentence however many pairs, "We’ll build it as you ticked it, but a rest day
+  between harder runs is easier on your legs." (decision 9: built as ticked, nothing changed); otherwise "Some of your runs
+  are on back-to-back days, but never two harder ones." Shown only once N days and a ticked long-run day are chosen.
+- **The schedule page** is now reminders only: title "Training-day reminders", question "A reminder on the days you run?".
+  The profile form's own `s_longday` select (Manage plan › Days and long-run day) is untouched — R9c's.
+- **Read-back:** `wizReadBack` adds `{ k: "availDays", t: "The days you can run: Monday, Tuesday, Thursday and Saturday." }`
+  (`wizDayList`) after the days sentence, which still names the long-run day. All seven ticked is "any day": `availableDaysOf`
+  gives null, nothing is stored, and no sentence is written.
+- `wizMemoKey` keys on `availDays` (an array stringifies to "1,3,5,6"), so `wizBuilt`, the variants and the start-page weeks
+  are rebuilt when a tick changes.
+
+**Guards:** `test/wizard-days.test.ts` (real browser, 375×812): the page straight after `plan`, seven 44 px rows, real taps
+tick and untick; N = the engine's day answer, in words; too few days and an unticked long-run day are refused; the chips are
+the ticked days and a chip is the long-run day the save reads; What this means = `availableDaysVerdict`'s layout, including
+six ticked for four runs; the memo key changes with the ticks; at 14, N = 3 with `draft.days = '5'`; end to end — ticks and
+long-run day SAVED (`profile.availDays`, `profile.longRunDay`), the read-back sentence keyed `availDays`, every run in `RAW`
+on a ticked day, and the schedule page without `s_longday`. **11 of 11 re-breaks caught** (no days step; no count check; no
+long-run check; chips for every day; no youth cap; no read-back sentence; no capture write; memo key without the ticks; the
+means line from the ticks instead of the layout; no untick; the schedule page asking the long-run day again). Restated, not
+relaxed: the walks in `race-page-browser`, `parkrun-browser` (they tick five days with real taps) and `wizard-one-tap`
+(Back from strength now lands on `days`). Screenshots: scenes `r9b-*` in `tools/screen-shots.mjs` (empty, ticked, the means
+panel, six ticked, back-to-back harder days, the error, the schedule page, the summary).
+
+**Not done here (R9c's):** Manage plan › Days and long-run day has no tick list yet, and a change mid-plan must start next
+Monday; `applyAddDay` and the checkpoint offer may still raise days above the ticks. The one-tap suggestions of decision 9
+("move your hard day to …") are not built — the note says what is awkward and builds as ticked.

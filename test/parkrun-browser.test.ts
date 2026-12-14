@@ -175,8 +175,13 @@ test("BLOCKER: a new runner picks their parkrun and a Saturday — and the plan 
   assert.deepEqual(await ev(FITS), [], "the goal page does not fit 375 wide with a parkrun chosen");
   // Through the rest, and Start my plan.
   await ev("(() => { draft.wizRemind = '0'; return 1; })()");
-  for (let i = 0; i < 8 && (await step()) !== "summary"; i++) {
+  for (let i = 0; i < 9 && (await step()) !== "summary"; i++) {
     const at = await step();
+    // R9b: "Which days can you run?" — five days ticked with real taps (Sunday, the default long-run day, among them).
+    if (at === "days") for (const d of [0, 1, 3, 5, 6]) {
+      await tap('[data-wizavail="' + d + '"]');
+      await waitFor("document.querySelector('[data-wizavail=\"" + d + "\"]').getAttribute('aria-pressed') === 'true'", 3000, "day " + d + " ticked");
+    }
     await tap("#wizNext");
     await waitFor("wizStepIds()[state.wizStep] !== " + JSON.stringify(at) + " || state.wizErr", 5000, "Next from " + at);
     assert.equal(await ev("state.wizErr"), null, "Next stopped on " + at);

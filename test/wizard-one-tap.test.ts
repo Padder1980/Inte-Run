@@ -236,8 +236,9 @@ test("BLOCKER: close asks before answers are lost, Cancel stays, leaving changes
   await waitFor("state.screen === null", 3000, "out of plan setup from the first page");
   assert.equal(await ev(SHEET_UP), false, "the first page's close asked a question");
   // Back goes back exactly one page.
+  // R9b: the page before strength is now "Which days can you run?".
   await openAt("strength");
   await ev("document.getElementById('wizBack').click(); 1");
-  await waitFor("wizStepIds()[state.wizStep] === 'plan'", 3000, "Back to the page before");
+  await waitFor("wizStepIds()[state.wizStep] === 'days'", 3000, "Back to the page before");
   await ev("(() => { state.screen = null; render(); return 1; })()");
 });

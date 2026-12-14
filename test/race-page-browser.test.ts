@@ -232,9 +232,14 @@ test("BLOCKER: a new runner finds their race — popular races, a tap, the confi
   // Through the rest with Next, and Start my plan. (Reminders off: this is about the race.)
   await ev("(() => { draft.wizRemind = '0'; return 1; })()");
   // R8b: "Set for you" (tuned) sits between the start page and the summary.
-  for (const want of ["plan", "strength", "schedule", "start", "tuned", "summary"]) {
+  // R9b: "Which days can you run?" (days) follows the plan page; the walk ticks five days with real taps.
+  for (const want of ["plan", "days", "strength", "schedule", "start", "tuned", "summary"]) {
     await tap("#wizNext");
     await waitFor("wizStepIds()[state.wizStep] === " + JSON.stringify(want), 5000, "the " + want + " step");
+    if (want === "days") for (const d of [0, 1, 3, 5, 6]) {
+      await tap('[data-wizavail="' + d + '"]');
+      await waitFor("document.querySelector('[data-wizavail=\"" + d + "\"]').getAttribute('aria-pressed') === 'true'", 3000, "day " + d + " ticked");
+    }
   }
   await tap("#wizNext");
   await waitFor("state.screen !== 'wizard' && profile.personalized === true", 8000, "the plan to start");

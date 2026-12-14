@@ -229,6 +229,16 @@ export const SCENES = [
   { name: "r8b-summary-mid", seed: "new", steps: [wizardAt("summary", "adult", R8A_RACE + "; draft.strength = '2'; draft.wizRemind = '1'"), R8B_SCROLL(0.5)] },
   { name: "r8b-summary-end", seed: "new", steps: [wizardAt("summary", "adult", R8A_RACE + "; draft.strength = '2'; draft.wizRemind = '1'"), R8B_SCROLL(1)] },
   { name: "r8b-summary-fail", seed: "new", steps: [wizardAt("summary", "adult", R8A_RACE + "; draft.__f.s_startdate = '2027-06-01'; render()")] },
+  // R9b: Which days can you run? — empty, ticked with the long run chosen (the engine's layout under it), six ticked for
+  // four runs, back-to-back harder days, and the summary's read-back.
+  { name: "r9b-days-empty", seed: "new", steps: [wizardAt("days", "adult", R8A_RACE)] },
+  { name: "r9b-days", seed: "new", steps: [wizardAt("days", "adult", R8A_RACE + "; draft.availDays = [1, 3, 5, 6]; render()")] },
+  { name: "r9b-days-end", seed: "new", steps: [wizardAt("days", "adult", R8A_RACE + "; draft.availDays = [1, 3, 5, 6]; render()"), R8B_SCROLL(1)] },
+  { name: "r9b-days-six", seed: "new", steps: [wizardAt("days", "adult", R8A_RACE + "; draft.availDays = [0, 1, 2, 3, 4, 6]; render()"), R8B_SCROLL(1)] },
+  { name: "r9b-days-tight", seed: "new", steps: [wizardAt("days", "adult", R8A_RACE + "; draft.availDays = [0, 4, 5, 6]; render()"), R8B_SCROLL(1)] },
+  { name: "r9b-days-error", seed: "new", steps: [wizardAt("days", "adult", R8A_RACE + "; draft.availDays = [1, 3]; render()"), "(() => { document.getElementById('wizNext').click(); return 'tried'; })()"] },
+  { name: "r9b-schedule", seed: "new", steps: [wizardAt("schedule", "adult", R8A_RACE)] },
+  { name: "r9b-summary", seed: "new", steps: [wizardAt("summary", "adult", R8A_RACE + "; draft.availDays = [1, 3, 5, 6]; draft.wizRemind = '0'"), R8B_SCROLL(0.5)] },
   { name: "r8b-ready", seed: "new", steps: [wizardAt("summary", "adult", R8A_RACE + "; draft.wizRemind = '0'"), "(() => { document.getElementById('wizNext').click(); return 'started'; })()"], wait: 1500 },
 ];
 

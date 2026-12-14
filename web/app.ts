@@ -3297,6 +3297,21 @@ select:focus-visible, textarea:focus-visible { outline: 2px solid var(--accent);
 .wz-opt-t { font-size: var(--t-body); font-weight: 750; color: var(--ink); }
 .wz-opt.on .wz-opt-t { color: var(--accent); }
 .wz-opt-d { font-size: var(--t-meta); line-height: 1.4; color: var(--ink-soft); }
+/* R9b: Which days can you run? Seven rows, a tick box each (several on at once); the long-run chips below. */
+.wz-days { display: flex; flex-direction: column; gap: var(--s2); }
+.wz-day { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: var(--tap); font: inherit; color: inherit; cursor: pointer; text-align: left;
+  background: var(--surface); border: 1.5px solid var(--line); border-radius: var(--r-ctl); padding: 10px 14px;
+  transition: border-color .12s ease, background .12s ease, box-shadow .12s ease; }
+.wz-day:active { transform: translateY(1px); }
+.wz-day.on { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 8%, var(--surface)); box-shadow: 0 0 0 1px var(--accent) inset; }
+.wz-day-t { font-size: var(--t-body); font-weight: 650; color: var(--ink); }
+.wz-day.on .wz-day-t { color: var(--accent); font-weight: 750; }
+.wz-day-box { flex: none; width: 24px; height: 24px; border-radius: var(--r-ctl); border: 1.5px solid var(--line); display: grid; place-items: center; color: var(--accent-ink); background: var(--surface); }
+.wz-day.on .wz-day-box { background: var(--accent); border-color: var(--accent); }
+.wz-day-box svg { width: 15px; height: 15px; }
+.wz-longs { margin-top: var(--s1); }
+.wz-err.wz-err-top { margin: 0 0 var(--s3); }
+.wz-longs button { min-height: var(--tap); min-width: 52px; font-size: var(--t-meta); }
 .wz-means { margin: 0; padding: 12px 14px; border-radius: var(--r-ctl);
   background: color-mix(in srgb, var(--accent) 9%, var(--surface)); border: 1px solid color-mix(in srgb, var(--accent) 30%, var(--line)); }
 .wz-means[hidden] { display: none; }
@@ -33700,7 +33715,7 @@ var WIZ_FIELD_OVERRIDE = null;
 var WIZ_TYPE_T = null;
 // Six named chapters, one bar segment each — a new runner sees where they are and how much is left, not ten dots.
 const WIZ_CHAPTERS = ["Health check", "About you", "Your running", "Your goals", "Your week", "Your plan"];
-const WIZ_STEP_CHAPTER = { safety: 0, you: 1, today: 2, lately: 2, level: 2, fitness: 2, dream: 3, aim: 3, race: 3, goal: 3, plan: 4, strength: 4, schedule: 4, start: 4, tuned: 5, summary: 5 };
+const WIZ_STEP_CHAPTER = { safety: 0, you: 1, today: 2, lately: 2, level: 2, fitness: 2, dream: 3, aim: 3, race: 3, goal: 3, plan: 4, days: 4, strength: 4, schedule: 4, start: 4, tuned: 5, summary: 5 };
 const WIZ_DIST_BTN = { "5k": "5K", "10k": "10K", half: "Half", marathon: "Marathon" };
 const WIZ_DIST_NAME = { "5k": "5K", "10k": "10K", half: "half marathon", marathon: "marathon" };
 const WIZ_DIST_A = { "5k": "a 5K", "10k": "a 10K", half: "a half marathon", marathon: "a marathon" };
@@ -33786,7 +33801,8 @@ function wizStepIds() {
   if (!goalNoRaceNow()) ids.push("race");
   // R8a: the start date is a page of its own, after the week is settled (it was the middle field of "schedule").
   // R8b: then "Set for you" (tuned) — the three dials as the app has set them — before the read-back.
-  ids.push("goal", "plan", "strength", "schedule", "start", "tuned", "summary");
+  // R9b: "Which days can you run?" (days) straight after the runs a week, which sets how many it asks for.
+  ids.push("goal", "plan", "days", "strength", "schedule", "start", "tuned", "summary");
   return ids;
 }
 function wizMeta(id, st) {
@@ -33803,8 +33819,9 @@ function wizMeta(id, st) {
     race: "Find your race",
     goal: "Your next goal",
     plan: "How many days a week can you run?",
+    days: "Which days can you run?",
     strength: "Strength training in your plan?",
-    schedule: "When will you run?",
+    schedule: "Training-day reminders",
     start: "When do you want to start?",
     tuned: "Set for you",
     summary: "Your plan is nearly ready",
@@ -33864,7 +33881,7 @@ function statusLabelOf(st) { const o = STATUS_OPTS.find((x) => x[0] === st); ret
 function wizDateLabel(iso) { return runDateLabelIso(iso); }
 /** Remember a computed answer for the exact answers it was computed from (each engine build is ~10–30 ms). */
 function wizMemoKey() {
-  const keys = ["status", "days", "returning", "goalkind", "recdist", "fitsrc", "hard", "growth", "roadShort", "canrun", "runswk", "years", "amb", "ambdist"];
+  const keys = ["status", "days", "availDays", "returning", "goalkind", "recdist", "fitsrc", "hard", "growth", "roadShort", "canrun", "runswk", "years", "amb", "ambdist"];
   return keys.map((k) => (draft[k] == null ? "" : String(draft[k]))).join(",") + "|" + JSON.stringify(draft.__f || {});
 }
 function wizMemo(key, fn) {
@@ -33901,6 +33918,58 @@ function wizSuggestedDays() {
   const st = draft.status || (rec && rec.level) || "regular";
   const yl = RC.youthLimitsFor(currentAgeAnswer());
   return RC.suggestedRunDays(st, draft.runswk || "", yl ? yl.maxRunDays : null);
+}
+/**
+ * R9b: the days ticked on the days page (0 = Monday … 6 = Sunday), sorted — the draft's answer, else the stored one (the
+ * same fallback draftFromForm makes, so the page shows what the save would keep), else none.
+ */
+function wizTicks() {
+  const raw = Array.isArray(draft.availDays) ? draft.availDays : (Array.isArray(profile.availDays) ? profile.availDays : []);
+  const out = [];
+  raw.forEach((d) => { const n = Number(d); if (Number.isInteger(n) && n >= 0 && n <= 6 && out.indexOf(n) < 0) out.push(n); });
+  return out.sort((a, b) => a - b);
+}
+/** R9b: how many days the runner must tick — the runs a week of the plan being built (the engine's reading of the answer), never above a 12–17 runner's limit. */
+function wizDaysNeeded() {
+  const pf = wizPreviewPf();
+  let n = pf ? dayAnswerOf(pf) : 0;
+  if (!n) n = Number(draft.days) || wizSuggestedDays();
+  const yl = RC.youthLimitsFor(currentAgeAnswer());
+  return Math.max(1, yl ? Math.min(n, yl.maxRunDays) : n);
+}
+/** "Monday, Wednesday and Friday" — weekday numbers (0 = Monday) in the week's order. */
+function wizDayList(days) {
+  const nm = days.slice().sort((a, b) => a - b).map((d) => DAY_NAMES_FULL[d]);
+  return nm.length > 1 ? nm.slice(0, -1).join(", ") + " and " + nm[nm.length - 1] : (nm[0] || "");
+}
+/**
+ * R9b: "What this means" on the days page — the engine's own layout for these ticks (RC.availableDaysVerdict, the function
+ * buildWeek asks), never a local rule: which days the runs fall on, where the harder ones go, and anything awkward, said
+ * plainly. Built as ticked either way (decision 9): the note informs, it changes nothing.
+ */
+function wizDaysMeans(ticks, ld, need) {
+  if (ticks.length < need || ticks.indexOf(ld) < 0) return "";
+  const pf = wizPreviewPf();
+  const beginner = pf ? experienceFor(pf) === "beginner" : isBeginnerStatus(draft.status || "");
+  let v = null;
+  try { v = RC.availableDaysVerdict({ availableDays: ticks, longRunDay: ld }, need, beginner); } catch (e) { v = null; }
+  if (!v) return "";
+  const L = v.layout;
+  if (L.any) return "Any day suits you, so your plan places your runs as it always has, with your long run on " + DAY_NAMES_FULL[ld] + ".";
+  const others = beginner ? L.begEasy.slice(0, L.runs - 1) : L.quality.concat(L.easy);
+  const used = [L.long].concat(others);
+  const out = [];
+  out.push("Most weeks you’ll run on " + wizDayList(used) + ", with your long run on " + DAY_NAMES_FULL[L.long] + ".");
+  if (ticks.length > used.length) out.push("You ticked " + ticks.length + " days; your plan uses the " + used.length + " that space your runs best.");
+  const hard = beginner ? (others.length >= 2 ? [others[0]] : []) : L.quality.slice(0, 2);
+  if (hard.length === 1) out.push((beginner ? "In weeks with a harder run, it goes on " : "Your harder run goes on ") + DAY_NAMES_FULL[hard[0]] + ".");
+  else if (hard.length === 2) out.push("Your harder runs go on " + DAY_NAMES_FULL[hard[0]] + ", and on " + DAY_NAMES_FULL[hard[1]] + " in weeks with two.");
+  // One sentence for every back-to-back pair of harder days (said once, not once per pair).
+  const pairs = v.issues.filter((x) => x.code === "hard-back-to-back").map((x) => DAY_NAMES_FULL[x.days[0]] + " and " + DAY_NAMES_FULL[x.days[1]]);
+  if (pairs.length === 1) out.push(pairs[0] + " are back to back and can both be harder days. We’ll build it as you ticked it, but a rest day between harder runs is easier on your legs.");
+  else if (pairs.length > 1) out.push("Some of your harder days are back to back: " + pairs.slice(0, -1).join(", ") + ", and " + pairs[pairs.length - 1] + ". We’ll build it as you ticked it, but a rest day between harder runs is easier on your legs.");
+  if (v.issues.some((x) => x.code === "no-rest-between") && !v.issues.some((x) => x.code === "hard-back-to-back")) out.push("Some of your runs are on back-to-back days, but never two harder ones.");
+  return out.map(esc).join(" ");
 }
 /** The race time as a 5 km equivalent (a 10K, half or marathon converted with the engine's own Riegel), or 0. */
 function wiz5kEquivalent() {
@@ -34345,6 +34414,31 @@ function wizBody(id, p, st) {
       '<p class="wz-lead">Each is a real plan we’ve built for you. You can change it later.</p><div class="wz-plans">' + cards + '</div>' +
       wzMeans(curV ? curV.means : ""));
   }
+  if (id === "days") {
+    // ⚠️⚠️ R9b (PLAN.md Track R, 2026-12-14) — WHICH DAYS CAN YOU RUN? The ticks are RUNNING days (decision 8): the engine
+    // keeps every run but a race to them (R9a, RC.dayLayoutFor). "Pick at least N", N = the runs a week chosen on the page
+    // before (a 12-17 runner's limit already in it). Then the long-run day, as chips of the ticked days only (it moved here
+    // from "schedule"); the answer is still the one field s_longday, written to the capture as well (the wizStartIso trap).
+    const need = wizDaysNeeded(), ticks = wizTicks();
+    const ldRaw = wizFieldVal("s_longday");
+    const ld = ldRaw !== "" ? Number(ldRaw) : (p.longRunDay != null ? Number(p.longRunDay) : 6);
+    const rows = DAY_NAMES_FULL.map((nm, d) => {
+      const on = ticks.indexOf(d) >= 0;
+      return '<button type="button" class="wz-day' + (on ? " on" : "") + '" data-wizavail="' + d + '" aria-pressed="' + on + '">' +
+        '<span class="wz-day-t">' + nm + '</span><span class="wz-day-box" aria-hidden="true">' + (on ? ICON.check : "") + '</span></button>';
+    }).join("");
+    const chips = ticks.length ? '<div class="seg wz-longs" role="group" aria-label="Long-run day">' + ticks.map((d) =>
+      '<button type="button" data-wizlong="' + d + '" class="' + (d === ld ? "on" : "") + '" aria-pressed="' + (d === ld) + '">' + DAY_NAMES_FULL[d].slice(0, 3) + '</button>').join("") + '</div>'
+      : '<p class="q-hint">Tick your days first.</p>';
+    return wzSec(wzWhy("your plan puts every run on a day you can do it. Tick every day you could run, not only your favourites, and we’ll choose the best of them.") +
+        '<p class="wz-lead" id="wizDaysCount">Pick at least <b>' + need + ' day' + (need === 1 ? "" : "s") + '</b> · ' + ticks.length + ' picked</p>' +
+        (state.wizErr ? '<div class="wz-err wz-err-top" role="alert">' + esc(state.wizErr) + '</div>' : "") +
+        '<div class="wz-days" role="group" aria-label="Days you can run">' + rows + '</div>') +
+      wzSec('<div class="q"><label>Which day suits your long run?</label>' + chips +
+          '<input type="hidden" id="s_longday" value="' + ld + '">' +
+          '<div class="q-hint wz-q-note">Your long run takes the longest — pick a day with time to spare.</div></div>' +
+        wzMeans(wizDaysMeans(ticks, ld, need)));
+  }
   if (id === "strength") {
     // ⚠️ THE OWNER'S ASK (2026-11-29): "a clear option to turn off the strength training sessions… asked in the wizard".
     // The answer is the SAME draft.strength the profile form saves (sessions a week, "0" = none): strengthOn only flips it
@@ -34362,14 +34456,11 @@ function wizBody(id, p, st) {
       (on ? wzSec('<div class="q"><label>How many a week?</label>' + seg("strength", counts, String(n)) + '</div>') : "");
   }
   if (id === "schedule") {
-    const ldRaw = wizFieldVal("s_longday");
-    const ld = ldRaw !== "" ? Number(ldRaw) : p.longRunDay;
     const rmOn = wizRemindOn() ? "1" : "0";
     // R8b: the "Fine-tune" dials that sat here moved to their own page, "Set for you" (tuned), as the app has set them.
     // ⚠️ Reminder time hidden when the toggle is Off (no point asking a time for a reminder that never fires).
-    return wzSec('<div class="q"><label>Which day suits your long run?</label><select class="sel" id="s_longday" style="max-width:220px">' + dayOpts(ld) + '</select>' +
-        '<div class="q-hint wz-q-note">Your long run takes the longest — pick a day with time to spare. Most people choose the weekend.</div></div>') +
-      wzSec('<div class="q"><label>Training-day reminders</label>' + seg("wizRemind", [["1", "On"], ["0", "Off"]], rmOn) + '</div>' +
+    // R9b: the long-run day moved to "Which days can you run?" (days), as chips of the ticked days only.
+    return wzSec('<div class="q"><label>A reminder on the days you run?</label>' + seg("wizRemind", [["1", "On"], ["0", "Off"]], rmOn) + '</div>' +
         (rmOn === "1" ? '<div class="q"><label>Reminder time</label><input class="sel" id="s_remindtime" type="time" style="max-width:140px" value="' + (wizFieldVal("s_remindtime") || REMIND.time || "08:00") + '"></div>' : ''));
   }
   if (id === "start") {
@@ -34548,6 +34639,8 @@ function wizReadBack(pf, rm) {
   }
   const d = dayAnswerOf(pf);
   if (d) add("daysPerWeek", "You’ll run " + n(d, "day", "days") + " a week, with your long run on " + (DAY_NAMES_FULL[pf.longRunDay] || "the day you chose") + ".");
+  // R9b: the days ticked, by name (absent = any day, which the page never saves: it asks for ticks).
+  if (Array.isArray(pf.availDays) && pf.availDays.length) add("availDays", "The days you can run: " + wizDayList(pf.availDays) + ".");
   add("strengthDays", Number(pf.strengthDays) > 0 ? "Strength: " + n(pf.strengthDays, "session", "sessions") + " a week." : "No strength sessions: running only.");
   if (pf.startDateIso) add("startDateIso", "You start on " + day(pf.startDateIso) + ".");
   add("returning", pf.returning === "injury" ? "You’re coming back after an injury." : pf.returning === "break" ? "You’re coming back after time off." : "");
@@ -34948,6 +35041,13 @@ function wizStepError(id) {
     return null;
   }
   if (id === "plan") return draft.days ? null : "Choose a plan to continue.";
+  // R9b: at least as many days as the plan's runs a week, and the long run on one of them.
+  if (id === "days") {
+    const need = wizDaysNeeded(), ticks = wizTicks();
+    if (ticks.length < need) return "Tick at least " + need + " days" + (ticks.length ? " — you’ve picked " + ticks.length + "." : ".");
+    const ld = Number(wizFieldVal("s_longday"));
+    return ticks.indexOf(ld) >= 0 ? null : "Pick the day for your long run.";
+  }
   // R8a: a date picked by hand must be today or later (the box's min stops most; a typed or remembered one may not be).
   if (id === "start") {
     const d = wizStartIso();
@@ -34968,7 +35068,8 @@ function viewWizard() {
   state.wizStep = i;
   const id = ids[i], p = profile, st = draft.status || "";
   const meta = wizMeta(id, st);
-  const err = state.wizErr ? '<div class="wz-err" role="alert">' + esc(state.wizErr) + '</div>' : "";
+  // R9b: the days page is long, so its error sits under "Pick at least N" (wizBody), where the ticks are, not below them.
+  const err = state.wizErr && id !== "days" ? '<div class="wz-err" role="alert">' + esc(state.wizErr) + '</div>' : "";
   // ⚠️⚠️ R8a (PLAN.md Track R, 2026-12-13) — ONE TAP PER PAGE. Back is a chevron at the top-left beside the progress bar,
   // with a close at the top-right; the foot holds ONE full-width Continue and the reassurance line above it. Two buttons
   // side by side at the bottom made every page a choice between them. The first page has nothing to go back to, so its
@@ -35211,6 +35312,19 @@ function wireWizard() {
   safeBoxes.forEach((c) => c.onchange = () => { if (c.checked && safeNone) safeNone.checked = false; wizSafetyPaint(); });
   if (safeNone) safeNone.onchange = () => { if (safeNone.checked) safeBoxes.forEach((c) => c.checked = false); wizSafetyPaint(); };
   document.querySelectorAll("[data-wizdays]").forEach((b) => b.onclick = () => { draft.days = b.dataset.wizdays; state.wizErr = null; render(); });
+  // R9b: a day ticked or unticked, and the long-run day — taps, so a redraw is safe. The long-run day is written to the
+  // capture too (restoreSetupFields puts captured answers back after every render: the wizStartIso trap).
+  document.querySelectorAll("[data-wizavail]").forEach((b) => b.onclick = () => {
+    const d = Number(b.dataset.wizavail), t = wizTicks();
+    draft.availDays = t.indexOf(d) >= 0 ? t.filter((x) => x !== d) : t.concat([d]).sort((x, y) => x - y);
+    state.wizErr = null; render();
+  });
+  document.querySelectorAll("[data-wizlong]").forEach((b) => b.onclick = () => {
+    if (!draft.__f) draft.__f = {};
+    draft.__f.s_longday = b.dataset.wizlong;
+    const h = $("s_longday"); if (h) h.value = b.dataset.wizlong;
+    state.wizErr = null; render();
+  });
   // The trial-day picker is a native date input: capture its value into the draft so wizardFinish can
   // commit it. Not an s_-prefixed field (those flow through wizFieldVal); the trial is its own store.
   // onTrialDayPick is shared with the profile, but its clash prompt is gated on a real plan, so here

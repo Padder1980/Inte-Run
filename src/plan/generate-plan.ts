@@ -36,6 +36,7 @@ import { PARKRUN_MIN_LONGEST_KM } from "./checkpoint.ts";
 import { RACE_DISTANCES_M } from "../domain/units.ts";
 import { easeWeek } from "../adapt/missed-sessions.ts";
 import { runningDaysFor, runningDayChoices } from "../domain/running-days.ts";
+import { BEG_STRENGTH_REL, EASY_REL, MOB_PREF_REL, QUALITY_REL, dayLayoutFor, dayRel, longRunDayOf, runDayAllowed } from "../domain/available-days.ts";
 import { youthLimitsFor } from "../domain/youth.ts";
 import { strengthSessionsFor } from "../domain/strength-days.ts";
 import { taperFor } from "../science/taper.ts";
@@ -716,13 +717,9 @@ const BEG_LONG_STEP_MAX = 1.09;
  */
 const MAXIMAL_HILL_RPE = 9;
 
-const QUALITY_REL = [2, 4]; // days after the long run
-const EASY_REL = [3, 5, 1, 6];
-const MOB_PREF_REL = [3, 5, 1, 6, 4, 2]; // preferred order for the mobility / free day
-const BEG_EASY_REL = [2, 4, 6]; // beginner easy days — a rest day always sits between runs
-const BEG_STRENGTH_REL = [1, 5];
-const dayRel = (longDay: number, rel: number) => (longDay + rel) % 7;
-const longRunDayOf = (a: Athlete) => ((a.longRunDay ?? 6) % 7 + 7) % 7;
+// ⚠️ R9a: THE WEEK'S FIXED STEPS FROM THE LONG-RUN DAY (QUALITY_REL, EASY_REL, BEG_EASY_REL…) LIVE IN
+// src/domain/available-days.ts NOW, beside the layout that reads them — moved, not rewritten. Every run's weekday is asked of
+// one layout object (dayLayoutFor); with no ticks it is exactly these steps.
 
 /**
  * B8 — "CHALLENGING" IS HELD TO THE PLAN IT WOULD REPLACE (PLAN.md: "protected by the existing intensityProfile /
@@ -1548,7 +1545,7 @@ function generateRoadPlan(athlete: Athlete, goal: Goal, options: GenerateOptions
   const sr = rest.secondaryRace;
   // 2026-12-04: or, in a Rebuild week, as an easy run (applyEasyRace, inside applySecondaryRace).
   if (sr && !weeksOut.some((w) => w.secondaryRace?.role === "race" || w.secondaryRace?.role === "easy")) {
-    applySecondaryRace(weeksOut, goal, raceBlock.paces, sr);
+    applySecondaryRace(weeksOut, goal, raceBlock.paces, sr, runDayAllowed(athlete));
   }
 
   // The road, as delivered: consecutive weeks of one stage are one leg of it.
@@ -1992,7 +1989,7 @@ function generatePlanCore(
   const buildFull = (vScale: number): PlannedWeek[] => {
     const w = buildAll(vScale, qualityRefFor(vScale));
     applyPartialFirstWeek(w, startIso);
-    applyRaceDay(w, goal, paces);
+    applyRaceDay(w, goal, paces, runDayAllowed(athlete));
     return w;
   };
   // The fixed point is fitted on the FULL weeks only. Race week is a race, and the partial first
@@ -2159,7 +2156,7 @@ function generatePlanCore(
   // and if that week was the plan's biggest the fitted peak would move, the scale with it, and every week of the
   // block — the goal race's own week included — would come out different. Out here the fit is the plan's own, so
   // only the weeks around the B-race can change (test/b-race.test.ts holds the goal race's week byte-identical).
-  if (options.secondaryRace) applySecondaryRace(weeks, goal, paces, options.secondaryRace);
+  if (options.secondaryRace) applySecondaryRace(weeks, goal, paces, options.secondaryRace, runDayAllowed(athlete));
 
   return {
     goal,
@@ -2503,8 +2500,11 @@ function buildWeek(
   // 1.04 at seven), making the goal projection ~6% more optimistic on the strength of a day the
   // plan never gave them. The slots already existed: long at rel 0, quality at 2 and 4, easy at
   // 3, 5, 1, 6 — seven distinct days, which is exactly 1 + 2 + 4.
-  const runningDays = runningDaysFor(ctx.athlete);
-  const longDay = longRunDayOf(ctx.athlete);
+  // ⚠️ R9a: EVERY RUN'S WEEKDAY IS ASKED OF ONE LAYOUT (dayLayoutFor). With no ticked days it is the fixed steps above and
+  // `runs` is runningDaysFor, so this week is the one it always was; with ticks, the week runs on at most the ticked days.
+  const layout = dayLayoutFor(ctx.athlete, runningDaysFor(ctx.athlete));
+  const runningDays = layout.runs;
+  const longDay = layout.long;
   // ⚠️ THE LONG RUN IS BUILT FIRST, because the quality count needs to see what it carries. A
   // structured long run with a real race-pace dose is a key day in everything but name, and at
   // four running days a week the old accounting stacked THREE race-pace days into a peak week —
@@ -2533,7 +2533,9 @@ function buildWeek(
   // §10 piece 3: a regular runner's Rebuild week (and a Base week too small to carry one safely) has none.
   // ⚠️ A MARATHON-PACE LONG RUN WEEK HAS ONE MIDWEEK SESSION, AND A SHORT THRESHOLD (qualityContentsFor): the long run is
   // the week's race-specific session, and its block is up to a quarter of the week.
-  const usualQuality = ctx.mpShare != null || (runningDays <= 4 && longCarriesWork) ? Math.min(baseQuality, 1) : baseQuality;
+  // R9a: never more hard sessions than the layout has hard days (two with no ticks, so this clamps nothing there).
+  const usualQuality = Math.min(layout.quality.length,
+    ctx.mpShare != null || (runningDays <= 4 && longCarriesWork) ? Math.min(baseQuality, 1) : baseQuality);
   const qualityCount = ctx.noQuality ? 0 : usualQuality;
   // ⚠️ AND THE HARD SESSION'S DAY BECOMES AN EASY RUN OF THE GROUND THAT SESSION WOULD HAVE COVERED — not a full-length easy
   // run, and not a fixed shorter one. An easy run counts every minute as ground covered where a hard session's warm-up
@@ -2560,7 +2562,7 @@ function buildWeek(
 
   // Quality sessions — placed relative to the long run so spacing rules hold on any long-run day.
   const qualityContents = qualityContentsFor(wp, index, qualityCount, ctx);
-  const qualityDays = QUALITY_REL.map((r) => dayRel(longDay, r));
+  const qualityDays = layout.quality;
   qualityContents.forEach((c, qi) => {
     sessions.push(c);
     dayOf.push(qualityDays[qi]!);
@@ -2639,7 +2641,10 @@ function buildWeek(
         (st.targetRpe?.max ?? 0) >= MAXIMAL_HILL_RPE,
     ),
   );
-  const easyDays = EASY_REL.map((r) => dayRel(longDay, r)).slice(0, easyCount);
+  // R9a: with ticks, a hard day this week does not use is an easy day — so a week with one hard session runs on the same
+  // weekdays as a week with two (the 4-day runner's Sun/Tue/Wed/Fri vs Sun/Tue/Wed/Thu trap, PLAN.md R9).
+  const easyDays = (layout.any ? layout.easy : [...layout.easy, ...layout.quality.slice(qualityCount + replacedByEasy)])
+    .slice(0, easyCount);
   // Strides and hill sprints are neuromuscular work with near-zero aerobic cost, but hill sprints
   // in particular are the highest connective-tissue load in the library — tissue adapts more slowly
   // than the cardiovascular system, so they are withheld from anyone coming back from injury.
@@ -2774,7 +2779,7 @@ function buildWeek(
   }
 
   // Strength (shares days with runs, per the research brief's weekly structure).
-  addStrength(wp, ctx, sessions, dayOf);
+  addStrength(wp, ctx, sessions, dayOf, layout);
 
   // Optional mobility: the first free day, or — when there is no free day — the lightest running
   // day.
@@ -2861,7 +2866,7 @@ function buildWeek(
  * Strength and mobility are cleared from race day and the day before too: nobody lifts the day
  * before a goal race.
  */
-function applyRaceDay(weeks: PlannedWeek[], goal: Goal, paces: TrainingPaces): void {
+function applyRaceDay(weeks: PlannedWeek[], goal: Goal, paces: TrainingPaces, runOk: (dow: number) => boolean = () => true): void {
   const last = weeks[weeks.length - 1];
   if (!last) return;
   const raceDow = dayOfWeekMondayZero(goal.raceDateIso);
@@ -2899,7 +2904,9 @@ function applyRaceDay(weeks: PlannedWeek[], goal: Goal, paces: TrainingPaces): v
     }
     return true;
   });
-  if (clearedEve && eve && !kept.some((s) => s.dayOfWeek === eve.dow)) {
+  // ⚠️ R9a: THE SHAKEOUT IS A RUN, SO ONLY ON A DAY THE RUNNER CAN RUN. Strength is in HARD_BEFORE_RACE and may sit on any
+  // day, so a lift cleared from an unticked eve would otherwise have become a run there. With no ticks, runOk is always yes.
+  if (clearedEve && eve && runOk(eve.dow) && !kept.some((s) => s.dayOfWeek === eve.dow)) {
     kept.push(shakeoutSession(paces, last.startDateIso, eve.dow));
   }
 
@@ -2937,7 +2944,8 @@ function applyRaceDay(weeks: PlannedWeek[], goal: Goal, paces: TrainingPaces): v
       if (s.dayOfWeek !== eve.dow || !HARD_BEFORE_RACE.has(s.type)) return [s];
       // The first hard session on the eve becomes the shakeout; any others (strength beside a long
       // run) simply go, so the day holds one easy jog rather than a jog plus a lift.
-      if (replaced) return [];
+      // R9a: on a day the runner cannot run, it simply goes (no run there).
+      if (replaced || !runOk(eve.dow)) return [];
       replaced = true;
       return [shakeoutSession(paces, w.startDateIso, eve.dow)];
     });
@@ -3043,7 +3051,8 @@ export function secondaryRaceWindow(
  * the day after holds nothing; the sharpener stays on a day that already held a hard session, and every other
  * change only takes work away.
  */
-function applySecondaryRace(weeks: PlannedWeek[], goal: Goal, paces: TrainingPaces, sr: SecondaryRace): void {
+function applySecondaryRace(weeks: PlannedWeek[], goal: Goal, paces: TrainingPaces, sr: SecondaryRace,
+  runOk: (dow: number) => boolean = () => true): void {
   // 2026-12-04: a 5K on a day easyRaceDays allows (a road's Rebuild weeks) is run easy, never raced (applyEasyRace).
   if (applyEasyRace(weeks, goal, paces, sr)) return;
   const win = secondaryRaceWindow(weeks, goal);
@@ -3095,7 +3104,7 @@ function applySecondaryRace(weeks: PlannedWeek[], goal: Goal, paces: TrainingPac
     // in full — the one paper-only trim the survey found among sessions the engine builds (see shortenSession).
     kept.push(s.type === "long" || AEROBIC_RUN_TYPES.has(s.type) ? shortenSession(s, mult) : s);
   }
-  if (clearedEve && !kept.some((s) => s.dayOfWeek === raceDow - 1)) {
+  if (clearedEve && runOk(raceDow - 1) && !kept.some((s) => s.dayOfWeek === raceDow - 1)) {
     kept.push(shakeoutSession(paces, rw.startDateIso, raceDow - 1));
   }
   const center = paces.predictedRaceTimes[sr.distance] / (RACE_DISTANCES_M[sr.distance] / 1000);
@@ -3116,7 +3125,7 @@ function applySecondaryRace(weeks: PlannedWeek[], goal: Goal, paces: TrainingPac
     let replaced = false;
     before.sessions = before.sessions.flatMap((s) => {
       if (s.dayOfWeek !== 6 || !HARD_BEFORE_RACE.has(s.type)) return [s];
-      if (replaced) return [];
+      if (replaced || !runOk(6)) return [];
       replaced = true;
       return [shakeoutSession(paces, before.startDateIso, 6)];
     });
@@ -3130,7 +3139,8 @@ function applySecondaryRace(weeks: PlannedWeek[], goal: Goal, paces: TrainingPac
     if (!w) continue;
     const dow = dayOfWeekMondayZero(iso);
     w.sessions = w.sessions.filter((s) => s.dayOfWeek !== dow);
-    if (n === 2) w.sessions.push(gen(recoveryRun(paces, 25), w, dow, "recovery"));
+    // R9a: the recovery jog is a run — only on a day the runner can run; otherwise the day stays empty (rest).
+    if (n === 2 && runOk(dow)) w.sessions.push(gen(recoveryRun(paces, 25), w, dow, "recovery"));
     touched.add(w);
   }
   const after = weeks[ri + 1];
@@ -3553,8 +3563,10 @@ function buildBeginnerWeek(
   // endpoint reasoning above is unchanged; what changed is which weeks count toward reaching it.
   const f = rampWeeks <= 1 ? 0.5 : Math.min(1, Math.max(0, ctx.begFrac ?? 1));
   const ease = wp.isDeload || wp.phase === "taper";
-  const runningDays = runningDaysFor(ctx.athlete);
-  const longDay = longRunDayOf(ctx.athlete);
+  // R9a: the one layout, as buildWeek asks it (with no ticks: the fixed steps, and runningDaysFor's own count).
+  const layout = dayLayoutFor(ctx.athlete, runningDaysFor(ctx.athlete));
+  const runningDays = layout.runs;
+  const longDay = layout.long;
 
   const sessions: SessionContent[] = [];
   const dayOf: number[] = [];
@@ -3572,7 +3584,7 @@ function buildBeginnerWeek(
   dayOf.push(longDay);
 
   // Other easy days — each draws a different flavour, and the set rotates every week.
-  const easyDays = BEG_EASY_REL.map((r) => dayRel(longDay, r)).slice(0, runningDays - 1);
+  const easyDays = layout.begEasy.slice(0, runningDays - 1);
   // ⚠️⚠️ ONE QUALITY SESSION A WEEK, ON THE FIRST EASY SLOT — which with the default Sunday long run is
   // TUESDAY, and Tuesday is where Hudson's 5K Level 1 puts it in all twelve weeks (his 10K Level 1 uses
   // Wednesday and moves to Tuesday in race week). `BEG_EASY_REL` is [2, 4, 6], so the week reads
@@ -3794,7 +3806,7 @@ function qualityContentsFor(
     //
     // ⚠️ IT ONLY EVER REMOVES THE BIGGEST FORMATS, never adds anything, and `narrow` drops the filter
     // rather than emptying the pool — so a runner whose only eligible formats are big still gets one.
-    avoidBig: runningDaysFor(ctx.athlete) <= 3,
+    avoidBig: dayLayoutFor(ctx.athlete, runningDaysFor(ctx.athlete)).runs <= 3,
     /**
      * WARNING: A 12-17 RUNNER'S QUALITY SESSION IS BUDGETED TOO, and without this the whole weekly
      * ceiling is unreachable rather than merely tight. Measured: with the long run capped and the easy
@@ -4420,13 +4432,14 @@ function addStrength(
   ctx: WeekContext,
   sessions: SessionContent[],
   dayOf: number[],
+  layout: { long: number; quality: number[]; easy: number[] },
 ): void {
   const count = strengthSessionsFor(ctx.athlete, wp);
   if (count <= 0) return;
 
   const maintenance = wp.phase === "peak" || wp.phase === "taper";
   const heavy = !maintenance && (wp.phase === "build" || wp.phase === "peak");
-  const longDay = longRunDayOf(ctx.athlete);
+  const longDay = layout.long;
   const competitive = ctx.athlete.experience === "competitive";
   const prefs = ctx.athlete.strength;
 
@@ -4436,7 +4449,13 @@ function addStrength(
   // two-path note; the same reasoning and the same test hold both.
   if (!prefs) {
     // Pair strength with a quality day and an easy day (so lifting doesn't fall on the long run day).
-    const strengthDays = [dayRel(longDay, QUALITY_REL[0]!), dayRel(longDay, EASY_REL[0]!)];
+    // R9a: the layout's first hard day and first easy day — with no ticks, exactly rel 2 and rel 3 as always. With ticks a
+    // week can have no easy day (three ticks: long + two hard days), so the second is the first other day of the week that
+    // is neither the first nor the long run's — never two lifts on one day.
+    const first = layout.quality[0] ?? dayRel(longDay, QUALITY_REL[0]!);
+    const second = [layout.easy[0], layout.quality[1], ...EASY_REL.map((r) => dayRel(longDay, r))]
+      .find((d) => d != null && d !== first && d !== longDay)!;
+    const strengthDays = [first, second];
     for (let i = 0; i < count; i++) {
       // ⚠️ EXPERIENCE REACHES THE PLYOMETRIC DOSE, and it is the only thing it reaches here. A trained
       // runner gets the 100-150 ground contacts the combined-methods evidence used; a developing one
@@ -4448,7 +4467,7 @@ function addStrength(
     return;
   }
 
-  const days = strengthDaysFor(longDay, count, heavy, new Set(dayOf));
+  const days = strengthDaysFor(longDay, count, heavy, new Set(dayOf), layout.quality[0] ?? dayRel(longDay, QUALITY_REL[0]!));
   days.forEach((d, i) => {
     // ⚠️ AT MOST TWO SESSIONS A WEEK CARRY THE JUMPS, WHATEVER THE RUNNER ASKED FOR, and that is what
     // keeps the weekly ground-contact total inside the evidenced band once four sessions a week are
@@ -4484,11 +4503,11 @@ const PLYO_MAX_SESSIONS = 2;
  * top of the range. Protecting the two biggest sessions of the week leaves at least four days free,
  * so the answer can always be honoured.
  */
-function strengthDaysFor(longDay: number, count: number, heavy: boolean, taken: Set<number>): number[] {
+function strengthDaysFor(longDay: number, count: number, heavy: boolean, taken: Set<number>, firstQuality: number): number[] {
   const banned = new Set<number>([longDay]);
   if (heavy) {
     banned.add(dayRel(longDay, 6));                 // the eve of the long run
-    banned.add(dayRel(longDay, QUALITY_REL[0]! - 1)); // the eve of the first quality session
+    banned.add((firstQuality + 6) % 7);             // the eve of the first quality session (R9a: the layout's own day)
   }
   // Preference order: the easy/free slots as the rest of the week uses them, then the quality days.
   const order: number[] = [];

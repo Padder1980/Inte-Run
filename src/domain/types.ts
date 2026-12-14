@@ -128,6 +128,12 @@ export type Athlete = {
   /** Preferred day for the weekly long run (0 = Monday … 6 = Sunday). The rest of the week's
    *  sessions are scheduled around it. Defaults to Sunday (6) when unset. */
   longRunDay?: number;
+  /**
+   * R9a — the weekdays the runner can run on (0 = Monday … 6 = Sunday). Absent, empty or all seven = any day, which is
+   * exactly the plan the engine always built. With ticks, no run but a race on its own date goes on an unticked day
+   * (src/domain/available-days.ts). Strength and mobility may still sit on other days.
+   */
+  availableDays?: number[];
   unit?: UnitSystem;
 };
 

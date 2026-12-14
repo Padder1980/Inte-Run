@@ -688,3 +688,72 @@ standing, and an ease-week test sweeps every easy Saturday. **Re-breaks: 22 of 2
 week; the first pass missed the 30-day and walk-run ones, which is what the extra test is for).
 ⚠️ **For the clinical reviewer:** this includes runners back from INJURY (an easy run, behind the 4.5 km rule) — a Road
 Map step says so.
+
+## Which days you can run — the engine and its plumbing (R9a, 2026-12-14)
+
+**What it is:** PLAN.md Track R, R9a — plans that can keep to the weekdays the runner ticks. No screen yet (R9b puts the
+tick list in plan setup; R9c lets it change mid-plan from next Monday). Built by Opus 5.5 (the table names Fable 5.2).
+
+**The field:** `Athlete.availableDays` — weekdays, **Monday = 0 … Sunday = 6** (the engine's own `dayOfWeek`, NOT JS
+`getDay`). The app stores it as `profile.availDays`. Read ONLY through `availableDaysOf` (the app calls `RC.availableDaysOf` inline), which
+returns a sorted list or **null = any day**: absent, empty, all seven, junk entries dropped.
+
+**The module:** `src/domain/available-days.ts` (pure, exported through `web/entry.ts`):
+- the fixed steps `QUALITY_REL`, `EASY_REL`, `MOB_PREF_REL`, `BEG_EASY_REL`, `BEG_STRENGTH_REL`, `dayRel`, `longRunDayOf`
+  were **MOVED here from `generate-plan.ts`**, not rewritten;
+- `dayLayoutFor(athlete, runningDays)` → `{ any, runs, long, quality, easy, begEasy }`. With no ticks it is exactly the old
+  steps (`runs` = `runningDaysFor`). With ticks: `runs` = min(running days, ticks); the long run on the chosen day, else the
+  nearest ticked day (**the day before wins a tie** — Sunday unticked, Saturday and Monday ticked → Saturday); the main
+  track's hard days (up to two) chosen by brute force over the ticked days, scored: biggest smallest gap between hard days
+  (long included, circular — Sunday→Monday is adjacent) → the first hard day's gap from the long run (a week with ONE hard
+  session uses `quality[0]`) → fewest back-to-back runs → nearest the old steps. Beginner track: a rest day between runs
+  first, `begEasy[0]` (the quality day) furthest from the long run. Memoised per (ticks, long day, runs).
+- `availableDaysVerdict(athlete, runningDays, beginner?)` → `{ ok, layout, issues }`, issues `too-few` · `long-day-unticked`
+  · `hard-back-to-back` · `no-rest-between` (the main track's verdict counts both hard days, which only peak weeks of a
+  4-day plan use). For R9b/R9c's words; nothing reads it yet.
+- `runDayAllowed(athlete)` → `(dow) => boolean`, always true with no ticks.
+
+**In the engine (`generate-plan.ts`):**
+- `buildWeek` and `buildBeginnerWeek` ask the layout for `runningDays` and every run's day. ⚠️ **With ticks, a hard day the
+  week does not use becomes an easy day** (`[...layout.easy, ...layout.quality.slice(qc + standIns)]`), so a 4-ticks
+  runner runs on the same four days in a 1-hard-session week and a 2-hard-session week (PLAN.md R9's trap: today's
+  4-day Sunday runner is Sun/Tue/Wed/Fri most weeks but Sun/Tue/Wed/Thu at peak). With no ticks the old `EASY_REL` slice
+  stands, trap and all — changing it would change every 4-day plan.
+- `usualQuality` is clamped to `layout.quality.length` (2 with no ticks: clamps nothing). Fewer ticks than days → fewer
+  runs, and `qualitySessionsThisWeek` / `avoidBig` see the smaller count (built as ticked, PLAN.md decision 9).
+- Strength (non-runs may sit anywhere, decision 8): the legacy two days are the layout's first hard and first easy day.
+  ⚠️ **Three ticks leave no easy day**, and the fallback put both lifts on one day — caught in the first probe; the second
+  day is now the first of [easy[0], quality[1], the old steps] that is neither the first nor the long-run day.
+  `strengthDaysFor` bans the eve of the layout's actual first hard day.
+- ⚠️ **The run that sneaked onto unticked days: the race-eve shakeout.** `HARD_BEFORE_RACE` includes `strength`, and
+  strength may sit on an unticked day, so a lift on an unticked race eve was turned into a shakeout RUN there. All five
+  places now ask `runOk(dow)` (`applyRaceDay`'s two eves, `applySecondaryRace`'s two eves, and its 25-minute jog two
+  days after a B-race); on an unticked day they leave rest. Races (goal and B, and the easy 5K in Rebuild) keep their own
+  dates — "race day wins".
+
+**In the app (`web/app.ts`):** ⚠️ `RC.availableDaysOf` is called INLINE, not through an app helper — a helper `availDaysOf` broke 65 tests whose sandboxes lift `applyProfile` without it; `applyProfile` sets `ath.availableDays` only when
+ticked (an untouched runner hands the engine the very athlete it had); `draftFromForm` carries the stored ticks (the
+object replaces the profile whole), a draft answer wins once R9b gives one (`draft.availDays`), and no key is written for
+any day — **the wizard carries them too**: they are the runner's days, not the old plan's; `PLAN_PROF_FIELDS` has
+`"availDays"`; `adoptProf` sets or deletes it explicitly, as `noRace`.
+
+**The one-off comparison (not a stored golden — the repo rejects re-blessable hashes):** `src/` at HEAD archived aside,
+every plan hashed both sides across the audit matrix (4 runways × 4 events × 3–7 days × two 10K times × recreational /
+competitive / beginner × stated volume none/30) × all 7 long-run days, plus a B-race, youth (14, 16) and roads (run-walk,
+injury, break), started on a Wednesday: **0 of 14,140 differ**; with all seven ticked, **0 of 14,140**.
+`tools/audit-progression.mjs` and `tools/audit-five-rules.mjs` printed identical lines before and after (the second
+imports `../src` itself, so it was copied beside the archived tree to run there).
+
+**The guards:** `test/available-days.test.ts` — no ticks / all seven / empty = the plan exactly (60 profiles, B-race,
+roads, youth); the layout with no ticks IS the old steps; **no run but a race on an unticked weekday, read from the
+calendar DATE**, over all 126 tick sets × events × 3–6 days × both tracks with every long-run day, Monday goal races
+and Monday B-races (the eve is the week before), B-races, roads and a 14-year-old (4,032 plans) — and no week with two
+lifts on one day; exactly N ticks → every full week on exactly those days; the one hard session never changes day; the
+hard days' smallest gap equals the brute-force best on every tick set; the long-day tie; the verdict table.
+`test/available-days-app.test.ts` — the real `applyProfile` over the real engine, plus the save, `adoptProf` and
+`PLAN_PROF_FIELDS` wires read from the build. **Re-breaks: 18 of 18 caught** (14 engine, 4 app); the two Monday-eve
+guards were NOT caught until Monday races were added to the sweep.
+
+**Left for R9b / R9c:** the screens; `availableDaysVerdict`'s words; `assessFeasibility`'s days factor still reads
+`daysPerWeek` (a runner who ticks fewer days than they asked is projected on the days asked — R9b's "Pick at least N"
+keeps ticks ≥ days); the writers that add a day (`applyAddDay`, the checkpoint offer) must never raise days above ticks.

@@ -153,6 +153,8 @@ export { sessionVolumeMeters, weekVolumeMeters } from "../src/domain/steps.ts";
 // derived from the engine's own tables and driven through the real generator by
 // test/running-days.test.ts.
 export { runningDaysFor, runningDayChoices, clampDayAnswer, RUN_DAY_MIN, RACE_BLOCK_BEGINNER_MAX } from "../src/domain/running-days.ts";
+// R9a: which weekdays the runner can run on, and where the week's runs go (test/available-days.test.ts).
+export { availableDaysOf, availableDaysVerdict, dayLayoutFor } from "../src/domain/available-days.ts";
 
 // ⚠️ THE 12-17 LIMITS, AND THE APP MUST NOT KEEP A SECOND COPY OF ANY OF THEM. These are UK
 // Athletics' own competition rule (TR3 S4) plus the owner's frequency column, not preferences — the

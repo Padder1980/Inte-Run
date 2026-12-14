@@ -24,6 +24,7 @@ import {
   STRAVA_MIN_AGE, STRAVA_HEART_RATE_MIN_AGE,
 } from "../src/domain/youth.ts";
 import { generatePlan } from "../src/plan/generate-plan.ts";
+import { availableDaysOf } from "../src/domain/available-days.ts";
 
 const PAGE = readFileSync(new URL("../web/app.html", import.meta.url), "utf8");
 // Comment lines joined, so a quote that wraps across two doc-comment lines is still one sentence.
@@ -51,7 +52,8 @@ function lift<T>(names: string[], ret: string, scope: Record<string, unknown>): 
   return new Function(...keys, src)(...keys.map((k) => scope[k])) as T;
 }
 
-const REAL_RC = { ageAnswer, isYouthAge, youthLimitsFor, stravaAllowedAt, stravaHeartRateAllowedAt };
+// R9a: applyProfile reads the ticked days through the engine's own availableDaysOf.
+const REAL_RC = { ageAnswer, isYouthAge, youthLimitsFor, stravaAllowedAt, stravaHeartRateAllowedAt, availableDaysOf };
 
 test("Strava's two numbers are Strava's, and the source quotes where they come from", () => {
   assert.equal(STRAVA_MIN_AGE, 13, "Strava's minimum age is 13 -- re-read its Help Centre before changing it");

@@ -12,6 +12,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { generatePlan } from "../src/plan/generate-plan.ts";
 import { ageAnswer } from "../src/domain/youth.ts";
+import { availableDaysOf } from "../src/domain/available-days.ts";
 
 const PAGE = readFileSync(new URL("../web/app.html", import.meta.url), "utf8");
 
@@ -78,7 +79,7 @@ test("BLOCKER: applyProfile hands the engine the fitness date, and only when the
   const got: Array<Record<string, unknown>> = [];
   const STOP = new Error("stop");
   const RC = {
-    ageAnswer, classifyRunner: () => ({ tier: 3 }),
+    ageAnswer, availableDaysOf, classifyRunner: () => ({ tier: 3 }),
     riegelPredict: (d1: number, t1: number, d2: number) => t1 * Math.pow(d2 / d1, 1.06),
     buildPlanSummary: (_a: unknown, _g: unknown, opts: Record<string, unknown>) => { got.push(opts); throw STOP; },
     generatePlan: () => { throw STOP; },

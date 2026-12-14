@@ -7381,7 +7381,9 @@ const PLAN_PROF_FIELDS = ["status", "goalDist", "targetS", "targetSet", "raceDat
   "daysPerWeek", "volKm", "strength", "strengthDays", "strengthMin", "strengthLevel", "strengthGoal",
   "strengthKit", "returning", "age", "sex", "autoPace", "blockFromIso", "pauseWeeks", "bRace", "volGrowth", "hardDays", "longMax",
   // §10 piece 4: a plan with no race (isNoRace) — a stored plan started again is the kind it was.
-  "noRace"];
+  "noRace",
+  // R9a: the weekdays the runner can run on (RC.availableDaysOf). Absent means any day.
+  "availDays"];
 /**
  * B9 — THE FIELDS THAT DESCRIBE THE RUNNER RATHER THAN THE PLAN THEY CHOSE: fitness, weekly mileage, status, age. A
  * plan started from stored answers (a plan saved for later, the next plan after race day, a past plan used again)
@@ -7851,6 +7853,12 @@ function applyProfile(pf) {
   if (pf.volGrowth === "gradual" || pf.volGrowth === "steady") ath.volumeGrowth = pf.volGrowth;
   if (pf.hardDays === "comfortable" || pf.hardDays === "challenging") ath.hardDays = pf.hardDays;
   if (Number(pf.longMax) > 0) ath.longRunMaxMinutes = Number(pf.longMax);
+  // ⚠️ R9a — THE DAYS THE RUNNER CAN RUN, ONLY WHEN THEY TICKED SOME: absent, empty or all seven sends nothing, so a runner
+  // who never answered hands the engine the very athlete it had before and their plan is byte-identical.
+  // R9a: profile.availDays (0 = Monday … 6 = Sunday) is read only through the engine's one definition, RC.availableDaysOf:
+  // a sorted list, or null for "any day" (no key, an empty list, all seven, junk). No screen sets it yet (R9b, R9c).
+  const availD = RC.availableDaysOf({ availableDays: pf.availDays });
+  if (availD) ath.availableDays = availD;
   if (pf.twoKmS > 0) ath.twoKmTrialSeconds = pf.twoKmS;
   // ⚠️ THE TRIAL IS NO LONGER FED IN AS A SEPARATE VO2 BAND, and that is deliberate rather than an
   // omission. The 1 km version anchored the interval band via MAS while the 5 km anchored everything
@@ -9699,6 +9707,7 @@ function planStartIso(pf) { return (pf && pf.startDateIso) || todayIso(); }
 // definition — because tests lift each of them into a sandbox of exactly what it used before, and a race plan's path must
 // call nothing new. The new functions call this.
 function isNoRace(pf) { return !!(pf && pf.noRace === true); }
+
 /**
  * ⚠️⚠️ §10 PIECE 4 — A PLAN WITH NO RACE IS ITS ROAD (the owner, 2026-11-19). Gives applyProfile's options the road as it
  * stands today — held at a checkpoint not yet answered, laid out a block ahead (noRaceRoadNow) — and the goal the date the
@@ -19884,6 +19893,10 @@ function adoptProf(prof, o) {
   // from the day it starts. A road of the other kind is never carried over (roadOf would refuse it anyway); a race plan
   // started over a road with no race gets the road the wizard would give it, where its runway is long enough.
   if (prof.noRace === true) profile.noRace = true; else delete profile.noRace;
+  // ⚠️ R9a — THE DAYS ARE THE STORED PLAN'S TOO, SET OR CLEARED HERE as noRace is: the loop above skips a key the stored plan
+  // lacks, so a plan stored before ticks existed would otherwise start on the ticks of the plan being replaced.
+  const storedDays = RC.availableDaysOf({ availableDays: prof.availDays });
+  if (storedDays) profile.availDays = storedDays; else delete profile.availDays;
   profile.raceDate = profile.noRace ? "" : o.raceDate;
   // ⚠️⚠️ R1 (2026-12-03) — THE RACE IS THE STORED PLAN'S OWN, AND ONLY ON ITS OWN DAY. The loop above skips a field the
   // stored plan lacks, so a plan stored before races had names started under the name of the race being replaced
@@ -32265,6 +32278,11 @@ function draftFromForm() {
     hardDays: draft.hard || profile.hardDays || "balanced",
     longMax: state.screen === "wizard" ? (Number(wizFieldVal("s_longmax")) || 0)
       : wizFieldVal("s_longmax") !== "" ? (Number(wizFieldVal("s_longmax")) || 0) : (Number(profile.longMax) || 0),
+    // ⚠️ R9a — AND THE DAYS THE RUNNER CAN RUN, for the same whole-object reason: no screen asks it yet, so a save of any
+    // other answer (the wizard's new plan included — these are the runner's days, not the old plan's) keeps the stored ticks.
+    // A draft answer wins once a screen gives one (R9b). Absent stays absent: no key is written for "any day".
+    ...(() => { const d = RC.availableDaysOf({ availableDays: Array.isArray(draft.availDays) ? draft.availDays : profile.availDays });
+      return d ? { availDays: d } : {}; })(),
     ...(keepsBlock ? { blockFromIso: profile.blockFromIso, pauseWeeks: Number(profile.pauseWeeks) || 0 } : {}),
     name: wizFieldVal("s_name").trim().slice(0, 40),
     avatar: draft.avatar != null ? draft.avatar : (profile.avatar || ""),

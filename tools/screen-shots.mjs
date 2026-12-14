@@ -94,6 +94,10 @@ const PROFILE = "document.getElementById('profileBtn').click()";
 // R8b: a 10K at 40 km a week on five days — a plan that keeps shorter long runs, so Set for you has all three dials to offer.
 const R8B_TEN = "draft.days = '5'; draft.goalkind = 'race'; draft.raceManual = '1'; draft.amb = '10k'; draft.__f.s_dist = '10k'; draft.__f.s_date = '2027-05-16'; draft.__f.s_target = '50:00'; draft.__f.s_volume = '40'; render()";
 // Scroll whatever scrolls the page (the window, #view) to this share of its height.
+// R10: the Plan page with the race card in the middle of the screen; and the seeded runner given a real race from the list.
+const R10_PLAN = "(() => { closeSheet(); state.screen = null; state.tab = 'plan'; render(); const c = document.getElementById('planRace'); if (c) c.scrollIntoView({ block: 'center' }); return c ? 'card' : 'no card'; })()";
+const R10_NAMED = "(() => { const lo = isoAdd(todayIso(), 16 * 7).toISOString().slice(0, 10); const e = RC.RACE_DIRECTORY.find((r) => r.dist === 'half' && r.city && r.country === 'GB' && r.date > lo);" +
+  " profile.raceEvent = { id: e.id, name: e.name, dist: e.dist, date: e.date, city: e.city, region: e.region || '', country: e.country }; profile.raceDate = e.date; recompute(); return e.name; })()";
 // R9c: a regular runner on five days, two weeks into a 15-week plan (so there are weeks before next Monday).
 const R9C = { daysPerWeek: 5, volKm: 40, raceDate: new Date(Date.now() + 15 * 7 * 864e5).toISOString().slice(0, 10) };
 const R9C_OPEN = "(() => { state.tab = 'plan'; render(); planAction('manage'); openProfileEdit('days'); return 'days'; })()";
@@ -250,6 +254,10 @@ export const SCENES = [
   { name: "r9c-preview", seed: profileSeed(R9C), steps: [R9C_OPEN, R9C_TICK([0, 1, 3, 5, 6]), "(() => { document.getElementById('saveProfile').click(); return 'preview'; })()"], wait: 900 },
   { name: "r9c-preview-tight", seed: profileSeed(R9C), steps: [R9C_OPEN, R9C_TICK([0, 1, 4, 5, 6]), "(() => { document.getElementById('saveProfile').click(); return 'preview'; })()"], wait: 900 },
   { name: "r9c-move", seed: profileSeed(Object.assign({ availDays: [0, 1, 3, 5, 6] }, R9C)), steps: ["(() => { const wi = PLAN.weeks.findIndex((w) => w.startIso === weekMondayOf(todayIso())); const run = PLAN.weeks[wi].sessions.find((x) => PRIMARY_TYPES[x.type]); openSessionSheet(rawSessionById(wi + 1, run.id), wi + 1); const m = document.querySelector('#sheetBody .sd-move'); if (m) m.scrollIntoView({ block: 'center' }); return 'move'; })()"], wait: 600 },
+  // R10: the Plan page's race card — a race the runner typed, a race from the list (with its place), and the race's sheet.
+  { name: "r10-plan", seed: profileSeed(), steps: [R10_PLAN] },
+  { name: "r10-plan-named", seed: profileSeed(), steps: [R10_NAMED, R10_PLAN] },
+  { name: "r10-sheet", seed: profileSeed(), steps: [R10_NAMED, R10_PLAN, "(() => { document.getElementById('planRaceOpen').click(); return 'sheet'; })()"], wait: 600 },
   { name: "r8b-ready", seed: "new", steps: [wizardAt("summary", "adult", R8A_RACE + "; draft.wizRemind = '0'"), "(() => { document.getElementById('wizNext').click(); return 'started'; })()"], wait: 1500 },
 ];
 

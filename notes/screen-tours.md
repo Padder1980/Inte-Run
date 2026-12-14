@@ -140,3 +140,16 @@ About 45 s per time zone. Re-broken once per guard: see the commit and the Road 
   `TITLES`) fits one line uncut, each tab opened by its button, the create button only on the Club's grid and not on its
   Edit profile; the Alfie line is one line over 60% of its row; and a tap the instant the welcome-back appears (asserting
   the splash is still there) still brings "Share your run?". 6 of 6 re-breaks caught.
+
+## ✅ THE TOURS AS THEY ARE NOW (2026-12-14, R10's close-out)
+
+The table under "What it is" is the 2026-11-29 one. Since Track R (R6, R7, R10):
+
+| id | what changed |
+|---|---|
+| manage | **A screen tour, not a sheet's.** Manage plan is a page (`state.screen = "manage"`), so `tourIdNow()` asks for it; 4 steps on `data-tour="mg-goal"`, `mg-training`, `mg-life`, `mg-plans`. `openManagePlan` → `maybeTour("manage")` is gone. Only `session` is a sheet's tour now. |
+| profile | 5 steps; the cards' hooks are `pf-plan`, `pf-stuff`, `pf-prefs`, `pf-app` (were `pf-training`, `pf-connect`, `pf-prefs`, `pf-account`). Step 2 says the goal, level and days are in Manage plan. |
+| plan | Still 7 (the cap): "Plan tools" and "Manage plan" share one step on `.pa-row`, and "Your race" (`#planRace`, the R10 card) is new, before the chart. A plan with no race has no card, so that step is dropped when the tour opens. |
+
+Eleven tours, 62 steps: today 7, plan 7, logbook 6, club 5, support 7, profile 5, calendar 4, alfie 4, run 7, session 6,
+manage 4. The caps (`test/screen-tours.test.ts`): 3 to 7 steps a tour, a body of at most 120 characters.

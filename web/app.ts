@@ -6303,6 +6303,24 @@ html.kbup .club-txc { bottom: var(--kbh, 0px); }
   font: inherit; font-size: var(--t-meta); line-height: 1.45; color: var(--ink); border-radius: var(--r-card);
   background: color-mix(in srgb, var(--peak) 12%, var(--surface)); border: 1px solid color-mix(in srgb, var(--peak) 45%, var(--line)); }
 .plan-raceoff-go { flex: none; font-weight: 700; color: var(--ink); }
+/* R10: the Plan page's race card. The top row is one button (the race's sheet); Change is a button of its own in the
+   foot (a button inside a button is not allowed), its hit area grown to 44px with ::after. */
+.plan-race { padding: 0; }
+.pr-main { display: flex; align-items: center; gap: var(--s3); width: 100%; min-height: var(--tap); padding: var(--s4);
+  text-align: left; background: none; border: 0; color: inherit; font: inherit; cursor: pointer; }
+.pr-main:active { transform: translateY(1px); }
+.pr-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.pr-name { font-size: var(--t-card); font-weight: 760; letter-spacing: -0.02em; line-height: 1.2; color: var(--ink); overflow-wrap: anywhere; }
+.pr-when { font-size: var(--t-meta); font-weight: 600; color: color-mix(in srgb, var(--accent) 78%, var(--ink)); }
+.pr-place { font-size: var(--t-meta); color: var(--ink-soft); }
+.pr-chev { flex: none; font-size: var(--t-section); line-height: 1; color: var(--ink-faint); }
+.pr-foot { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); margin: 0 var(--s4);
+  padding: var(--s3) 0; border-top: 1px solid var(--line); font-size: var(--t-body); color: var(--ink-soft); }
+.pr-days { font-size: var(--t-card); font-weight: 790; color: var(--ink); }
+.pr-change { position: relative; flex: none; min-height: 32px; padding: 0 var(--s4); font: inherit; font-size: var(--t-meta);
+  font-weight: 700; color: color-mix(in srgb, var(--accent) 78%, var(--ink)); background: var(--surface-2);
+  border: 1px solid var(--line); border-radius: var(--r-pill); cursor: pointer; }
+.pr-change::after { content: ""; position: absolute; inset: -7px 0; } /* 30px inside the border + 14 = 44 */
 /* R1: a choice that is NOT offered (race day stays put): .po-opt's shape with the dashed edge this app uses for
    "unavailable, and here is why" (.ew-off) — never dimmed, because the reason is the most important thing in it. */
 .po-opt.po-off { border-style: dashed; cursor: default; }
@@ -6565,7 +6583,7 @@ html.kbup .club-txc { bottom: var(--kbh, 0px); }
 .caltip-foot .primary { margin-top: 0; }
 
 /* ---- First-visit screen tours ------------------------------------------------------------------ */
-/* ⚠️ z-index 84: ABOVE .sheet-ov 70 and .guide-ov 80, because a sheet's own tour (the session sheet, Manage plan)
+/* ⚠️ z-index 84: ABOVE .sheet-ov 70 and .guide-ov 80, because a sheet's own tour (the session sheet)
    spotlights a row INSIDE the sheet, and .app — which holds the sheet — is inert while it is up; BELOW .caltip-ov 85
    (the two never share the screen: each refuses while the other is up), the launch overlays at 90 and every
    full-screen editor (share studio 92, club viewer 96). The overlay itself takes every tap, so the page underneath
@@ -17517,7 +17535,7 @@ function openSessionSheet(sess, week) {
 function closeSheet() { slogFlush(); PROFILE_EDIT_OPEN = false; state.setupFocus = null; stretchStop(); strengthStop(); LIVE_TARGET = false; const o = $("sheetOv"); if (o) o.classList.remove("on"); if (TOUR && TOUR.def.sheet) closeTour(); tourKick(); WX_SHEET_OPEN = false; dropSheetForm(); }
 /**
  * ⚠️ A CLOSED SHEET MUST NOT KEEP THE SETUP FORM (pc-setup-stale-sheet, 2026-11-19). The sheet hides
- * with display:none and keeps its body, so after a one-answer edit from the profile page its copy of
+ * with display:none and keeps its body, so after a one-answer edit from Manage plan its copy of
  * the form stayed in the page, every s_ id with it, until another sheet happened to replace it.
  * captureSetupFields sweeps the whole document (it must: that form IS in the sheet while one answer is
  * edited), and the sheet comes after #view, so the hidden copy's OLD values overwrote what was typed.
@@ -20931,9 +20949,68 @@ function viewPlan() {
     starterNote +
     mileageNote +
     note +
+    planRaceCardHtml() +
     roadPlanCard() +
     '<h2 class="sec">Training block</h2><div class="card"><div class="chart" id="chart">' + bars + '</div><div class="phase-legend">' + phaseLegend + '</div></div>' +
     '<h2 class="sec">Your weeks</h2><div id="weekDetail">' + weekList() + '</div>';
+}
+/**
+ * R10 (PLAN.md Track R, 2026-12-14) — THE PLAN PAGE'S RACE CARD: the race this plan builds to — its name, its day, where
+ * it is and how many days are left. A tap opens the race's own sheet (openPlanRaceSheet); Change opens Manage plan, which
+ * is where a race, its date and its target are changed since R6.
+ * ⚠️ EVERY FIGURE IS THE RACE'S OWN, OR THE RUNNER'S OWN ANSWER. A race from the list (raceDayFixed) gives its name, its
+ * date and its place; a race the runner typed has a distance and a day and NO place, so no place is drawn (absent is
+ * absent). The count is whole days from today to that date, in UTC like every date here.
+ * ⚠️ NO CARD when there is no race (a plan with no race has none), on the example plan (its race is invented), or once
+ * the day has gone (Today's "what next?" has the floor then — interun_handover_v1).
+ */
+function planRaceFacts() {
+  if (!profile || !profile.personalized || isNoRace(profile)) return null;
+  const ev = raceDayFixed();
+  const date = ev ? ev.date : profile.raceDate;
+  const dist = ev ? ev.dist : profile.goalDist;
+  if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(String(date))) return null;
+  const days = Math.round((new Date(date + "T00:00:00Z") - new Date(todayIso() + "T00:00:00Z")) / 864e5);
+  if (!(days >= 0)) return null;
+  return { named: !!ev, name: ev ? ev.name : (RACE_LABEL[dist] || PLAN.goal.race), date: date, dist: dist,
+    place: ev ? racePlaceLabel(ev) : "", days: days };
+}
+function planRaceDaysLabel(days) { return days === 0 ? "Race day is today" : days + (days === 1 ? " day to go" : " days to go"); }
+function planRaceCardHtml() {
+  const f = planRaceFacts();
+  if (!f) return "";
+  const when = raceDateLabel(f.date);
+  return '<h2 class="sec">Your race</h2><div class="card plan-race" id="planRace">' +
+    '<button type="button" class="pr-main" id="planRaceOpen" aria-label="' + esc(f.name + ", " + when +
+      (f.place ? ", " + f.place : "") + ". Open the race.") + '">' +
+    '<span class="rf-badge" aria-hidden="true">' + (RACE_BADGE[f.dist] || "") + '</span>' +
+    '<span class="pr-txt"><span class="pr-name">' + esc(f.name) + '</span><span class="pr-when">' + esc(when) + '</span>' +
+    (f.place ? '<span class="pr-place">' + esc(f.place) + '</span>' : '') + '</span>' +
+    '<span class="pr-chev" aria-hidden="true">\u203a</span></button>' +
+    '<div class="pr-foot"><span class="pr-left" id="planRaceDays">' + (f.days === 0 ? '<b class="pr-days">Race day is today</b>'
+      : '<b class="pr-days num">' + f.days + '</b> ' + (f.days === 1 ? "day to go" : "days to go")) + '</span>' +
+    '<button type="button" class="pr-change" id="planRaceChange" aria-label="Change your race, in Manage plan">Change</button></div></div>';
+}
+/** R10 — the race card's sheet: the same facts table as plan setup's race page (R2), with the runner's target and one way on. */
+function planRaceSheetHtml(f) {
+  // A race the runner typed is named for its distance, so the distance row would only say the heading again.
+  const facts = [["Date", raceDateLabel(f.date)], ["Where", f.place], ["Distance", f.named ? RC.RACE_DIST_LABEL[f.dist] || "" : ""],
+    ["Time to go", f.days === 0 ? "Today" : raceAwayLabel(f.date)],
+    ["Your target", targetChosen(profile) && profile.targetS ? fmtTimeFull(profile.targetS) : ""]];
+  return '<div class="rc-sheet" id="planRaceSheet"><div class="rc-head"><span class="rf-badge" aria-hidden="true">' + (RACE_BADGE[f.dist] || "") + '</span>' +
+    '<div class="rc-title"><div class="eyebrow">Your race</div><h3 class="sheet-h">' + esc(f.name) + '</h3></div></div>' +
+    '<dl class="rc-facts">' + facts.filter((x) => x[1]).map((x) => '<div class="rc-fact"><dt>' + x[0] + '</dt><dd>' + esc(x[1]) + '</dd></div>').join("") + '</dl>' +
+    '<div class="rc-acts"><button type="button" class="ctrl" id="prsChange">Change in Manage plan</button></div>' +
+    '<p class="rc-note">' + (f.named ? 'Race day stays put while this race is chosen. To move it, change or remove your race in Manage plan.'
+      : 'Your race, its date and your target are changed in Manage plan.') + '</p></div>';
+}
+function openPlanRaceSheet() {
+  const f = planRaceFacts();
+  if (!f) return;
+  ensureSheet(); SHEET_CTX = null;
+  $("sheetBody").innerHTML = planRaceSheetHtml(f);
+  $("sheetOv").classList.add("on");
+  const c = $("prsChange"); if (c) c.onclick = () => { closeSheet(); planAction("manage"); };
 }
 /**
  * The Plan screen's header card.
@@ -31890,7 +31967,7 @@ function coachSettingsHtml() {
 function viewSetup() {
   const p = profile;
   const savedMsg = state.trialSaved ? '<div class="plan-note" style="border-left-color:var(--accent);margin:2px 2px 12px">✓ 2 km time trial saved: <b>' + state.trialSaved + '</b>. Every pace in your plan is now calibrated to it.</div>' : "";
-  const intro = '<div class="setup-intro"><h2>' + (p.personalized ? (p.name ? p.name + "\\u2019s profile" : "Your profile") : "Let\\u2019s build your plan") + '</h2><p>' + (p.personalized ? "Update anything below and we\\u2019ll rebuild your plan." : "A few quick questions — this shapes every pace and session.") + '</p></div>';
+  const intro = '<div class="setup-intro"><h2>' + (p.personalized ? "Your answers" : "Let\\u2019s build your plan") + '</h2><p>' + (p.personalized ? "Update anything below and we\\u2019ll rebuild your plan." : "A few quick questions — this shapes every pace and session.") + '</p></div>';
 
   // 1 · You
   const secYou =
@@ -33135,7 +33212,7 @@ function raceFinderDists() {
 }
 /**
  * ⚠️⚠️ R4 (PLAN.md Track R, 2026-12-03) — A PARKRUN AS A RACE. The owner: "a parkrun is one Saturday he picks", and he wants
- * "a built-in UK parkrun list". Every shape of the one finder (plan setup's race page, the goal card in Profile › Goal,
+ * "a built-in UK parkrun list". Every shape of the one finder (plan setup's race page, the goal card in Manage plan › Race, date and target,
  * Manage plan's Add a race) offers "A parkrun": which parkrun (typed — RC.parkrunName makes "hartlepool" into
  * "Hartlepool parkrun"), then which Saturday (the next eight as chips, or another Saturday in a date box that takes only
  * Saturdays). It is saved in a listed race's own shape, { kind: "parkrun", name, dist: "5k", date } (RC.parkrunEvent):
@@ -33392,7 +33469,7 @@ function raceClear() {
  * your race? Add it yourself". Tapping a race on the wizard's race page opens this sheet — its name, date, place, how
  * far off it is and what the plan will be called — and only "Train for this race" takes it (raceConfirm → racePick,
  * the one function that writes a race into the draft). Closing the sheet any other way changes nothing.
- * ⚠️ ONLY IN THE WIZARD. In the goal editor (Profile, Goal) a pick still lands at once: the card that replaces the
+ * ⚠️ ONLY IN THE WIZARD. In the goal editor (Manage plan › Race, date and target) a pick still lands at once: the card that replaces the
  * search IS the read-back there, the editor is itself a sheet (a second sheet would replace it and drop its form —
  * dropSheetForm), and the save has its own preview that names a change of race (R1).
  * ⚠️ EVERY FIGURE HERE IS THE RACE'S OWN: the date from the directory, and the days between today and it. Nothing
@@ -33846,7 +33923,7 @@ function refreshTypePreview() {
 // A guided, one-step-at-a-time build of the plan that ends by letting the runner PICK between a few
 // real plan variants. It reuses the existing field ids, the draft, and draftFromForm() /
 // applyProfile() / adoptPlan() unchanged, so validation and plan generation are shared with the long
-// edit form (viewSetup), which is untouched and still used for editing from Profile.
+// edit form (viewSetup), which is untouched and still used for Manage plan's Show every question.
 // ⚠️ THE VARIANTS ARE REAL PLANS: applyProfile() run at different days-per-week — the existing
 // generator with a different input, not new engine logic. Peak volume and session count already scale
 // with days, so the plans genuinely differ.
@@ -49634,7 +49711,7 @@ function autoPaceBanner() {
   const a = state.paceNotice; if (!a) return "";
   return '<div class="fit-banner up"><div class="fb-ic">' + ICON.gauge + '</div>' +
     '<div class="fb-main"><div class="fb-h">Your paces are set \— from your first run</div>' +
-    '<div class="fb-b">You left your easy pace blank, so we took it from your <b>' + esc(a.sess) + '</b>: <b>' + fmtPace(a.easy) + '/km</b>. Every session from here \— easy, long and quality \— has been rescaled to that. Change it any time in your profile.</div>' +
+    '<div class="fb-b">You left your easy pace blank, so we took it from your <b>' + esc(a.sess) + '</b>: <b>' + fmtPace(a.easy) + '/km</b>. Every session from here \— easy, long and quality \— has been rescaled to that. Change it any time in Manage plan, under Level and fitness.</div>' +
     '<div class="fb-actions"><button class="fb-yes" id="apOk">Got it</button><button class="fb-no" id="apEdit">Adjust it</button></div></div></div>';
 }
 // ---- Training flags: the multi-run "intelligent coach" ---------------------------------------
@@ -50474,9 +50551,9 @@ function tourDefs() {
     ] },
     plan: { title: "Your Plan", steps: [
       { u: ["#view .plan-head .goal", "#view .plan-head .when", "#view .plan-head .pill", "#view .plan-head > .feas-why"], h: "Your goal", b: "Your race, your target time, and how realistic it looks right now." },
-      { t: "#view .pa-row", h: "Plan tools", b: "See the whole plan, move a workout to another day, or connect your other apps." },
-      { t: '#view .pa-tile[data-pact="manage"]', h: "Manage plan", b: "For when life gets in the way: pause, go away, ease off, add a race or start a new plan." },
+      { t: "#view .pa-row", h: "Plan tools", b: "See the whole plan or move a workout. Manage plan is where you change your goal or your days, or take a break." },
       { t: "#view .str-tog", h: "Strength training", b: "Turn the strength sessions in your plan on or off." },
+      { t: "#planRace", h: "Your race", b: "Your race, its day and how many days are left. Tap it for the details, or tap Change to pick another." },
       { t: "#chart", h: "Your training block", b: "Each bar is one week. Taller means more running. Tap a bar to open that week." },
       { t: ["#weekDetail .wk-sum:not(.past)", "#weekDetail .wk-sum"], h: "Your weeks", b: "Each row is one week. Tap it to open it." },
       { t: ["#weekDetail .wk-open .ui-row.next", "#weekDetail .wk-open .ui-row"], h: "A session", b: "Tap a session to see it, move it or start it." },
@@ -50986,7 +51063,7 @@ function render() {
     return;
   }
   if (state.screen === "setup") {
-    $("topTitle").textContent = "Your profile";
+    $("topTitle").textContent = profile.personalized ? "Your answers" : "Your profile";
     // ⚠️ Seeded through returnKind, or an existing profile lights up NO segment at all: the stored
     // value is "break"/"injury" and this handed the control a "1" that matches none of them.
     // ⚠️ SEED ONCE, ON ENTRY — NOT ON EVERY RENDER. This line ran on every single render of the setup
@@ -51952,6 +52029,9 @@ function wire() {
   // fault that made data-wk mean two things and killed the session builder mid-use.
   const vw = $("view");
   if (vw) vw.querySelectorAll("[data-pact]").forEach((b) => { b.onclick = () => planAction(b.dataset.pact); });
+  // R10: the Plan page's race card — the card opens the race, Change opens Manage plan.
+  { const o = $("planRaceOpen"); if (o) o.onclick = openPlanRaceSheet; }
+  { const c = $("planRaceChange"); if (c) c.onclick = () => planAction("manage"); }
   { const st = $("strToggle"); if (st) st.onclick = () => setStrengthOn(!(strengthDaysOf(profile) > 0)); }
   if ($("pzResume")) $("pzResume").onclick = resumeFromPause;
   document.querySelectorAll("[data-mp]").forEach((b) => { b.onclick = () => manageAction(b.dataset.mp); });

@@ -765,4 +765,4 @@ keeps ticks ≥ days); the writers that add a day (`applyAddDay`, the checkpoint
 sees them; `buildWeek` and `buildBeginnerWeek` swap `ctx.athlete` for it first, and `runDayAllowed(a)` is `(dow, iso?)`.
 With no entry the plan is byte for byte the plan it was. ⚠️ The "no earlier week changes" invariant holds only while the
 ticks cover the runs a week (0 of 1,410 measured pairs changed; with fewer ticks than runs, 144 of 2,268 did). The app half,
-the measurements and the guards are the last chapter of `notes/manage-plan.md`; `test/available-days-change.test.ts`.
+the measurements and the guards are the R9c chapter of `notes/manage-plan-page.md`; `test/available-days-change.test.ts`.

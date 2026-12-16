@@ -26,7 +26,7 @@ import WebKit
 /// is pushed from the page (it already knows the session's steps and their durations), re-pushed whenever
 /// the run's shape changes, and every clip that plays is reported back so the page does not repeat it.
 @MainActor
-final class CoachAudioService: NSObject, WKScriptMessageHandler, AVAudioPlayerDelegate {
+final class CoachAudioService: NSObject, WKScriptMessageHandler, AVAudioPlayerDelegate, AVSpeechSynthesizerDelegate {
     static let messageName = "interunCoachAudio"
     /// ⚠️ Shared, because WatchBridge needs it and the bridge outlives the web view. A wrist-started
     /// run's cues arrive from the watch at unpredictable moments, long after the page that would
@@ -42,7 +42,25 @@ final class CoachAudioService: NSObject, WKScriptMessageHandler, AVAudioPlayerDe
         let id: String
         let fireAt: Date
         let file: String
+        /// B13: the runner's first name, said by the phone's own voice just before this line, or "".
+        let say: String
     }
+
+    // MARK: - B13 · the runner's own name (owner, 2026-09-29; design (a), his choice 2026-12-16)
+    //
+    // The coaches are recordings and cannot hold an arbitrary name, so the phone's OWN speech engine says the
+    // first name, alone, just before a line at the few moments the page marks (start, halfway, last effort,
+    // finish). On-device speech: the name never leaves the phone. The page decides which lines (RC.NAME_TRIGGERS);
+    // this only says the word and then plays the line, from a pocket as well as in front.
+    private let nameSynth = AVSpeechSynthesizer()
+    /// What happens once the name has been said (play the line, or tell the page). Nil when no name is pending.
+    private var afterName: (() -> Void)?
+    private var nameGen = 0
+    private var nameUtterance: AVSpeechUtterance?
+    /// The wrist's cue map says which FILES get the name (a trigger lists several lines, not all of them named).
+    private var runnerName = ""
+    private var nameFiles = Set<String>()
+    private static let nameKey = "interun_coach_name_v1"
 
     weak var webView: WKWebView?
     /// ⚠️ Strong, and it must be. An AVAudioPlayer with no owner is deallocated mid-sentence.
@@ -258,6 +276,12 @@ final class CoachAudioService: NSObject, WKScriptMessageHandler, AVAudioPlayerDe
         // replacing them with zeros (see runStoreKey).
         restoreRun()
         cueMap = (UserDefaults.standard.dictionary(forKey: Self.mapKey) as? [String: [String]]) ?? [:]
+        // ⚠️ PERSISTED WITH THE MAP, for the same reason: a wrist run can wake this app with no page at all.
+        if let n = UserDefaults.standard.dictionary(forKey: Self.nameKey) {
+            runnerName = (n["name"] as? String) ?? ""
+            nameFiles = Set((n["files"] as? [String]) ?? [])
+        }
+        nameSynth.delegate = self
         configureSession()
         let nc = NotificationCenter.default
         // ⚠️ AN INTERRUPTION USED TO BE UNOBSERVED ANYWHERE IN THE APP. A call, Siri, an alarm or a
@@ -337,6 +361,11 @@ final class CoachAudioService: NSObject, WKScriptMessageHandler, AVAudioPlayerDe
         // ⚠️ EXCEPT A KILOMETRE READOUT, WHICH GIVES WAY. It is seven seconds of numbers; a step change
         // arriving in the middle of it is the more important line, and suppressing that would leave the
         // runner in a new section that nobody announced.
+        // B13: the runner's name is being said, and the line after it is on its way.
+        if afterName != nil {
+            SelfCheck.logger.notice("coach wrist cue \(trigger, privacy: .public): suppressed, saying the name")
+            return true
+        }
         if player?.isPlaying == true, !seqActive, Date().timeIntervalSince(playStartedAt) < 12 {
             SelfCheck.logger.notice("coach wrist cue \(trigger, privacy: .public): suppressed, already playing")
             return true
@@ -348,6 +377,19 @@ final class CoachAudioService: NSObject, WKScriptMessageHandler, AVAudioPlayerDe
         // not cover it — silence for the rest of the run after a single failure. On failure we return
         // false instead, which is the wrist's signal to speak the line itself.
         let i = (cueRotation[trigger] ?? 0) % files.count
+        // B13: the runner's name first, when the page marked this line for it. Answered true once the clip is known
+        // to exist, because the line itself starts a moment later, after the name.
+        if !runnerName.isEmpty, nameFiles.contains(files[i]), clipExists(files[i]) {
+            cueRotation[trigger] = i + 1
+            lastCueAt[trigger] = Date()
+            dWatchOK += 1
+            let file = files[i]
+            sayName(runnerName, volume: 1) { [weak self] in
+                guard let self else { return }
+                if !self.playFile(file) { self.releaseSession() }
+            }
+            return true
+        }
         let ok = playFile(files[i])
         if ok {
             cueRotation[trigger] = i + 1
@@ -409,6 +451,7 @@ final class CoachAudioService: NSObject, WKScriptMessageHandler, AVAudioPlayerDe
     @discardableResult
     func playSequence(_ files: [String], volume: Float = 1) -> Bool {
         guard let first = files.first else { return false }
+        cancelName()
         pageRelease?.cancel(); pageRelease = nil
         pageToken = 0
         player?.delegate = nil
@@ -443,7 +486,8 @@ final class CoachAudioService: NSObject, WKScriptMessageHandler, AVAudioPlayerDe
                 guard let id = item["id"] as? String,
                       let file = item["file"] as? String,
                       let inMs = item["inMs"] as? Double else { return nil }
-                return Cue(key: idx, id: id, fireAt: now.addingTimeInterval(inMs / 1000), file: file)
+                return Cue(key: idx, id: id, fireAt: now.addingTimeInterval(inMs / 1000), file: file,
+                           say: (item["say"] as? String) ?? "")
             }
             // A re-push replaces the schedule outright, so the slot keys start again from zero.
             played.removeAll()
@@ -474,6 +518,10 @@ final class CoachAudioService: NSObject, WKScriptMessageHandler, AVAudioPlayerDe
                 }
             }
             cueMap = parsedMap
+            // B13: the name and the files it goes before. Absent (switched off, no name) clears both.
+            runnerName = (body["name"] as? String) ?? ""
+            nameFiles = Set(((body["nameFiles"] as? [Any]) ?? []).compactMap { $0 as? String })
+            UserDefaults.standard.set(["name": runnerName, "files": Array(nameFiles)], forKey: Self.nameKey)
             cueRotation = [:]
             lastCueAt = [:]
             let rawDesc = rawMap.map { String(describing: type(of: $0)) } ?? "absent"
@@ -511,6 +559,27 @@ final class CoachAudioService: NSObject, WKScriptMessageHandler, AVAudioPlayerDe
             let files = ((body["files"] as? [Any]) ?? []).compactMap { $0 as? String }
             let vol = Float((body["volume"] as? Double) ?? 1)
             if !files.isEmpty { playSequence(files, volume: vol) }
+        case "sayName":
+            // The page's own line, in front: say the name, then tell the page, which then sends the line ("playPage").
+            // The page only sends this when it can see __interunCoachNativeName (WebHost).
+            if let name = body["name"] as? String, !name.isEmpty {
+                let token = (body["token"] as? Int) ?? 0
+                let vol = Float((body["volume"] as? Double) ?? 1)
+                pageRelease?.cancel(); pageRelease = nil
+                endSequence()
+                player?.delegate = nil
+                player?.stop()
+                player = nil
+                sayName(name, volume: vol) { [weak self] in
+                    guard let self else { return }
+                    self.nameDone(token)
+                    // ⚠️ If the page does not follow with its line (it moved on), the session must still be let go,
+                    // or the runner's music stays ducked over silence. pagePlay cancels this.
+                    let w = DispatchWorkItem { [weak self] in self?.releaseSession() }
+                    self.pageRelease = w
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 1.5, execute: w)
+                }
+            }
         case "stopPage":
             stopPagePlayback()
         case "clearSchedule":
@@ -584,8 +653,8 @@ final class CoachAudioService: NSObject, WKScriptMessageHandler, AVAudioPlayerDe
         // same line twice, overlapping, from two different audio sessions. A locked screen reaches
         // `.background` within a fraction of a second, so nothing is lost by requiring it.
         guard UIApplication.shared.applicationState == .background else { return }
-        // One at a time: a queue of overlapping voices is worse than a missed line.
-        guard player?.isPlaying != true else { return }
+        // One at a time: a queue of overlapping voices is worse than a missed line (a name being said counts).
+        guard player?.isPlaying != true, afterName == nil else { return }
         let now = Date()
         guard let next = cues.first(where: { !played.contains($0.key) && $0.fireAt <= now }) else { return }
         played.insert(next.key)
@@ -601,6 +670,11 @@ final class CoachAudioService: NSObject, WKScriptMessageHandler, AVAudioPlayerDe
     /// Play one clip by its manifest-relative path. Shared by the scheduled phone cues and the
     /// wrist-driven ones, so a change to how clips are found cannot fix one and miss the other.
     @discardableResult
+    private func clipExists(_ file: String) -> Bool {
+        guard let base = Bundle.main.resourceURL else { return false }
+        return FileManager.default.fileExists(atPath: base.appendingPathComponent("web/").appendingPathComponent(file).path)
+    }
+
     private func playFile(_ file: String, volume: Float = 1) -> Bool {
         guard let base = Bundle.main.resourceURL else { return false }
         let url = base.appendingPathComponent("web/").appendingPathComponent(file)
@@ -660,6 +734,7 @@ final class CoachAudioService: NSObject, WKScriptMessageHandler, AVAudioPlayerDe
         // into a single duck of the runner's music instead of five.
         pageRelease?.cancel(); pageRelease = nil
         pageToken = token
+        cancelName()
         endSequence()
         player?.delegate = nil          // the outgoing clip must not report an end the page has moved past
         player?.stop()
@@ -671,6 +746,7 @@ final class CoachAudioService: NSObject, WKScriptMessageHandler, AVAudioPlayerDe
     /// finished, or a higher-priority cue has taken over.
     private func stopPagePlayback() {
         pageRelease?.cancel(); pageRelease = nil
+        cancelName()
         endSequence()
         player?.delegate = nil
         player?.stop()
@@ -737,7 +813,63 @@ final class CoachAudioService: NSObject, WKScriptMessageHandler, AVAudioPlayerDe
     /// spoken when it was not is how the runner ends up with silence AND no repeat on unlock.
     private func play(_ cue: Cue) {
         endSequence()
+        if !cue.say.isEmpty, clipExists(cue.file) {
+            sayName(cue.say, volume: 1) { [weak self] in
+                guard let self else { return }
+                if self.playFile(cue.file) { self.report(cue.id) } else { self.releaseSession() }
+            }
+            return
+        }
         if playFile(cue.file) { report(cue.id) }
+    }
+
+    // ---- B13: saying the name ---------------------------------------------------------------------
+
+    /// Say `name` in the phone's own voice, then run `then` — once, whether the speech finishes, is cut short or
+    /// never reports back (a watchdog, because a line held for a name that never ends would be a silent coach).
+    private func sayName(_ name: String, volume: Float, then: @escaping () -> Void) {
+        cancelName()
+        let sess = AVAudioSession.sharedInstance()
+        if sess.category != .playback || sess.categoryOptions.isEmpty { configureSession() }
+        do { try sess.setActive(true) } catch { note("name: activate failed"); then(); return }
+        nameGen += 1
+        let gen = nameGen
+        afterName = then
+        let u = AVSpeechUtterance(string: name)
+        u.voice = AVSpeechSynthesisVoice(language: "en-GB")
+        u.volume = max(0, min(1, volume))
+        nameUtterance = u
+        nameSynth.speak(u)
+        note("said the runner's name [\(appStateWord)]")
+        DispatchQueue.main.asyncAfter(deadline: .now() + 2.5) { [weak self] in self?.finishName(gen) }
+    }
+
+    private func finishName(_ gen: Int) {
+        guard gen == nameGen, let f = afterName else { return }
+        afterName = nil
+        f()
+    }
+
+    /// Drop a name in progress AND what was waiting on it: a newer line has taken over.
+    private func cancelName() {
+        afterName = nil
+        nameGen += 1
+        if nameSynth.isSpeaking { nameSynth.stopSpeaking(at: .immediate) }
+    }
+
+    nonisolated func speechSynthesizer(_ s: AVSpeechSynthesizer, didFinish u: AVSpeechUtterance) {
+        let id = ObjectIdentifier(u)
+        Task { @MainActor in
+            // Only the utterance still wanted: a cancelled one reports its end too, after the next has begun.
+            guard let cur = self.nameUtterance, ObjectIdentifier(cur) == id else { return }
+            self.finishName(self.nameGen)
+        }
+    }
+
+    /// Tell the page its name has been said, so it sends the line.
+    private func nameDone(_ token: Int) {
+        webView?.evaluateJavaScript("window.__interunCoachNameDone && window.__interunCoachNameDone(\(token));",
+                                    completionHandler: nil)
     }
 
     /// Tell the page which line has been spoken, so its own history matches and it does not repeat the

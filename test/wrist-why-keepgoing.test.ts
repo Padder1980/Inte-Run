@@ -158,7 +158,7 @@ function cueMap(opts: { personal?: { name: string; clips: Clip[] }; frequency?: 
     constStmt("WATCH_COUNT_CLIPS") + "\n" + SRC.slice(SRC.indexOf("const WATCH_CUE_TRIGGERS"),
       SRC.indexOf(";", SRC.indexOf("const WATCH_CUE_TRIGGERS")) + 1) + "\n" +
     ["coachClip", "coachPersonalPrompts", "coachFrequencyAllows", "coachScheduledPrompt", "coachSchedulePick",
-      "coachWatchClipIds", "coachPushWatchCueMap"].map(fnBody).join("\n") + "\nreturn coachPushWatchCueMap;");
+      "coachWatchClipIds", "coachPushWatchCueMap", "coachNameForId"].map(fnBody).join("\n") + "\nreturn coachPushWatchCueMap;");
   const push = make(COACH, { ALL_PROMPTS, promptsFor, personalPrompts }, { name: opts.personal ? opts.personal.name : "" }, null,
     () => true, (m: { map: Record<string, string[]> }) => { box.posted = m; }) as (t: string) => void;
   push(opts.type || "long");

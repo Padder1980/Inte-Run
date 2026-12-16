@@ -924,3 +924,42 @@ Built so the next quiet watch run explains itself from one Support screenshot, w
   never decided to say it.
 - Guards: `test/coach-run-log.test.ts` (tests 4 and 5), 7 of 7 re-breaks caught. Compiled for device with the release
   Xcode (BUILD SUCCEEDED; the only warning, the AVAudioPlayerDelegate conformance on the class line, predates this).
+
+## B13 · The coach says the runner's own first name (built 2026-12-16, design (a) — his choice)
+
+His ask (2026-09-29): *"The voice coach should say the name of the person who has the account during the sessions."*
+PLAN.md B13 put three designs to him; on 2026-12-16 he chose **(a) the phone's own voice for the name alone** —
+free, private, but a second voice. So the name is a separate word, never spliced mid-sentence: "Adam." then the
+recorded line. (The personal packs above are a different thing: the coach saying the name of the runner's *why*
+person, recorded in dev for one build.)
+
+- **The rules are pure, in `src/live/coach-name.ts`** (exported to `RC`): `NAME_TRIGGERS` = session-start, halfway,
+  final-effort, session-complete — all once-a-run lines, so a run hears the name at most four times;
+  `spokenFirstName` (first word, letters/apostrophe/hyphen only, ≤24 — "@runner99" or an emoji is not a name and
+  would be spelled out); `nameBeforePrompt` (never before a personal pack's line, which already names someone);
+  `onDeviceNameVoice` — ⚠️ **an on-device (`localService`) voice only, English, or none.** Chrome's "Google …"
+  voices are spoken by Google's servers, so a network voice would send the name off the phone. No voice → no name.
+  That is why no `PRIVACY_FLOWS` row and no policy change was needed: nothing new leaves the phone.
+- **The page:** `coachPlay` asks `coachNameFor(prompt)`; with a name it says it (`coachSayName`) and plays the clip
+  (`coachPlayClip`, the old body of `coachPlay`) when the name ends — only if the line is still wanted (`COACH.gen`
+  and `COACH.current` unchanged: a newer cue or `coachStop` during the name wins). A 2.5 s watchdog
+  (`COACH_NAME_WAIT_MS`) covers an utterance that never reports its end. Switch: `COACH.cfg.sayName` (absent = on),
+  "Say my name" in Profile › Voice coaching (`coachNameQHtml`, in the `voice` topic's list).
+- ⚠️ **In the iPhone app the page never speaks the name itself.** The web view's own speech would take the audio
+  session from under the runner's music (the 2026-08-16 lesson), so Swift says it, behind the capability flag
+  `window.__interunCoachNativeName` (WebHost). An app older than the flag says **no name** and plays the line as
+  before — never a wedged or silent line. So this reaches his phone only after an Xcode rebuild.
+- **Swift (`CoachAudioService`):** one `AVSpeechSynthesizer` (`sayName` → `afterName`, a generation and an
+  utterance check, a 2.5 s watchdog, `cancelName` on stop / a new page clip / a readout). Three ways in:
+  the page's `"sayName"` (answers `__interunCoachNameDone(token)`, then releases the session 1.5 s later if the page
+  sends no line, so music is never left ducked over silence); the locked-phone schedule's per-cue `say`
+  (`play(_ cue:)` says it, then the file); the wrist's cue map `name` + `nameFiles` (persisted with the map under
+  `interun_coach_name_v1`, for a wrist run that wakes the app with no page). `tick()` and `playWatchCue` hold back
+  while a name is being said. The page fills `say` / `nameFiles` from `coachNameForId` (empty unless the flag is set).
+- **Not done / open:** not heard on a real run or on hardware (it compiles for the simulator); the watch's own live
+  fallback voice (`WorkoutVoice`) does not add the name; no "how to say my name" field for names the voice
+  mispronounces.
+- `test/coach-runner-name.test.ts` (12): the engine rules, the page lifted from the build and driven (name then line,
+  the watchdog, off / no name / network-only voice, a newer line winning, the app without and with the flag), the
+  schedule and cue-map wiring, Swift held by source, the switch on screen and wired. Re-broken: the voice filter, the
+  name regex, the app's flag check, the newer-line check, Swift's tick guard — 6 of 12 failed; files copied back.

@@ -379,6 +379,9 @@ const CLAIMS: Array<[fn: string, sentence: string]> = [
   ["whyView", "Nowhere online."],
   ["whyView", "They travel in your backups and are never uploaded."],
   ["wire", "Saved on this device only."],
+  // B13 (2026-12-16): the runner's name is said by an on-device voice only (RC.onDeviceNameVoice; Swift's AVSpeechSynthesizer).
+  // Nothing sends it anywhere -- held by test/coach-runner-name.test.ts.
+  ["coachNameQHtml", "It never leaves your phone."],
 ];
 
 /** The runtime strings of the app's script, with the top-level declaration each sits in. Comments skipped. */

@@ -45,6 +45,8 @@ export {
   personalPackSlug,
 } from "../src/live/coach-prompts.ts";
 export type { CoachId, Coach, PromptTrigger, PromptDef, PromptHistory } from "../src/live/coach-prompts.ts";
+// B13: the runner's own first name, said by the phone's own voice before a few lines.
+export { NAME_TRIGGERS, spokenFirstName, nameBeforePrompt, onDeviceNameVoice } from "../src/live/coach-name.ts";
 export { PROFESSIONAL_LABEL } from "../src/safety/common.ts";
 export { screenRedFlags } from "../src/safety/escalation.ts";
 export { screenRedS, estimateEnergyAvailability } from "../src/safety/red-s.ts";

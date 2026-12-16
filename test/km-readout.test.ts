@@ -344,7 +344,7 @@ function schedule(steps: Record<string, unknown>[], elapsed: number, prepKey = "
   const COACH = { techSlot: 99, keepSlot: 99, halfwayDone: true, schedPosted: false, prepKey };
   const LIVE = { started: true, done: false, mode: "gps", session: { type: "intervals", steps, estimatedDurationSeconds: 0 },
     rt: { snapshot: () => ({ distanceMeters: 0 }) } };
-  const names = ["coachNativeSchedule", "coachScheduleReminders", "stepSecs", "coachStepTrigger", "sessionDistanceDriven",
+  const names = ["coachNativeSchedule", "coachNameForId", "coachScheduleReminders", "stepSecs", "coachStepTrigger", "sessionDistanceDriven",
     "coachTechType", "coachTechSlot", "coachTechAt", "coachKeepType", "coachKeepSlot", "coachKeepAt"].concat(PREP_FNS);
   const consts = ["COACH_TECH_FIRST_S", "COACH_TECH_EVERY_S", "COACH_KEEP_FROM", "COACH_KEEP_EVERY_S"].concat(PREP_CONSTS);
   const run = new Function("COACH", "LIVE", "coachNativeAvailable", "coachEnabled", "coachNativePost", "coachSchedulePick",

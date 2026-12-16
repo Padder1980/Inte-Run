@@ -45,7 +45,7 @@ function liftConst(html: string, name: string): string {
   return m![0];
 }
 
-const NAMES = ["coachNativeSchedule", "coachPredictedEndSec", "coachRescheduleTick",
+const NAMES = ["coachNativeSchedule", "coachPredictedEndSec", "coachRescheduleTick", "coachNameForId",
   "coachRunTick", "coachReleaseStale", "stepSecs", "coachOnEnded", "coachDequeue",
   "coachStepTrigger", "isStrideStep",
   // The regular reminders (2026-11-18) — the real grid, not a copy of it.

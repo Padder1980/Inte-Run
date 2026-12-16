@@ -67,6 +67,9 @@ struct WebHost: UIViewRepresentable {
                   // The kilometre readout as one stitched sentence ("playSeq"), for a hidden page that may
                   // be frozen between fragments. Same rule: the page asks only when it sees this.
                   + "window.__interunCoachNativeSeq = 1;"
+                  // B13: the runner's first name said by the phone's own voice before a few lines ("sayName",
+                  // and "say" / "nameFiles" on the schedule and the wrist's cue map). Same rule again.
+                  + "window.__interunCoachNativeName = 1;"
                   // Which link schemes this build can hand to iOS: the navigation delegate below opens a
                   // tapped link only when canOpenURL says yes, and that answers no for any scheme missing
                   // from LSApplicationQueriesSchemes. tel and mailto joined the list in the same build as

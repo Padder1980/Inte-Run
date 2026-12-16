@@ -259,9 +259,8 @@ page `docs/submit/`, the store listing (`APPSTORE.md` §9), screenshots from `to
 `store-shots/`; the submission itself is his. ⚠️ CARTO's free tiles now all read "API KEY REQUIRED": an archive stops
 without `ios/mapbox-token.txt`. **Track R (approved 2026-12-03, ALL BUILT 2026-12-14):** plan setup, Manage plan and the Profile to the
 Runna standard — see Track R in `PLAN.md`. (R1: a save keeps your race; race day held while a race is named
-(`raceDayFixed`). R2: a race page. R3: Add a race searches; a B-race's name is display only. R4: a parkrun as a race (`kind: "parkrun"`). R5: a parkrun barcode (`interun_parkrun_v1`). R6: Manage plan is a page (`MANAGE_TOPICS`). R7: the Profile is an account page, with Find a race (`state.screen = "races"`). R8a: plan setup one tap per page, a start page (`wizStartWeeks`). R8b: "Set for you" (`wizDials`, `buildsQsHtml`), the read-back (`wizReadBack`), "Your plan is ready". R9a–c (2026-12-14): plans keep to ticked days (`profile.availDays`), ticked in setup (`days`) and Manage plan; a change starts next Monday (`availDaysWas`). Detail: the notes index. R10: the Plan page's race card (`planRaceFacts`).)
-`PLAN.md` holds the full list and the Road Map is the live status; update both when a
-stage lands.
+(`raceDayFixed`). R2: a race page. R3: Add a race searches; a B-race's name is display only. R4: a parkrun as a race (`kind: "parkrun"`). R5: a parkrun barcode (`interun_parkrun_v1`). R6: Manage plan is a page (`MANAGE_TOPICS`). R7: the Profile is an account page; Find a race (`state.screen = "races"`). R8a: plan setup one tap per page, a start page (`wizStartWeeks`). R8b: "Set for you" (`wizDials`, `buildsQsHtml`), the read-back (`wizReadBack`), "Your plan is ready". R9a–c: plans keep to ticked days (`profile.availDays`), in setup and Manage plan; a change starts next Monday (`availDaysWas`). R10: the Plan page's race card (`planRaceFacts`).) **B13 (2026-12-16):** the coach says the runner's
+first name (`RC.NAME_TRIGGERS`). `PLAN.md` has the full list, the Road Map the status; update both per stage.
 
 ## Notes index — read the file for the area before changing it
 

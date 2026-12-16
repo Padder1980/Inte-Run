@@ -45,7 +45,9 @@ const NAMES = ["coachPlay", "coachErr", "coachFail", "coachOnEnded", "coachDeque
   "coachSaySequence", "speakPaceNumbers", "coachFlushNumbers", "paceFragmentIds",
   "paceSentenceIds", "paceWords", "coachClip", "coachAudioEl", "coachEnabled",
   // 2026-11-24: the sentence player asks coachRunLive (the phone's run or the wrist's) rather than LIVE alone.
-  "coachRunLive"];
+  "coachRunLive",
+  // B13: coachPlay asks for the runner's name first and plays the clip through coachPlayClip.
+  "coachPlayClip", "coachNameFor", "coachNameOn"];
 
 type Heard = { id: string; playedMs: number; fullMs: number; cut: boolean; at: number };
 type Said = { text: string; at: number };

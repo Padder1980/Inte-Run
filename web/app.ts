@@ -31989,8 +31989,20 @@ function coachSettingsHtml() {
       '<div class="q"><label>Coaching volume</label><input type="range" class="vol" id="coach_vol" min="0" max="100" step="5" value="' + Math.round((c.volume ?? 0.9) * 100) + '" aria-label="Coaching volume"></div>' +
       '<div class="q"><label>How much talking? <span class="q-hint">how chatty your coach is</span></label>' +
         seg("coach_freq", [["minimal", "Minimal"], ["normal", "Balanced"], ["chatty", "Chatty"]], c.frequency || "normal") + '</div>' +
+      coachNameQHtml() +
       '<div class="coach-note">Your chosen coach downloads once (about 1 MB) so it works offline after that. Prompts play while the screen is on and the app is open; like other web apps, audio is limited when the phone is locked or the app is in the background.</div>' +
     '</div>';
+}
+/**
+ * B13: "Say my name". The coach says the runner's first name, in the phone's own voice, before the lines at the start,
+ * halfway, the last effort and the finish. Says which name it will use, or how to give it one.
+ */
+function coachNameQHtml() {
+  const nm = RC.spokenFirstName(profile.name || "");
+  const hint = nm ? 'the coach says \\u201c' + esc(nm) + '\\u201d at the start, halfway, the last effort and the finish, in your phone\\u2019s own voice. It never leaves your phone.'
+    : 'add your first name under About you, and the coach will say it';
+  return '<div class="q" id="coachNameQ"><label>Say my name <span class="q-hint">' + hint + '</span></label>' +
+    seg("coach_name", [["1", "On"], ["0", "Off"]], coachNameOn() ? "1" : "0") + '</div>';
 }
 function viewSetup() {
   const p = profile;
@@ -32137,7 +32149,7 @@ const SETUP_TOPICS = {
   back: ["returning"],
   // ⚠️ R6: the switch, the volume and how often were in NO topic, so Profile › Voice coaching opened the coach picker
   // with its three settings hidden (found by the sweep in test/manage-page.test.ts, the day it was written).
-  voice: ["coachSel", "coach_on", "coach_vol", "coach_freq"],
+  voice: ["coachSel", "coach_on", "coach_vol", "coach_freq", "coach_name"],
 };
 const SETUP_TOPIC_TITLE = { you: "About you", why: "Motivation", fitness: "Level and fitness", goal: "Your goal", days: "Days and long-run day", builds: "How it builds", strength: "Strength", back: "Coming back", voice: "Voice coaching" };
 /** The topics Manage plan opens, in the page's order. The Profile opens the rest (you, why, voice). */
@@ -36045,6 +36057,76 @@ function coachPlay(prompt) {
   // line this one has just replaced -- those numbers describe a moment that has passed.
   // ⚠️ Safe to do here because coachPaceTick fires the cue FIRST and registers the numbers after.
   COACH.seq = 0; COACH.pendingNums = null; clearTimeout(COACH.numT);
+  // B13: the runner's first name first, in the phone's own voice, then the recorded line. The line waits
+  // only for as long as it is still the one wanted: a newer cue or coachStop moves the generation on.
+  const nm = coachNameFor(prompt);
+  if (nm) {
+    COACH.playAt = Date.now();
+    const ngen = COACH.gen = (COACH.gen || 0) + 1;
+    coachSayName(nm, function () { if (ngen === COACH.gen && COACH.current === prompt) coachPlayClip(prompt); });
+    return;
+  }
+  coachPlayClip(prompt);
+}
+// ---- B13 · THE COACH SAYS THE RUNNER'S OWN NAME (owner, 2026-09-29; design (a), his choice 2026-12-16) ----
+//
+// The coaches are recordings, so they cannot hold an arbitrary name. The phone's OWN speech engine says the
+// first name alone, just before the line, at the four once-a-run moments in RC.NAME_TRIGGERS (start,
+// halfway, last effort, finish). Nothing leaves the phone, which is why the browser voice must be an
+// on-device one (RC.onDeviceNameVoice): a network voice would send the name to whoever runs it.
+// ⚠️ IN THE iPHONE APP SWIFT SAYS IT (AVSpeechSynthesizer, "sayName"), behind window.__interunCoachNativeName,
+// which WebHost sets. The page's own speech inside the web view would take the audio session from under the
+// runner's music (the 2026-08-16 lesson in coachNativeAudioBridge), and a Swift build without the handler
+// would drop the message, so an app older than the flag simply says no name, never a wedged line.
+function coachNameOn() { return !(COACH.cfg && COACH.cfg.sayName === false); }
+function coachNativeNameOk() { try { return !!window.__interunCoachNativeName && !!coachNativeAudioBridge(); } catch (e) { return false; } }
+function coachNameVoice() {
+  try { if (!VOICES.length) loadVoices(); return RC.onDeviceNameVoice(VOICES); } catch (e) { return null; }
+}
+/** The name to say before this line, or "" (switched off, no sayable name, not a name moment, or no way to say it here). */
+function coachNameFor(prompt) {
+  try {
+    if (!coachNameOn()) return "";
+    const nm = RC.nameBeforePrompt(prompt, { enabled: true, name: profile.name || "" });
+    if (!nm) return "";
+    if (inNativeApp()) return coachNativeNameOk() ? nm : "";
+    return (VOICE_AVAILABLE && coachNameVoice()) ? nm : "";
+  } catch (e) { return ""; }
+}
+/** The same answer by clip id, for the lists handed to Swift (the locked-phone schedule and the wrist's cue map). */
+function coachNameForId(id) {
+  try {
+    if (!inNativeApp() || !coachNativeNameOk()) return "";
+    // A personal pack's line is not in ALL_PROMPTS, and is never given the name anyway (it names someone).
+    const p = RC.ALL_PROMPTS.find((x) => x.id === id);
+    return p ? coachNameFor(p) : "";
+  } catch (e) { return ""; }
+}
+// A watchdog, because an utterance that never reports its end (iOS has been known to drop onend) must not
+// hold the coach's line back for good. A first name is well under a second.
+const COACH_NAME_WAIT_MS = 2500;
+function coachSayName(name, then) {
+  let done = false, t = 0;
+  const fin = function () { if (done) return; done = true; clearTimeout(t); try { then(); } catch (e) {} };
+  t = setTimeout(fin, COACH_NAME_WAIT_MS);
+  const vol = Math.max(0, Math.min(1, Number(COACH.cfg && COACH.cfg.volume) || 0.9));
+  if (inNativeApp()) {
+    const tok = COACH.nameTok = ((COACH.nameTok || 0) % 1000000) + 1;
+    window.__interunCoachNameDone = function (k) { if (k === COACH.nameTok) fin(); };
+    try { coachNativeAudioBridge().postMessage({ action: "sayName", name: name, volume: vol, token: tok }); } catch (e) { fin(); }
+    return;
+  }
+  try {
+    const v = coachNameVoice();
+    if (!v) { fin(); return; }
+    const u = new SpeechSynthesisUtterance(name);
+    u.voice = v; u.lang = v.lang; u.rate = 1; u.pitch = 1; u.volume = vol;
+    u.onend = fin; u.onerror = fin;
+    window.speechSynthesis.resume();
+    window.speechSynthesis.speak(u);
+  } catch (e) { fin(); }
+}
+function coachPlayClip(prompt) {
   const clip = coachClip(prompt.id), a = coachAudioEl();
   // ⚠️ STAMPED IN WALL-CLOCK TIME, because the watchdog that releases this cannot be trusted to run.
   // See coachReleaseStale.
@@ -36468,12 +36550,18 @@ function coachWatchClipIds() {
 }
 function coachPushWatchCueMap(type) {
   if (!COACH.manifest || !coachEnabled()) return;
-  const map = {};
+  const map = {}, nameFiles = [];
+  let name = "";
   WATCH_CUE_TRIGGERS.forEach((t) => {
     const files = [];
     for (let i = 0; i < 4; i++) {
       const p = coachSchedulePick(t, i, type);
-      if (p && p.file && files.indexOf(p.file) < 0) files.push(p.file);
+      if (p && p.file && files.indexOf(p.file) < 0) {
+        files.push(p.file);
+        // B13: the runner's name is said before this file when the wrist asks for it.
+        const n = coachNameForId(p.id);
+        if (n) { nameFiles.push(p.file); name = n; }
+      }
     }
     if (files.length) map[t] = files;
   });
@@ -36481,7 +36569,7 @@ function coachPushWatchCueMap(type) {
     const c = coachClip(id);
     if (c && c.file) map["clip:" + id] = [c.file];
   });
-  coachNativePost({ action: "cuemap", map: map });
+  coachNativePost(name ? { action: "cuemap", map: map, name: name, nameFiles: nameFiles } : { action: "cuemap", map: map });
 }
 function coachNativePost(msg) {
   try { window.webkit.messageHandlers.interunCoachAudio.postMessage(msg); } catch (e) {}
@@ -36677,6 +36765,8 @@ function coachNativeSchedule() {
   // In the order they will sound. Swift takes the first due cue in list order, so a list that is
   // not in time order could hold a later line ahead of an earlier one that is also due.
   cues.sort((a, b) => a.inMs - b.inMs);
+  // B13: the lines Swift says the runner's name before, from a locked phone. Absent unless Swift can say it.
+  cues.forEach((c) => { const n = coachNameForId(c.id); if (n) c.say = n; });
   COACH.schedPosted = true;
   coachNativePost({ action: "schedule", cues: cues });
 }
@@ -52490,6 +52580,8 @@ function bindSegButtons(s) {
       if (COACH.cfg.enabled) { coachUnlock(); coachLoadManifest(); } else coachStop();
     }
     if (s.dataset.set === "coach_freq") { COACH.cfg.frequency = b.dataset.v; saveCoachCfg(); }
+    // B13: and the wrist's cue map carries the name, so it is re-sent at the next run's start (coachPushWatchCueMap).
+    if (s.dataset.set === "coach_name") { COACH.cfg.sayName = b.dataset.v === "1"; saveCoachCfg(); }
     // ⚠️ Wizard-only toggles that CHANGE what the step shows: the trial-day picker only exists when
     // the runner said Yes to a trial; the reminder-time field only when reminders are On. A full
     // re-render is the simplest way to reveal/hide those without wiring per-toggle DOM surgery. Only

@@ -109,7 +109,7 @@ function schedule(o: { steps: Step[]; type: string; target: number; elapsed: num
     session: { type: o.type, steps: o.steps, estimatedDurationSeconds: o.target },
     rt: { snapshot: () => ({ distanceMeters: o.covered ?? 0 }) },
   };
-  const names = ["coachNativeSchedule", "coachScheduleReminders", "stepSecs", "coachStepTrigger",
+  const names = ["coachNativeSchedule", "coachNameForId", "coachScheduleReminders", "stepSecs", "coachStepTrigger",
     "sessionDistanceDriven", "coachPrepScheduled", "coachPrepTrigger"].concat(GRID_FNS);
   const src = names.map(fnBody).join("\n") + "\n" + GRID.concat(PREP).map(constStmt).join("\n") + "\nreturn coachNativeSchedule;";
   const make = new Function("COACH", "LIVE", "coachNativeAvailable", "coachEnabled", "coachNativePost",
